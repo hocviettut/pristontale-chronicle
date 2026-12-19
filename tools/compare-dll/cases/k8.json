@@ -1,0 +1,1704 @@
+{
+ "comment": [
+  "006-02 Step 2, group A. Run: bash tools/compare-dll/run.sh tools/compare-dll/cases/k8.json <mode>",
+  "Test values only: user ids cmpa*, loopback and documentation IPs (192.0.2.0/24, 198.51.100.0/24)."
+ ],
+ "notes": [
+  "Group A, 006-02 Step 2: K8.cpp (8 exports).",
+  "LogonLog<YYMM> / LogoutLog<YYMM> and LogonLog2603 / LogoutLog2603 do not exist in the GameLogDB backup: created by the fixture with the columns of the DLL's INSERTs (no similar table in schema.txt).",
+  "Schema fix for PCIPChangeLog: the backup's RegIPAddress lacks MinNum, IPAddress1-3, Idx, PPMNo, Pid, Flag (the DLL's SELECT reads them) and IPChangeLog has other columns (TIPAddress*, Status...) than the DLL's INSERT: RegIPAddress gets the missing columns (ALTER ADD), IPChangeLog is recreated with the INSERT's columns, all nullable.",
+  "Schema fix: BillingLogDB.ChannelLog recreated with NUM IDENTITY and RegistDay default (as in logon-misc.json).",
+  "SQLLogout: GPCode T + PG 1 with PCCheck 1 (GetPCUseTime, PCUseTimeLog) is in config-a.json.",
+  "SQLLogout UNCERTAIN K8.cpp:823 (uninitialised 12-byte var_AC passed as GPCode to SetGameUserGPCode, GPCode T + PG 0, UserUseTime < 0, a new package): case logout-t-billing-varac (user cmpalo8). Before a4a566a the rebuilt ended the runner process here (run k8-self-rebuilt-20261211-185715); a4a566a zero-initialises the buffer, which equals the original's observed empty GPCode.",
+  "PCCheck: Step 1 found no writer of g_szIP / g_szUserID / g_szGPCode in the original. GetGPCode on the empty g_szGPCode returns -1 and does not write szPG, so the PC-bang branch (PCSearchIP, SetBilling, PCIPChangeLog, PCDelIPList, PCDelRegIP, PCSearchReserve, PCUPDateRegIP) is gated by atoi(szPG) == 1: uninitialised stack bytes in the original, zero in the rebuilt since 43b1132. Not reached in any run; a PCCheck DIFF would mean the original's garbage read \"1\". Declared in main_path_exempt, kind undefined_behaviour.",
+  "GameLog_old / GameLogTime_old take GUID and SYSTEMTIME by value: passed as raw dwords (16 bytes each).",
+  "CharLog: low32 on its '%I64d' log line, as in pilot.json (UNCERTAIN K8.cpp:650)."
+ ],
+ "config": {
+  "server_name": "CmpServer"
+ },
+ "setup_sql": [
+  "DROP TABLE BillingLogDB.dbo.ChannelLog",
+  "CREATE TABLE BillingLogDB.dbo.ChannelLog (NUM int IDENTITY(1,1) NOT NULL, BNum int NOT NULL, ChannelName varchar(50) NOT NULL, UserID varchar(30) NOT NULL, Operater varchar(50) NOT NULL, OperCode char(2) NOT NULL, Note varchar(100) NULL, RegistDay datetime NOT NULL DEFAULT getdate())",
+  "CREATE TABLE GameLogDB.dbo.LogonLog{YYMM} (SNo varchar(50) NULL, GameLogonID varchar(32) NULL, GPCode varchar(32) NULL, UserID varchar(32) NULL, CharType int NULL, LogonTime datetime NULL, ServerName varchar(32) NULL, IP varchar(20) NULL)",
+  "CREATE TABLE GameLogDB.dbo.LogoutLog{YYMM} (SNo varchar(50) NULL, LogoutTime datetime NULL, SPacket int NULL, CPacket int NULL)",
+  "CREATE TABLE GameLogDB.dbo.LogonLog2603 (SNo varchar(50) NULL, GameLogonID varchar(32) NULL, GPCode varchar(32) NULL, UserID varchar(32) NULL, CharType int NULL, LogonTime datetime NULL, ServerName varchar(32) NULL, IP varchar(20) NULL)",
+  "CREATE TABLE GameLogDB.dbo.LogoutLog2603 (SNo varchar(50) NULL, LogoutTime datetime NULL, SPacket int NULL, CPacket int NULL)",
+  "ALTER TABLE PCRoom.dbo.RegIPAddress ADD MinNum varchar(20) NULL, IPAddress1 varchar(20) NULL, IPAddress2 varchar(20) NULL, IPAddress3 varchar(20) NULL, Idx int NULL, PPMNo varchar(20) NULL, Pid varchar(20) NULL, Flag varchar(10) NULL",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo, MinNum, IPAddress1, IPAddress2, IPAddress3, BonusIP, Idx, PPMNo, Pid, Flag) VALUES (501, 'cmpapcl', 'PTP-RUD001', 2, 1, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 30, '1', 9, '3', '192.0.2.10', '', NULL, '198.51.100.5', 4, '8', 'cmppid', '1')",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo, MinNum, IPAddress1, IPAddress2, IPAddress3, BonusIP, Idx, PPMNo, Pid, Flag) VALUES (503, 'cmpapcl', 'PTP-RUD001', 2, 1, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 30, '0', 9, '3', '192.0.2.11', NULL, NULL, NULL, 5, '8', 'cmppid', '1')",
+  "DROP TABLE PCRoom.dbo.IPChangeLog",
+  "CREATE TABLE PCRoom.dbo.IPChangeLog (INo int IDENTITY(1,1) NOT NULL, userid varchar(20) NULL, MinNum varchar(20) NULL, GPCode char(10) NULL, IPAddress1 varchar(20) NULL, IPAddress2 varchar(20) NULL, IPAddress3 varchar(20) NULL, BonusIP varchar(200) NULL, IPCount int NULL, AddIPCount int NULL, RegistDay datetime NULL, DisuseDay datetime NULL, UsePeriod int NULL, Idx int NULL, EditDate datetime NULL, RNo int NULL, PMNo varchar(20) NULL, PPMNo varchar(20) NULL, Pid varchar(20) NULL, Flag varchar(10) NULL, Note varchar(500) NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpachar', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "UPDATE AccountDB.dbo.CGameUser SET MXLevel = 10, MXExp = 1000 WHERE userid = 'cmpachar'",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpalo1', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpalo2', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2020-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO BillingDB.dbo.CCHANNEL (PRISTONTALE_ID, TABLE_NAME, INSERT_DATE) VALUES ('cmpalo2', 'Excite', '2026-01-01 00:00:00')",
+  "INSERT INTO BillingDB.dbo.Excite (EXTERNAL_ID, PRISTONTALE_ID, GOODS_TYPE, CHARGE_TYPE, CHARGE_FORM, AMOUNT, START_DAY, END_DAY, LEFT_TIME, CHARGE_DAY, UPDATE_CHECK, NOTE) VALUES ('0', 'cmpalo2', 'D001', 'cmp', '1', 100, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 0, '2026-01-01 00:00:00', 'U', 'cmp fixture')",
+  "INSERT INTO BillingDB.dbo.Excite (EXTERNAL_ID, PRISTONTALE_ID, GOODS_TYPE, CHARGE_TYPE, CHARGE_FORM, AMOUNT, START_DAY, END_DAY, LEFT_TIME, CHARGE_DAY, UPDATE_CHECK, NOTE) VALUES ('0', 'cmpalo2', 'M008', 'cmp', '1', 100, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 0, '2026-01-01 00:00:00', 'N', 'cmp fixture')",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpalo3', 'Cmp7Fixture', 'PT', 'PTP-RTD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', 100, '0', '0', '0', '0', '0', '0', 'OtherSrv', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO BillingDB.dbo.CCHANNEL (PRISTONTALE_ID, TABLE_NAME, INSERT_DATE) VALUES ('cmpalo3', 'Excite', '2026-01-01 00:00:00')",
+  "INSERT INTO BillingDB.dbo.Excite (EXTERNAL_ID, PRISTONTALE_ID, GOODS_TYPE, CHARGE_TYPE, CHARGE_FORM, AMOUNT, START_DAY, END_DAY, LEFT_TIME, CHARGE_DAY, UPDATE_CHECK, NOTE) VALUES ('0', 'cmpalo3', 'H001', 'cmp', '1', 100, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 0, '2026-01-01 00:00:00', 'U', 'cmp fixture')",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpalo4', 'Cmp7Fixture', 'PT', 'PTP-RFD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', 100, '0', '0', '0', '0', '0', '0', 'OtherSrv', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpalo5', 'Cmp7Fixture', 'PT', 'PTP-ROD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpalo6', 'Cmp7Fixture', 'PT', 'PT', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpalo7', 'Cmp7Fixture', 'PT', 'PTG-RTD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpalo8', 'Cmp7Fixture', 'PT', 'PTP-RTD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', 100, '0', '0', '0', '0', '0', '0', 'OtherSrv', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO BillingDB.dbo.CCHANNEL (PRISTONTALE_ID, TABLE_NAME, INSERT_DATE) VALUES ('cmpalo8', 'Excite', '2026-01-01 00:00:00')",
+  "INSERT INTO BillingDB.dbo.Excite (EXTERNAL_ID, PRISTONTALE_ID, GOODS_TYPE, CHARGE_TYPE, CHARGE_FORM, AMOUNT, START_DAY, END_DAY, LEFT_TIME, CHARGE_DAY, UPDATE_CHECK, NOTE) VALUES ('0', 'cmpalo8', 'H001', 'cmp', '1', 100, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 0, '2026-01-01 00:00:00', 'U', 'cmp fixture')",
+  "INSERT INTO BillingDB.dbo.Excite (EXTERNAL_ID, PRISTONTALE_ID, GOODS_TYPE, CHARGE_TYPE, CHARGE_FORM, AMOUNT, START_DAY, END_DAY, LEFT_TIME, CHARGE_DAY, UPDATE_CHECK, NOTE) VALUES ('0', 'cmpalo8', 'H009', 'cmp', '1', 100, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 0, '2026-01-01 00:00:00', 'N', 'cmp fixture')"
+ ],
+ "cases": [
+  {
+   "id": "pcipchange-main",
+   "dll": "Database",
+   "export": "PCIPChangeLog",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "PCRoom.IPChangeLog": 1
+   },
+   "note": "active RegIPAddress row 501 copied to IPChangeLog by PCInsIPChangeLog",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpapcl"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "501"
+    }
+   ]
+  },
+  {
+   "id": "pcipchange-inactive",
+   "dll": "Database",
+   "export": "PCIPChangeLog",
+   "expect_return": 0,
+   "note": "row 503 has Active '0': 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpapcl"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "503"
+    }
+   ]
+  },
+  {
+   "id": "pcipchange-notfound",
+   "dll": "Database",
+   "export": "PCIPChangeLog",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpapcl"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "502"
+    }
+   ]
+  },
+  {
+   "id": "pcipchange-rno-text",
+   "dll": "Database",
+   "export": "PCIPChangeLog",
+   "expect_return": 0,
+   "note": "RNo not a number: atoi 0, no row",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpapcl"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "abc"
+    }
+   ]
+  },
+  {
+   "id": "gamelogold-logon-main",
+   "dll": "Database",
+   "export": "GameLog_old",
+   "main_path": true,
+   "expect_return": 0,
+   "expect_rows": {
+    "GameLogDB.LogonLog{YYMM}": 1
+   },
+   "note": "GUID by value (raw dwords); nFlag 1: LogonLog<YYMM>, then a Log file line",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagl"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "raw",
+     "dwords": [
+      286331153,
+      858989090,
+      1431651396,
+      1431655765
+     ]
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 2000
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "gamelogold-logout",
+   "dll": "Database",
+   "export": "GameLog_old",
+   "expect_return": 0,
+   "expect_rows": {
+    "GameLogDB.LogoutLog{YYMM}": 1
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagl"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "raw",
+     "dwords": [
+      286331153,
+      858989090,
+      1431651396,
+      1431655765
+     ]
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 2000
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "gamelogold-flag0",
+   "dll": "Database",
+   "export": "GameLog_old",
+   "expect_return": 0,
+   "expect_rows": {
+    "GameLogDB.LogonLog{YYMM}": 0,
+    "GameLogDB.LogoutLog{YYMM}": 0
+   },
+   "note": "nFlag 0: no INSERT, Log file line only",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagl"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "raw",
+     "dwords": [
+      286331153,
+      858989090,
+      1431651396,
+      1431655765
+     ]
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 2000
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "gamelog-logon-main",
+   "dll": "Database",
+   "export": "GameLog",
+   "main_path": true,
+   "expect_return": 0,
+   "expect_rows": {
+    "GameLogDB.LogonLog{YYMM}": 1
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagl"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 2000
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "gamelog-logout",
+   "dll": "Database",
+   "export": "GameLog",
+   "expect_return": 0,
+   "expect_rows": {
+    "GameLogDB.LogoutLog{YYMM}": 1
+   },
+   "note": "nFlag > 1",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagl"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 2000
+    },
+    {
+     "type": "int",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "id": "gamelog-flag0",
+   "dll": "Database",
+   "export": "GameLog",
+   "expect_return": 0,
+   "note": "nFlag 0: no INSERT",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagl"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 2000
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "gamelog-empty-guid",
+   "dll": "Database",
+   "export": "GameLog",
+   "expect_return": 0,
+   "note": "empty GUID string: returns at once, no SQL",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagl"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 2000
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "gamelog-quote",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql",
+     "rows"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the character name: the INSERT INTO LogonLog<YYMM> succeeds on the rebuilt (one row, then the GUID line of a successful log-on) instead of the 'Log Error' catch; return 0 on both sides (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_rows": {
+      "GameLogDB.LogonLog{YYMM}": 0
+     }
+    },
+    "baseline-006": {
+     "expect_rows": {
+      "GameLogDB.LogonLog{YYMM}": 0
+     }
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'Char'\\..*,'Cmp'Char','PTP-RUD001'"
+     ],
+     "expect_rows": {
+      "GameLogDB.LogonLog{YYMM}": 1
+     },
+     "expect_log": [
+      {
+       "file": "Log<DATE>.log",
+       "line": "<HHMMSS>\\|1\\|11111111-2222-3333-4444-555555555555\\|\\|\\|.*"
+      }
+     ],
+     "expect_sql_literal": [
+      {
+       "arg": 2
+      }
+     ],
+     "expect_sql_absent": [
+      "insert\\ into\\ LogonLog2612\\(SNo,\\ GameLogonID,GPCode,\\ UserID,\\ CharType,\\ LogonTime,\\ ServerName,\\ IP\\ \\)\\ values\\('11111111\\-2222\\-3333\\-4444\\-555555555555','Cmp'Char','PTP\\-RUD001','cmpagl',\\ 2,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>','CmpServer','127\\.0\\.0\\.1'\\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ LogonLog2612\\(SNo,\\ GameLogonID,GPCode,\\ UserID,\\ CharType,\\ LogonTime,\\ ServerName,\\ IP\\ \\)\\ values\\('11111111\\-2222\\-3333\\-4444\\-555555555555','Cmp''Char','PTP\\-RUD001','cmpagl',\\ 2,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>','CmpServer','127\\.0\\.0\\.1'\\)"
+     ]
+    }
+   },
+   "expect_rows": {
+    "GameLogDB.LogonLog{YYMM}": null
+   },
+   "dll": "Database",
+   "export": "GameLog",
+   "expect_return": 0,
+   "note": "SQL injection: character name with a quote goes into the INSERT unescaped: syntax error, caught, 0; 009 Step 2 log rule: per_side rebuilt expect_log_absent removes the original lines the rebuilt no longer writes; tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order; expect_log entries name their log file, one added line each, in the rebuilt's order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagl"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "Cmp'Char"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 2000
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "gamelogtimeold-logon-main",
+   "dll": "Database",
+   "export": "GameLogTime_old",
+   "main_path": true,
+   "expect_return": 0,
+   "expect_rows": {
+    "GameLogDB.LogonLog2603": 1
+   },
+   "note": "GUID and SYSTEMTIME by value (raw dwords): table and time from the SYSTEMTIME (2026-03)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagl"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "raw",
+     "dwords": [
+      286331153,
+      858989090,
+      1431651396,
+      1431655765
+     ]
+    },
+    {
+     "type": "raw",
+     "dwords": [
+      198634,
+      983040,
+      1310730,
+      30
+     ]
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 2000
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "gamelogtimeold-logout",
+   "dll": "Database",
+   "export": "GameLogTime_old",
+   "expect_return": 0,
+   "expect_rows": {
+    "GameLogDB.LogoutLog2603": 1
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagl"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "raw",
+     "dwords": [
+      286331153,
+      858989090,
+      1431651396,
+      1431655765
+     ]
+    },
+    {
+     "type": "raw",
+     "dwords": [
+      198634,
+      983040,
+      1310730,
+      30
+     ]
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 2000
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "gamelogtimeold-no-table",
+   "dll": "Database",
+   "export": "GameLogTime_old",
+   "expect_return": 0,
+   "note": "SYSTEMTIME 2025-05: LogonLog2505 does not exist, SQL error 208 caught, 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagl"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "raw",
+     "dwords": [
+      286331153,
+      858989090,
+      1431651396,
+      1431655765
+     ]
+    },
+    {
+     "type": "raw",
+     "dwords": [
+      329705,
+      65540,
+      8,
+      0
+     ]
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 2000
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "gamelogtime-logon-main",
+   "dll": "Database",
+   "export": "GameLogTime",
+   "main_path": true,
+   "expect_return": 0,
+   "expect_rows": {
+    "GameLogDB.LogonLog2603": 1
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagl"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "raw",
+     "dwords": [
+      198634,
+      983040,
+      1310730,
+      30
+     ]
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 2000
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "gamelogtime-logout",
+   "dll": "Database",
+   "export": "GameLogTime",
+   "expect_return": 0,
+   "expect_rows": {
+    "GameLogDB.LogoutLog2603": 1
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagl"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "raw",
+     "dwords": [
+      198634,
+      983040,
+      1310730,
+      30
+     ]
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 2000
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "gamelogtime-empty-guid",
+   "dll": "Database",
+   "export": "GameLogTime",
+   "expect_return": 0,
+   "expect_rows": {
+    "GameLogDB.LogonLog2603": 1
+   },
+   "note": "no empty-GUID check (unlike GameLog): inserts SNo empty",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagl"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "raw",
+     "dwords": [
+      198634,
+      983040,
+      1310730,
+      30
+     ]
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 2000
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "charlog-regist-main",
+   "dll": "Database",
+   "export": "CharLog",
+   "low32": [
+    "CharLog \\S+ (-?\\d+)"
+   ],
+   "reasons": {
+    "low32": "CharLog prints its 4-byte Exp with %I64d: in the original the high 32 bits are stack garbage; the rebuilt widens the value since 009-S4-2. Only the low 32 bits are compared"
+   },
+   "main_path": true,
+   "expect_return": 0,
+   "expect_rows": {
+    "GameLogDB.CharGameRecordLg": 1
+   },
+   "note": "nFlag 1: RegistDay; Exp 2000 > MXExp 1000: SetGameUserMX",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpachar"
+    },
+    {
+     "type": "int",
+     "value": 3
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "int",
+     "value": 12
+    },
+    {
+     "type": "int",
+     "value": 2000
+    },
+    {
+     "type": "int",
+     "value": 500
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "charlog-disuse",
+   "dll": "Database",
+   "export": "CharLog",
+   "low32": [
+    "CharLog \\S+ (-?\\d+)"
+   ],
+   "reasons": {
+    "low32": "CharLog prints its 4-byte Exp with %I64d: in the original the high 32 bits are stack garbage; the rebuilt widens the value since 009-S4-2. Only the low 32 bits are compared"
+   },
+   "expect_return": 0,
+   "expect_rows": {
+    "GameLogDB.CharGameRecordLg": 1
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpachar"
+    },
+    {
+     "type": "int",
+     "value": 3
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "int",
+     "value": 12
+    },
+    {
+     "type": "int",
+     "value": 3000
+    },
+    {
+     "type": "int",
+     "value": 500
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "charlog-edit",
+   "dll": "Database",
+   "export": "CharLog",
+   "low32": [
+    "CharLog \\S+ (-?\\d+)"
+   ],
+   "reasons": {
+    "low32": "CharLog prints its 4-byte Exp with %I64d: in the original the high 32 bits are stack garbage; the rebuilt widens the value since 009-S4-2. Only the low 32 bits are compared"
+   },
+   "expect_return": 0,
+   "expect_rows": {
+    "GameLogDB.CharGameRecordLg": 1
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpachar"
+    },
+    {
+     "type": "int",
+     "value": 3
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "int",
+     "value": 12
+    },
+    {
+     "type": "int",
+     "value": 4000
+    },
+    {
+     "type": "int",
+     "value": 500
+    },
+    {
+     "type": "int",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "id": "charlog-flag0",
+   "dll": "Database",
+   "export": "CharLog",
+   "expect_diff": {
+    "fields": [
+     "log"
+    ],
+    "fix": "009-S4-2",
+    "reason": "no low32 here: the original prints Exp 4000 with %I64d from a 4-byte push, so the high 32 bits are stack garbage (a 16-17 digit number in every run so far); the rebuilt widens the value and prints 4000. One log line replaced, nothing else changes (prediction before the 009-S4 run)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_log_absent": [
+      "\\|CharLog cmpachar -?\\d{6,}$"
+     ],
+     "expect_log": [
+      "<HHMMSS>\\|CharLog\\ cmpachar\\ 4000"
+     ]
+    }
+   },
+   "expect_rows": {
+    "GameLogDB.CharGameRecordLg": 0
+   },
+   "note": "nFlag 0: no INSERT",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpachar"
+    },
+    {
+     "type": "int",
+     "value": 3
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "int",
+     "value": 12
+    },
+    {
+     "type": "int",
+     "value": 4000
+    },
+    {
+     "type": "int",
+     "value": 500
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "charlog-lower-level",
+   "dll": "Database",
+   "export": "CharLog",
+   "low32": [
+    "CharLog \\S+ (-?\\d+)"
+   ],
+   "reasons": {
+    "low32": "CharLog prints its 4-byte Exp with %I64d: in the original the high 32 bits are stack garbage; the rebuilt widens the value since 009-S4-2. Only the low 32 bits are compared"
+   },
+   "expect_return": 0,
+   "note": "level below MXLevel: GetGameUserMX 0, no SetGameUserMX",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpachar"
+    },
+    {
+     "type": "int",
+     "value": 3
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "int",
+     "value": 5
+    },
+    {
+     "type": "int",
+     "value": 9000
+    },
+    {
+     "type": "int",
+     "value": 500
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "logout-u-main",
+   "dll": "Database",
+   "export": "SQLLogout",
+   "timeout": 180,
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "GameLogDB.GameOutRecord": 1
+   },
+   "note": "GPCode U, DisuseDay 2030: SetLastDayInuse, no billing change, GameOnOut nFlag 2",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpalo1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "time32",
+     "value": 1893456000
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "logout-u-expired-billing",
+   "dll": "Database",
+   "export": "SQLLogout",
+   "timeout": 180,
+   "expect_return": 1,
+   "expect_rows": {
+    "BillingLogDB.ChannelLog": 1
+   },
+   "note": "GPCode U, DisuseDay before LastDay, channel: old package closed, new package M008 opened",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpalo2"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "time32",
+     "value": 1893456000
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "logout-t-billing",
+   "dll": "Database",
+   "export": "SQLLogout",
+   "timeout": 180,
+   "expect_return": 1,
+   "note": "GPCode T, PG 0, ServerName OtherSrv (LastDay stays the fixture value, so the used time is fixed): UserUseTime -2, old package closed (U -> Y, ChannelLog 02), no new package (the new-package branch: logout-t-billing-varac)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpalo3"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RTD001"
+    },
+    {
+     "type": "time32",
+     "value": 1893456000
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "logout-t-billing-varac",
+   "dll": "Database",
+   "export": "SQLLogout",
+   "timeout": 180,
+   "expect_return": 1,
+   "note": "UNCERTAIN K8.cpp:823: GPCode T, PG 0, UserUseTime < 0, a new package (H009): SetGameUserGPCode gets the var_AC buffer as GPCode; the original writes GPCode = '' (its stack slot is zero here), the rebuilt zero-initialises it (a4a566a)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpalo8"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RTD001"
+    },
+    {
+     "type": "time32",
+     "value": 1893456000
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "logout-f",
+   "dll": "Database",
+   "export": "SQLLogout",
+   "timeout": 180,
+   "expect_return": 1,
+   "note": "GPCode F: UserUseTime with the fixed used time",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpalo4"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RFD001"
+    },
+    {
+     "type": "time32",
+     "value": 1893456000
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "logout-o",
+   "dll": "Database",
+   "export": "SQLLogout",
+   "timeout": 180,
+   "expect_return": 1,
+   "note": "GPCode O (type 4): nothing but GameOnOut",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpalo5"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "PTP-ROD001"
+    },
+    {
+     "type": "time32",
+     "value": 1893456000
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "logout-short-gpcode",
+   "dll": "Database",
+   "export": "SQLLogout",
+   "timeout": 180,
+   "expect_return": 1,
+   "note": "GPCode shorter than 6 (type -1): default branch",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpalo6"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "PT"
+    },
+    {
+     "type": "time32",
+     "value": 1893456000
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "logout-pg1-nopccheck",
+   "dll": "Database",
+   "export": "SQLLogout",
+   "timeout": 180,
+   "expect_return": 1,
+   "note": "GPCode T with PG 1, PCCheck 0: nothing",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpalo7"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "PTG-RTD001"
+    },
+    {
+     "type": "time32",
+     "value": 1893456000
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "logout-pcrno",
+   "dll": "Database",
+   "export": "SQLLogout",
+   "timeout": 180,
+   "expect_return": 1,
+   "expect_rows": {
+    "GameLogDB.GameOutRecord": 1
+   },
+   "note": "PCRNo 7: GameOnOut writes RNo",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpalo1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "time32",
+     "value": 1893456000
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "int",
+     "value": 7
+    }
+   ]
+  },
+  {
+   "id": "pccheck-main",
+   "dll": "Database",
+   "export": "PCCheck",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "a1"
+    },
+    {
+     "type": "str",
+     "value": "a2"
+    },
+    {
+     "type": "str",
+     "value": "a3"
+    },
+    {
+     "type": "str",
+     "value": "a4"
+    },
+    {
+     "type": "str",
+     "value": "a5"
+    },
+    {
+     "type": "str",
+     "value": "60"
+    }
+   ],
+   "note": "g_szGPCode is empty (never written), so GetGPCode returns -1 without writing szPG; the PC-bang branch is gated by szPG: stack garbage in the original, zero in the rebuilt since 43b1132. Return 0, no SQL"
+  },
+  {
+   "id": "pccheck-other-args",
+   "dll": "Database",
+   "export": "PCCheck",
+   "expect_return": 0,
+   "note": "UNCERTAIN Exports_K8.h:48: the first 5 arguments are not read",
+   "args": [
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "str",
+     "value": "abc"
+    }
+   ]
+  }
+ ],
+ "main_path_exempt": {
+  "PCCheck": {
+   "kind": "undefined_behaviour",
+   "reason": "the PC-bang branch (PCSearchIP ... PCUPDateRegIP) is gated by atoi(szPG) == 1, and szPG is never written: no export writes g_szGPCode / g_szIP / g_szUserID (Step 1, IDA xrefs), so GetGPCode(g_szGPCode) returns -1 and leaves szPG as it was. In the original szPG is uninitialised stack (undefined behaviour: the branch runs only if the garbage happens to start with \"1\"); the rebuilt zero-inits it since 43b1132, a deliberate deviation from that undefined behaviour, so the branch is never taken there. The path both sides take sends no SQL, writes nothing and returns 0 (pccheck-main, pccheck-other-args): no observable effect, so no main path can be proven."
+  }
+ }
+}

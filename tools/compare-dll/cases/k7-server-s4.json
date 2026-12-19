@@ -1,0 +1,146 @@
+{
+ "comment": [
+  "006-02 Step 2, group D: server name JpnServer4 -> table S4LogITEM<YY><MM> in LogITEMRecord2 / LogITEMTradeRecord2.",
+  "Run: bash tools/compare-dll/run.sh tools/compare-dll/cases/k7-server-s4.json <mode>",
+  "Test values only: user ids cmp*, IP loopback."
+ ],
+ "notes": [
+  "Branch: strcmp(GetServerName, \"JpnServer4\") -> sprintf(szTable, \"S4LogITEM%s%02d\", YY, MM) (K7.cpp:328-333, 478-483).",
+  "S4LogITEM{YYMM} is created in setup_sql with the shape of ItemLogDB..IL (ITEMNo IDENTITY). The DLL writes 'INSERT INTO <table> IL(...)': with a table name the trailing IL is not valid T-SQL, so whether the INSERT succeeds is what the run shows; both sides must send the same text to the same table.",
+  "No main_path: the main path of both exports (empty table name -> ItemLogDB..IL) is in k7.json."
+ ],
+ "config": {
+  "server_name": "JpnServer4"
+ },
+ "setup_sql": [
+  "CREATE TABLE ItemLogDB.dbo.S4LogITEM{YYMM} (ITEMNo int IDENTITY(1,1) NOT NULL, UserID varchar(50) NULL, CharName varchar(50) NULL, IP varchar(50) NULL, Flag int NULL, TUserID varchar(50) NULL, TCharName varchar(50) NULL, TMoney int NULL, TIP varchar(50) NULL, ItemCount int NULL, ItemCode int NULL, ItemINo int NULL, ItemINo_1 int NULL, RegistDay datetime NULL)"
+ ],
+ "cases": [
+  {
+   "id": "logitem2-table-s4",
+   "dll": "Database",
+   "export": "LogITEMRecord2",
+   "expect_return": 0,
+   "note": "Flag 1, one item: table name S4LogITEM<YYMM>",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppid"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpit1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "i32": 1
+      },
+      {
+       "off": 72,
+       "i32": 16843009
+      },
+      {
+       "off": 76,
+       "i32": 1001
+      },
+      {
+       "off": 80,
+       "i32": 2001
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "logtrade2-table-s4",
+   "dll": "Database",
+   "export": "LogITEMTradeRecord2",
+   "expect_return": 0,
+   "note": "one item, Money 500: two INSERTs into S4LogITEM<YYMM>",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppid"
+    },
+    {
+     "type": "buf",
+     "size": 520,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 520
+      },
+      {
+       "off": 4,
+       "str": "cmptr1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "str": "cmptr2"
+      },
+      {
+       "off": 100,
+       "str": "CmpTChar"
+      },
+      {
+       "off": 124,
+       "i32": 16777343
+      },
+      {
+       "off": 128,
+       "i32": 500
+      },
+      {
+       "off": 132,
+       "i32": 1
+      },
+      {
+       "off": 136,
+       "i32": 16843009
+      },
+      {
+       "off": 140,
+       "i32": 1001
+      },
+      {
+       "off": 144,
+       "i32": 2001
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

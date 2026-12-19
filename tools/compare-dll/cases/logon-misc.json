@@ -1,0 +1,2012 @@
+{
+ "comment": [
+  "006-02 Step 2, group A. Run: bash tools/compare-dll/run.sh tools/compare-dll/cases/logon-misc.json <mode>",
+  "Test values only: user ids cmpa*, public fixture password, loopback IPs, record numbers 2001.."
+ ],
+ "notes": [
+  "Group A, 006-02 Step 2: Logon.cpp (SQLLogon, PCSearchReserv) and ExportsMisc.cpp (GetServerName, GetGPCode, Hello, SODRecord_Web).",
+  "Fixture users cmpa* live in AccountDB.CGameUser (first letter C); channel rows in BillingDB.CCHANNEL; packages in BillingDB.Excite (TABLE_NAME 'Excite'). GOODS_TYPE D/M -> PTP-RU..., G -> PTG-RU..., H -> PTP-RT... (MakeBillingGoodsCode).",
+  "Schema fix: BillingLogDB.ChannelLog in the backups has NUM NOT NULL without IDENTITY and RegistDay NOT NULL without default, so SetBillingLog's INSERT (which gives neither) always fails with error 515; the fixture recreates the table with NUM IDENTITY and RegistDay DEFAULT getdate(), so the billing branches reach their success path.",
+  "CGameUser.Passwd is made nullable (as in pilot.json) to reach the NULL-password branch.",
+  "SQLLogon: never tested through the K005 backdoor path (removed in the rebuilt, D009); IPs are loopback only.",
+  "SQLLogon: 'userid column NULL -> -1' is unreachable: userid is NOT NULL and the WHERE clause matches it.",
+  "SQLLogon: password longer than 11 characters (szPasswd[12]) and ServerName longer than 11 (szDBServerName[12]) overflow a stack buffer in both DLLs: not run (crash / undefined behaviour, phase 009).",
+  "SQLLogon: the PC-bang branch (g_nPCCheck == 1) is in config-a.json.",
+  "GetServerName: main path servername is a no_sql case: the out buffer must equal the configured server name; the return value is ignored (undefined in the original) with expect_range = the whole int32 range.",
+  "GetGPCode, Hello, SODRecord_Web issue no SQL: their main-path cases are no_sql cases (0 SQL events) with positive evidence: PG out buffer, captured stdout, request line at the stub (006-02 final tooling).",
+  "SODRecord_Web UNCERTAIN (InternetOpen failure thrown out of the session constructor in the original): unreachable, the runner hooks never make InternetOpenA fail."
+ ],
+ "config": {
+  "server_name": "CmpServer"
+ },
+ "setup_sql": [
+  "DROP TABLE BillingLogDB.dbo.ChannelLog",
+  "CREATE TABLE BillingLogDB.dbo.ChannelLog (NUM int IDENTITY(1,1) NOT NULL, BNum int NOT NULL, ChannelName varchar(50) NOT NULL, UserID varchar(30) NOT NULL, Operater varchar(50) NOT NULL, OperCode char(2) NOT NULL, Note varchar(100) NULL, RegistDay datetime NOT NULL DEFAULT getdate())",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpaok', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpablock', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '1', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpadel', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '1', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpainuse', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '1', '0', '0', '0', '0', '0', 'OtherSrv', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpainsame', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '1', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpagpt', 'Cmp7Fixture', 'PT', 'PTP-RTD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', 3600, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpagpf', 'Cmp7Fixture', 'PT', 'PTP-RFD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', 50, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpagpo', 'Cmp7Fixture', 'PT', 'PTP-ROD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', 70, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpagpz', 'Cmp7Fixture', 'PT', 'PTP-RZD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', 80, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpagpshort', 'Cmp7Fixture', 'PT', 'PTP', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpaexp', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2020-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpaexpch', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2020-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', 'Excite')",
+  "INSERT INTO BillingDB.dbo.Excite (EXTERNAL_ID, PRISTONTALE_ID, GOODS_TYPE, CHARGE_TYPE, CHARGE_FORM, AMOUNT, START_DAY, END_DAY, LEFT_TIME, CHARGE_DAY, UPDATE_CHECK, NOTE) VALUES ('0', 'cmpaexpch', 'M002', 'cmp', '1', 100, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 0, '2026-01-01 00:00:00', 'U', 'cmp fixture')",
+  "INSERT INTO BillingDB.dbo.Excite (EXTERNAL_ID, PRISTONTALE_ID, GOODS_TYPE, CHARGE_TYPE, CHARGE_FORM, AMOUNT, START_DAY, END_DAY, LEFT_TIME, CHARGE_DAY, UPDATE_CHECK, NOTE) VALUES ('0', 'cmpaexpch', 'D001', 'cmp', '1', 100, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 0, '2026-01-01 00:00:00', 'N', 'cmp fixture')",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpaexpchno', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2020-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', 'Excite')",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpaexpsc', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2020-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO BillingDB.dbo.CCHANNEL (PRISTONTALE_ID, TABLE_NAME, INSERT_DATE) VALUES ('cmpaexpsc', 'Excite', '2026-01-01 00:00:00')",
+  "INSERT INTO BillingDB.dbo.Excite (EXTERNAL_ID, PRISTONTALE_ID, GOODS_TYPE, CHARGE_TYPE, CHARGE_FORM, AMOUNT, START_DAY, END_DAY, LEFT_TIME, CHARGE_DAY, UPDATE_CHECK, NOTE) VALUES ('77', 'cmpaexpsc', 'G003', 'cmp', '1', 100, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 0, '2026-01-01 00:00:00', 'N', 'cmp fixture')",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpaexpscno', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2020-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO BillingDB.dbo.CCHANNEL (PRISTONTALE_ID, TABLE_NAME, INSERT_DATE) VALUES ('cmpaexpscno', 'Excite', '2026-01-01 00:00:00')",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpanodis', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', NULL, NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO BillingDB.dbo.CCHANNEL (PRISTONTALE_ID, TABLE_NAME, INSERT_DATE) VALUES ('cmpanodis', 'Excite', '2026-01-01 00:00:00')",
+  "INSERT INTO BillingDB.dbo.Excite (EXTERNAL_ID, PRISTONTALE_ID, GOODS_TYPE, CHARGE_TYPE, CHARGE_FORM, AMOUNT, START_DAY, END_DAY, LEFT_TIME, CHARGE_DAY, UPDATE_CHECK, NOTE) VALUES ('0', 'cmpanodis', 'H004', 'cmp', '1', 100, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 0, '2026-01-01 00:00:00', 'N', 'cmp fixture')",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpanodisno', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', NULL, NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmparsv0', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO BillingDB.dbo.CCHANNEL (PRISTONTALE_ID, TABLE_NAME, INSERT_DATE) VALUES ('cmparsv0', 'Excite', '2026-01-01 00:00:00')",
+  "INSERT INTO BillingDB.dbo.Excite (EXTERNAL_ID, PRISTONTALE_ID, GOODS_TYPE, CHARGE_TYPE, CHARGE_FORM, AMOUNT, START_DAY, END_DAY, LEFT_TIME, CHARGE_DAY, UPDATE_CHECK, NOTE) VALUES ('0', 'cmparsv0', 'D001', 'cmp', '1', 100, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 0, '2026-01-01 00:00:00', 'U', 'cmp fixture')",
+  "INSERT INTO BillingDB.dbo.Excite (EXTERNAL_ID, PRISTONTALE_ID, GOODS_TYPE, CHARGE_TYPE, CHARGE_FORM, AMOUNT, START_DAY, END_DAY, LEFT_TIME, CHARGE_DAY, UPDATE_CHECK, NOTE) VALUES ('0', 'cmparsv0', 'M005', 'cmp', '1', 100, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 0, '2026-01-01 00:00:00', 'N', 'cmp fixture')",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmparsv3', 'Cmp7Fixture', 'PT', 'PTP-RZD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO BillingDB.dbo.CCHANNEL (PRISTONTALE_ID, TABLE_NAME, INSERT_DATE) VALUES ('cmparsv3', 'Excite', '2026-01-01 00:00:00')",
+  "INSERT INTO BillingDB.dbo.Excite (EXTERNAL_ID, PRISTONTALE_ID, GOODS_TYPE, CHARGE_TYPE, CHARGE_FORM, AMOUNT, START_DAY, END_DAY, LEFT_TIME, CHARGE_DAY, UPDATE_CHECK, NOTE) VALUES ('0', 'cmparsv3', 'D001', 'cmp', '1', 100, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 0, '2026-01-01 00:00:00', 'U', 'cmp fixture')",
+  "INSERT INTO BillingDB.dbo.Excite (EXTERNAL_ID, PRISTONTALE_ID, GOODS_TYPE, CHARGE_TYPE, CHARGE_FORM, AMOUNT, START_DAY, END_DAY, LEFT_TIME, CHARGE_DAY, UPDATE_CHECK, NOTE) VALUES ('5', 'cmparsv3', 'D006', 'cmp', '1', 100, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 0, '2026-01-01 00:00:00', 'N', 'cmp fixture')",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmparsvnb', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO BillingDB.dbo.CCHANNEL (PRISTONTALE_ID, TABLE_NAME, INSERT_DATE) VALUES ('cmparsvnb', 'Excite', '2026-01-01 00:00:00')",
+  "INSERT INTO BillingDB.dbo.Excite (EXTERNAL_ID, PRISTONTALE_ID, GOODS_TYPE, CHARGE_TYPE, CHARGE_FORM, AMOUNT, START_DAY, END_DAY, LEFT_TIME, CHARGE_DAY, UPDATE_CHECK, NOTE) VALUES ('0', 'cmparsvnb', 'D001', 'cmp', '1', 100, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 0, '2026-01-01 00:00:00', 'U', 'cmp fixture')",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmparsvnc', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "ALTER TABLE AccountDB.dbo.CGameUser ALTER COLUMN Passwd varchar(32) COLLATE SQL_Latin1_General_CP1_CI_AS NULL",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpanullpw', NULL, 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpanullpwb', NULL, 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO BillingDB.dbo.CCHANNEL (PRISTONTALE_ID, TABLE_NAME, INSERT_DATE) VALUES ('cmpanullpwb', 'Excite', '2026-01-01 00:00:00')",
+  "INSERT INTO BillingDB.dbo.Excite (EXTERNAL_ID, PRISTONTALE_ID, GOODS_TYPE, CHARGE_TYPE, CHARGE_FORM, AMOUNT, START_DAY, END_DAY, LEFT_TIME, CHARGE_DAY, UPDATE_CHECK, NOTE) VALUES ('0', 'cmpanullpwb', 'D007', 'cmp', '1', 100, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 0, '2026-01-01 00:00:00', 'N', 'cmp fixture')"
+ ],
+ "cases": [
+  {
+   "id": "logon-main",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": 1
+   },
+   "note": "valid user, password, DisuseDay in 2030, GPCode U: returns 1, SetStartDayTime2 + GameOnOut",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpaok"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-empty-user",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": -1,
+   "args": [
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-empty-password",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": -2,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpaok"
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-wrong-password",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": -2,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpaok"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Wrong"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-password-case",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 1,
+   "note": "lstrcmpiA: the password compare ignores case",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpaok"
+    },
+    {
+     "type": "str",
+     "value": "CMP7FIXTURE"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-unknown-user",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpanobody"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-blocked",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": -3,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpablock"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-deleted",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": -8,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpadel"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-inuse-other-server",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": -4,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpainuse"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-inuse-same-server",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 1,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpainsame"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-gp-t",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 1,
+   "note": "GPCode[5] 'T': UsePeriod out",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagpt"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-gp-f",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 1,
+   "note": "GPCode[5] 'F': UsePeriod out",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagpf"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-gp-o",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 1,
+   "note": "GPCode[5] 'O': UsePeriod 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagpo"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-gp-other",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 1,
+   "note": "GPCode[5] other: type 2, UsePeriod 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagpz"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-gp-short",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": -5,
+   "note": "GPCode shorter than 6: flag cleared, no-DisuseDay branch, no channel: -5",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagpshort"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-expired-nochannel",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": -5,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpaexp"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-expired-channel-billing",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 1,
+   "expect_rows": {
+    "BillingLogDB.ChannelLog": 2,
+    "GameLogDB.GameOnRecord": 1
+   },
+   "note": "Channel column set: old package closed (U -> Y, ChannelLog 02), new package opened (N -> U, ChannelLog 01)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpaexpch"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-expired-channel-nobilling",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": -5,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpaexpchno"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-expired-searchchannel",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 1,
+   "expect_rows": {
+    "BillingLogDB.ChannelLog": 1
+   },
+   "note": "Channel column NULL, CCHANNEL row: SearchChannelDetail branch, new package G003 (PTG-RU...), PMNo 77",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpaexpsc"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-expired-searchchannel-nobilling",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": -5,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpaexpscno"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-nodisuse-billing",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 1,
+   "note": "DisuseDay NULL: channel lookup, new package H004 (PTP-RT...)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpanodis"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-nodisuse-nochannel",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": -5,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpanodisno"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-null-passwd",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S3b",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ],
+    "reason": "Passwd column NULL, no channel row: the original skips the password compare and returns -5 from the no-DisuseDay branch (World.exe treats -5 as a successful login, K025); the rebuilt refuses with -2 right after the user SELECT and logs the refusal; same reset out values (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)"
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -5
+    },
+    "baseline-006": {
+     "expect_return": -5
+    },
+    "rebuilt": {
+     "expect_return": -2,
+     "expect_buffers": {
+      "3": {
+       "text": "0"
+      },
+      "6": {
+       "text": "0"
+      }
+     },
+     "expect_log_absent": [
+      "SQLLogon===== cmpanullpw's sRet\\[-5\\] lpszGPCode\\[0\\]"
+     ],
+     "expect_log": [
+      "<HHMMSS>\\|SQLLogon:\\ cmpanullpw's\\ password\\ is\\ NULL,\\ login\\ refused"
+     ],
+     "expect_sql_absent": [
+      "PRISTONTALE_ID, TABLE_NAME FROM"
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "SQLLogon",
+   "note": "Passwd NULL: no password compare, flag cleared, so the DisuseDay branch is skipped; no channel: -5; declared for 009-S3b before run",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpanullpw"
+    },
+    {
+     "type": "str",
+     "value": "AnyThing1"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-null-passwd-billing",
+   "expect_rows": {
+    "BillingLogDB.ChannelLog": null,
+    "GameLogDB.GameOnRecord": null
+   },
+   "expect_diff": {
+    "fields": [
+     "return",
+     "out",
+     "log",
+     "sql",
+     "rows"
+    ],
+    "fix": "009-S3b",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ],
+    "reason": "Passwd column NULL and a CCHANNEL row with a new package: the original logs in with any password (package opened: SetBilling, ChannelLog row, SetGameUserGPCode, SetPersonalMember, SetStartDayTime2, GameOnRecord row; returns 1, out GPCode PTP-RUD007); the rebuilt refuses with -2 after the user SELECT: reset outs, no billing SQL, no rows (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)"
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_buffers": {
+      "3": {
+       "text": "PTP-RUD007"
+      }
+     },
+     "expect_rows": {
+      "BillingLogDB.ChannelLog": 1,
+      "GameLogDB.GameOnRecord": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_buffers": {
+      "3": {
+       "text": "PTP-RUD007"
+      }
+     },
+     "expect_rows": {
+      "BillingLogDB.ChannelLog": 1,
+      "GameLogDB.GameOnRecord": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": -2,
+     "expect_buffers": {
+      "3": {
+       "text": "0"
+      },
+      "6": {
+       "text": "0"
+      }
+     },
+     "expect_rows": {
+      "BillingLogDB.ChannelLog": 0,
+      "GameLogDB.GameOnRecord": 0
+     },
+     "expect_log_absent": [
+      "GetBillingNum [0-9]+ Excite PTP-RUD007 ",
+      "SetBilling DB update Excite set UPDATE_CHECK = 'U'  where PRISTONTALE_ID = 'cmpanullpwb'",
+      "SetGameUserGPCode update CGameUser set GPCode = 'PTP-RUD007'",
+      "SetPersonalMember update CPersonalMember set Channel='Excite'",
+      "SQLLogon===== cmpanullpwb's sRet\\[1\\] lpszGPCode\\[PTP-RUD007\\]"
+     ],
+     "expect_log": [
+      "<HHMMSS>\\|SQLLogon:\\ cmpanullpwb's\\ password\\ is\\ NULL,\\ login\\ refused"
+     ],
+     "expect_sql_absent": [
+      "PRISTONTALE_ID, TABLE_NAME FROM",
+      "insert into GameOnRecord",
+      "SELECT\\ TOP\\ 1\\ Num,\\ EXTERNAL_ID,\\ GOODS_TYPE,\\ START_DAY,\\ END_DAY,\\ LEFT_TIME,\\ CHARGE_FORM\\ FROM\\ \\ Excite\\ \\ WHERE\\ \\(PRISTONTALE_ID\\ =\\ ''cmpanullpwb''\\)\\ AND\\ \\(\\ DATEADD\\(\\ mi\\ ,\\ 10,\\ getdate\\(\\)\\)\\ BETWEEN\\ START_DAY\\ AND\\ END_DAY\\)\\ AND\\ UPDATE_CHECK=''N''\\ \\ ORDER\\ BY\\ NUM\\ DESC",
+      "update\\ Excite\\ set\\ UPDATE_CHECK\\ =\\ 'U'\\ \\ where\\ PRISTONTALE_ID\\ =\\ 'cmpanullpwb'\\ and\\ \\ NUM\\ =\\ 10\\ and\\ UPDATE_CHECK='N'",
+      "insert\\ into\\ ChannelLog\\ \\(BNum,\\ ChannelName,\\ UserID,\\ Operater,\\ OperCode,\\ Note\\ \\)\\ \\ values\\(10,\\ 'Excite','cmpanullpwb','GameServer','01','JungUseStart'\\)",
+      "update\\ CGameUser\\ set\\ GPCode\\ =\\ 'PTP\\-RUD007',\\ RegistDay\\ =\\ '01\\-01\\-2026\\ 00:00:00',\\ \\ DisuseDay\\ =\\ '01\\-01\\-2030\\ 00:00:00',\\ UsePeriod=NULL,\\ Channel='Excite',\\ BNum=10\\ where\\ userid\\ =\\ 'cmpanullpwb'",
+      "update\\ CPersonalMember\\ set\\ Channel='Excite',\\ BNum=10\\ where\\ userid\\ =\\ 'cmpanullpwb'",
+      "update\\ CGameUser\\ set\\ StartDay\\ =\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ EditDay\\ ='<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ RNo=NULL,\\ ServerName\\ ='CmpServer',\\ inuse='1',\\ SNo='<GUID\\#[0-9]+>'\\ where\\ userid\\ =\\ 'cmpanullpwb'"
+     ],
+     "expect_out_unchanged": [
+      4
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "SQLLogon",
+   "note": "Passwd NULL and a channel with a new package: logs in with any password (original security bug, kept; phase 009); declared for 009-S3b before run",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpanullpwb"
+    },
+    {
+     "type": "str",
+     "value": "AnyThing1"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-quote",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the SELECT runs and finds no user; return 0 and the reset outputs are unchanged (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'q'\\..*userid = 'cmp'q'"
+     ],
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ userid,\\ Passwd,\\ GameCode,\\ GPCode,\\ RegistDay,\\ DisuseDay,\\ \\ UsePeriod,\\ Credit,\\ SelectChk,\\ EventChk,\\ BlockChk,\\ inuse,\\ DelChk,\\ ServerName,\\ EditDay,\\ RNo,\\ SNo,\\ Channel,\\ BNum\\ FROM\\ CGameUser\\ WHERE\\ userid\\ =\\ ''cmp''q''\\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ userid,\\ Passwd,\\ GameCode,\\ GPCode,\\ RegistDay,\\ DisuseDay,\\ \\ UsePeriod,\\ Credit,\\ SelectChk,\\ EventChk,\\ BlockChk,\\ inuse,\\ DelChk,\\ ServerName,\\ EditDay,\\ RNo,\\ SNo,\\ Channel,\\ BNum\\ FROM\\ CGameUser\\ WHERE\\ userid\\ =\\ 'cmp''q'\\ "
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 0,
+   "note": "SQL injection: the user id goes into the SQL text unescaped; both sides build the same broken SQL; 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'q"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "reserv-type0-main",
+   "dll": "Database",
+   "export": "PCSearchReserv",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "BillingLogDB.ChannelLog": 1
+   },
+   "note": "GPCode type 0, PG 0, channel: old package closed, new package M005 opened, returns 1",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmparsv0"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "str",
+     "value": "0"
+    }
+   ]
+  },
+  {
+   "id": "reserv-type3",
+   "dll": "Database",
+   "export": "PCSearchReserv",
+   "expect_return": 1,
+   "note": "GPCode type 3 (default letter): same as type 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmparsv3"
+    },
+    {
+     "type": "int",
+     "value": 5
+    },
+    {
+     "type": "str",
+     "value": "PTP-RZD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "str",
+     "value": "0"
+    }
+   ]
+  },
+  {
+   "id": "reserv-nobilling",
+   "dll": "Database",
+   "export": "PCSearchReserv",
+   "expect_return": 0,
+   "note": "old package closed, no new package: 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmparsvnb"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "str",
+     "value": "0"
+    }
+   ]
+  },
+  {
+   "id": "reserv-nochannel",
+   "dll": "Database",
+   "export": "PCSearchReserv",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmparsvnc"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "str",
+     "value": "0"
+    }
+   ]
+  },
+  {
+   "id": "reserv-type1",
+   "dll": "Database",
+   "export": "PCSearchReserv",
+   "expect_return": 0,
+   "note": "GPCode type 1: no branch",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmparsv0"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "PTP-RTD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "str",
+     "value": "0"
+    }
+   ]
+  },
+  {
+   "id": "reserv-pg1",
+   "dll": "Database",
+   "export": "PCSearchReserv",
+   "expect_return": 0,
+   "note": "PG 1 (GPCode[2] G): no branch",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmparsv0"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "PTG-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "str",
+     "value": "0"
+    }
+   ]
+  },
+  {
+   "id": "reserv-short-gpcode",
+   "dll": "Database",
+   "export": "PCSearchReserv",
+   "expect_return": 0,
+   "note": "GetGPCode -1, PG buffer not written (stays empty: atoi 0)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmparsv0"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "PT"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "str",
+     "value": "0"
+    }
+   ]
+  },
+  {
+   "id": "servername",
+   "dll": "Database",
+   "export": "GetServerName",
+   "ignore": [
+    "return"
+   ],
+   "reasons": {
+    "ignore": "GetServerName: the original sets no return value (eax = pointer after the copied string, 006-01, ExportsMisc.cpp:9); the rebuilt returns 0. The out buffer is compared. expect_range is the whole int32 range on purpose: the original returns an address in its image, so no narrower range is a property of the export.",
+    "expect_range": "the whole int32 range on purpose: the original sets no return value (eax = an address in its image), so no range is a property of the export; the main-path evidence is the out buffer (expect_buffers), not the return"
+   },
+   "main_path": true,
+   "no_sql": "GetServerName only copies the configured server name into its out buffer; it sends no SQL",
+   "expect_range": [
+    -2147483648,
+    2147483647
+   ],
+   "expect_buffers": {
+    "0": {
+     "text": "CmpServer"
+    }
+   },
+   "args": [
+    {
+     "type": "out",
+     "size": 64
+    }
+   ]
+  },
+  {
+   "id": "gpcode-u-main",
+   "dll": "Database",
+   "export": "GetGPCode",
+   "expect_return": 0,
+   "main_path": true,
+   "args": [
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "out",
+     "size": 8
+    }
+   ],
+   "no_sql": "GetGPCode only parses its argument and writes PG; it sends no SQL",
+   "expect_buffers": {
+    "1": {
+     "text": "0"
+    }
+   },
+   "note": "main path: 'PTP-RUD001' has [2] = 'P', so PG (argument 1, out) is written as \"0\"; [5] = 'U' returns 0"
+  },
+  {
+   "id": "gpcode-g-t",
+   "dll": "Database",
+   "export": "GetGPCode",
+   "expect_return": 1,
+   "args": [
+    {
+     "type": "str",
+     "value": "PTG-RTD001"
+    },
+    {
+     "type": "out",
+     "size": 8
+    }
+   ]
+  },
+  {
+   "id": "gpcode-fh",
+   "dll": "Database",
+   "export": "GetGPCode",
+   "expect_return": 2,
+   "args": [
+    {
+     "type": "str",
+     "value": "PTP-RFH001"
+    },
+    {
+     "type": "out",
+     "size": 8
+    }
+   ]
+  },
+  {
+   "id": "gpcode-f",
+   "dll": "Database",
+   "export": "GetGPCode",
+   "expect_return": 3,
+   "args": [
+    {
+     "type": "str",
+     "value": "PTP-RFX001"
+    },
+    {
+     "type": "out",
+     "size": 8
+    }
+   ]
+  },
+  {
+   "id": "gpcode-o",
+   "dll": "Database",
+   "export": "GetGPCode",
+   "expect_return": 4,
+   "args": [
+    {
+     "type": "str",
+     "value": "PTP-ROD001"
+    },
+    {
+     "type": "out",
+     "size": 8
+    }
+   ]
+  },
+  {
+   "id": "gpcode-other",
+   "dll": "Database",
+   "export": "GetGPCode",
+   "expect_return": 3,
+   "args": [
+    {
+     "type": "str",
+     "value": "PTP-RZD001"
+    },
+    {
+     "type": "out",
+     "size": 8
+    }
+   ]
+  },
+  {
+   "id": "gpcode-short",
+   "dll": "Database",
+   "export": "GetGPCode",
+   "expect_return": -1,
+   "note": "shorter than 6: -1, PG not written",
+   "args": [
+    {
+     "type": "str",
+     "value": "PTP"
+    },
+    {
+     "type": "out",
+     "size": 8,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "hello-main",
+   "dll": "Database",
+   "export": "Hello",
+   "stdout": true,
+   "main_path": true,
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpa-hello"
+    }
+   ],
+   "no_sql": "Hello only prints its argument with printf; it sends no SQL",
+   "expect_stdout": "cmpa-hello",
+   "note": "main path: the argument is printed to the DLL CRT stdout, captured by the runner"
+  },
+  {
+   "id": "sod-200-main",
+   "dll": "Database",
+   "export": "SODRecord_Web",
+   "http": "200",
+   "main_path": true,
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "2001"
+    }
+   ],
+   "no_sql": "SODRecord_Web only sends an HTTP GET (to the loopback stub here); it sends no SQL",
+   "expect_http": "GET /Sod/Sod\\.asp\\?sno=2001 HTTP/1\\.1",
+   "note": "main path: the stub answers 200; the request line with the record number reached the stub"
+  },
+  {
+   "id": "sod-500",
+   "dll": "Database",
+   "export": "SODRecord_Web",
+   "http": "500",
+   "expect_return": 0,
+   "note": "status code read but not checked: 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "2002"
+    }
+   ]
+  },
+  {
+   "id": "sod-refused",
+   "dll": "Database",
+   "export": "SODRecord_Web",
+   "http": "refused",
+   "timeout": 120,
+   "expect_return": 2,
+   "note": "connection refused: CInternetException -> 2",
+   "args": [
+    {
+     "type": "str",
+     "value": "2003"
+    }
+   ]
+  },
+  {
+   "id": "sod-quote",
+   "dll": "Database",
+   "export": "SODRecord_Web",
+   "http": "200",
+   "expect_return": 0,
+   "note": "record number with a quote and a space goes into the URL unescaped",
+   "args": [
+    {
+     "type": "str",
+     "value": "20'04 x"
+    }
+   ]
+  }
+ ]
+}

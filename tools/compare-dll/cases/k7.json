@@ -1,0 +1,2786 @@
+{
+ "comment": [
+  "006-02 Step 2, group D: Database.dll K7.cpp exports. Run: bash tools/compare-dll/run.sh tools/compare-dll/cases/k7.json <mode>",
+  "Test values only: user ids cmp*, IPs from 127.0.0.0/8, 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24; fixture password is a public test value valid only in the restored comparison databases."
+ ],
+ "notes": [
+  "Group D (006-02 Step 2): K7.cpp exports GameOnOut .. PCSearchReserve (15). Test ids cmp*, table CGameUser.",
+  "Fixture shapes: GameLogDB..TCode2612, PCRoom..Country_KR and PCRoomLog..PCUseTimeLog<YYMM> are created; PCRoom..RegIPAddress gets IPAddress1..3 and Pid (selected by PCSearchReserve); PCRoom..IPList (0 rows in the backup) is recreated with INo IDENTITY because PCInsIPList's INSERT omits INo. TCode IDENTITY pinned at 501.",
+  "time32 arguments: 1796440830 = 2026-12-05 10:20:30 local (UTC+7) -> table TCode2612; 1740796200 = 2025-03-01 09:30:00 (TCode2503 absent).",
+  "LogITEMRecord2 / LogITEMTradeRecord2 with server name CmpServer: the table name stays empty and the INSERT 'INSERT INTO  IL(...)' writes ItemLogDB..IL. The JAPAN_BETA / JpnServer3 / JpnServer4 branches need another file-level server_name (not in this file).",
+  "UNCERTAIN K7.cpp:23 -> gameonout-flag0-return; K7.cpp:50 -> gameonout-out-table-name; K7.cpp:295 -> logitem2-count32-return; K7.cpp:446 -> logtrade2-count32-return; K7.cpp:761 -> charrecordlog-flag0-return; K7.cpp:816 -> charrecordlog-flag3-table-name.",
+  "UNCERTAIN K7.cpp:923 (GetCountryIP) and K7.cpp:1290 (PCSearchReserve) unreachable: the log lines are printed only when CreateInstance of Connection / Recordset fails, which does not happen with MDAC installed.",
+  "SearchChannel retries are unreachable: SearchChannelDetail returns 0 or 1 only (its catch keeps 0), never < 0.",
+  "PCUse: the uncapped nUseTime branch (EditDay within 4200 s of now) depends on the clock and is not used; fixtures put EditDay at 2000-01-01 so nUseTime is 4200 on both sides.",
+  "Unreachable: connection-closed returns (Open throws instead), CreateInstance failures, CException catches (group A's no-database sweep covers connection failures)."
+ ],
+ "config": {
+  "server_name": "CmpServer"
+ },
+ "setup_sql": [
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, EditDay, DelChk, MXLevel, MXExp) VALUES ('cmpmx1', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, NULL, '0', 50, 100000)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, EditDay, DelChk, MXLevel, MXExp) VALUES ('cmpmx2', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, NULL, '0', NULL, NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, EditDay, DelChk, MXLevel, MXExp) VALUES ('cmpmx3', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, NULL, '0', 50, 6000000000)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, EditDay, DelChk, MXLevel, MXExp) VALUES ('cmpmx4', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, NULL, '0', NULL, NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, EditDay, DelChk, MXLevel, MXExp) VALUES ('cmpcr1', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, NULL, '0', 10, 1000)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, EditDay, DelChk, MXLevel, MXExp) VALUES ('cmpcr2', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, NULL, '0', 99, 9000000000)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, EditDay, DelChk, MXLevel, MXExp) VALUES ('cmpuut1', 'Cmp7Fixture', 'PTP-RT001', '2026-01-01', 10000, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, NULL, '0', NULL, NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, EditDay, DelChk, MXLevel, MXExp) VALUES ('cmpuut2', 'Cmp7Fixture', 'PTP-RT001', '2026-01-01', 500, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, NULL, '0', NULL, NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, EditDay, DelChk, MXLevel, MXExp) VALUES ('cmpuuta1', 'Cmp7Fixture', 'PTP-RT001', '2026-01-01', 10000, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, NULL, '0', NULL, NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, EditDay, DelChk, MXLevel, MXExp) VALUES ('cmpuuta2', 'Cmp7Fixture', 'PTP-RT001', '2026-01-01', 500, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, NULL, '0', NULL, NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, EditDay, DelChk, MXLevel, MXExp) VALUES ('cmppcu1', 'Cmp7Fixture', 'PTP-RT001', '2026-01-01', 100000, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, '2000-01-01 00:00:00', '0', NULL, NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, EditDay, DelChk, MXLevel, MXExp) VALUES ('cmppcu2', 'Cmp7Fixture', 'PTG-RT001', '2026-01-01', 100000, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, '2000-01-01 00:00:00', '0', NULL, NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, EditDay, DelChk, MXLevel, MXExp) VALUES ('cmppcu3', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', 100000, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, '2000-01-01 00:00:00', '0', NULL, NULL)",
+  "CREATE TABLE GameLogDB.dbo.TCode2612 (TCode int IDENTITY(1,1) NOT NULL, CharName varchar(50) NULL, TCharName varchar(50) NULL, ServerName varchar(50) NULL, RegistDay datetime NULL)",
+  "SET IDENTITY_INSERT GameLogDB.dbo.TCode2612 ON; INSERT INTO GameLogDB.dbo.TCode2612 (TCode, CharName, TCharName, ServerName, RegistDay) VALUES (501, 'CmpA', 'CmpB', 'CmpServer', '2026-12-05 10:20:30'); SET IDENTITY_INSERT GameLogDB.dbo.TCode2612 OFF",
+  "CREATE TABLE PCRoom.dbo.Country_KR (IP varchar(15) NULL, Code varchar(10) NULL)",
+  "INSERT INTO PCRoom.dbo.Country_KR (IP, Code) VALUES ('192.0.2', 'JP')",
+  "INSERT INTO PCRoom.dbo.Country_KR (IP, Code) VALUES ('203.0.113', 'KR')",
+  "INSERT INTO PCRoom.dbo.Country_KR (IP, Code) VALUES ('203.0.113', 'KR')",
+  "INSERT INTO BillingDB.dbo.CCHANNEL (PRISTONTALE_ID, TABLE_NAME, INSERT_DATE) VALUES ('cmpch1', 'Excite', '2026-01-01')",
+  "ALTER TABLE PCRoom.dbo.RegIPAddress ADD IPAddress1 varchar(20) NULL, IPAddress2 varchar(20) NULL, IPAddress3 varchar(20) NULL, Pid varchar(20) NULL",
+  "DROP TABLE PCRoom.dbo.IPList",
+  "CREATE TABLE PCRoom.dbo.IPList (INo int IDENTITY(1,1) NOT NULL, PMNo int NOT NULL, RNo int NOT NULL, IP varchar(15) NOT NULL)",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, UsePeriod, Active, PMNo, IPAddress1, IPAddress2, IPAddress3, Pid) VALUES (701, 'cmppcu2', 'PTG-RT001', 1, 0, 50000, '1', 51, NULL, NULL, NULL, NULL)",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, UsePeriod, Active, PMNo, IPAddress1, IPAddress2, IPAddress3, Pid) VALUES (801, 'cmppct1', 'PTG-RT001', 1, 0, 3000, '1', 52, NULL, NULL, NULL, NULL)",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, UsePeriod, Active, PMNo, IPAddress1, IPAddress2, IPAddress3, Pid) VALUES (802, 'cmppct2', 'PTG-RT001', 1, 0, 0, '1', 53, NULL, NULL, NULL, NULL)",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, UsePeriod, Active, PMNo, IPAddress1, IPAddress2, IPAddress3, Pid) VALUES (803, 'cmppct3', 'PTG-RT001', 1, 0, 500, '1', 54, NULL, NULL, NULL, NULL)",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, UsePeriod, Active, PMNo, IPAddress1, IPAddress2, IPAddress3, Pid) VALUES (901, 'cmpres1', 'PTG-RT001', 1, 0, 1000, '3', 55, '192.0.2.30', '192.0.2.40-42', NULL, 'CmpPid1')",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, UsePeriod, Active, PMNo, IPAddress1, IPAddress2, IPAddress3, Pid) VALUES (905, 'cmpres1', 'PTG-RT002', 1, 0, 1000, '3', 56, '192.0.2.50', NULL, NULL, 'CmpPid2')",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, UsePeriod, Active, PMNo, IPAddress1, IPAddress2, IPAddress3, Pid) VALUES (910, 'cmpres2', 'PTG-RT003', 1, 0, 1000, '1', 57, '192.0.2.60', NULL, NULL, 'CmpPid3')",
+  "INSERT INTO PCRoom.dbo.IPList (PMNo, RNo, IP) VALUES (52, 801, '198.51.100.20')",
+  "INSERT INTO PCRoom.dbo.IPList (PMNo, RNo, IP) VALUES (53, 802, '198.51.100.21')",
+  "INSERT INTO PCRoom.dbo.IPList (PMNo, RNo, IP) VALUES (54, 803, '198.51.100.22')",
+  "CREATE TABLE PCRoomLog.dbo.PCUseTimeLog{YYMM} (IDX int IDENTITY(1,1) NOT NULL, SNo varchar(43) NULL, UserID varchar(25) NULL, GPCode varchar(20) NULL, ServerName varchar(50) NULL, GameLogonID varchar(50) NULL, RegistDay datetime NULL, UsePeriod int NULL, IP varchar(20) NULL, RNo int NULL, UNo int NULL)"
+ ],
+ "cases": [
+  {
+   "id": "gameonout-on-rno-main",
+   "dll": "Database",
+   "export": "GameOnOut",
+   "main_path": true,
+   "expect_return": 0,
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": 1
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpgo1"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "time32",
+     "value": 1796440830
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 5
+    }
+   ]
+  },
+  {
+   "id": "gameonout-on-nornno",
+   "dll": "Database",
+   "export": "GameOnOut",
+   "expect_return": 0,
+   "note": "nFlag 1, nPCRNo 0: INSERT without RNo",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpgo1"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "time32",
+     "value": 1796440830
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "gameonout-out-table-name",
+   "dll": "Database",
+   "export": "GameOnOut",
+   "expect_return": 0,
+   "note": "nFlag 2, nPCRNo 3: GameOutRecord. UNCERTAIN K7.cpp:50 (table name format has no %s%02d any more: fixed name GameOutRecord, not GameOutRecord2612)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpgo1"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "66666666-7777-8888-9999-AAAAAAAAAAAA"
+    },
+    {
+     "type": "time32",
+     "value": 1796440830
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "int",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "id": "gameonout-out-nornno",
+   "dll": "Database",
+   "export": "GameOnOut",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpgo1"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "66666666-7777-8888-9999-AAAAAAAAAAAA"
+    },
+    {
+     "type": "time32",
+     "value": 1796440830
+    },
+    {
+     "type": "int",
+     "value": 5
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "gameonout-flag0-return",
+   "dll": "Database",
+   "export": "GameOnOut",
+   "note": "UNCERTAIN K7.cpp:23 (original probably void): nFlag 0 leaves the query empty (Execute of an empty command); the return value of both DLLs is compared on this path",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpgo1"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "time32",
+     "value": 1796440830
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "gettcode-main",
+   "dll": "Database",
+   "export": "GetTCode",
+   "main_path": true,
+   "expect_return": 501,
+   "args": [
+    {
+     "type": "str",
+     "value": "CmpA"
+    },
+    {
+     "type": "str",
+     "value": "CmpB"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "time32",
+     "value": 1796440830
+    }
+   ]
+  },
+  {
+   "id": "gettcode-reversed",
+   "dll": "Database",
+   "export": "GetTCode",
+   "expect_return": 501,
+   "note": "pair in the other order matches the OR branch",
+   "args": [
+    {
+     "type": "str",
+     "value": "CmpB"
+    },
+    {
+     "type": "str",
+     "value": "CmpA"
+    },
+    {
+     "type": "str",
+     "value": "x"
+    },
+    {
+     "type": "time32",
+     "value": 1796440830
+    }
+   ]
+  },
+  {
+   "id": "gettcode-other-second",
+   "dll": "Database",
+   "export": "GetTCode",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "CmpA"
+    },
+    {
+     "type": "str",
+     "value": "CmpB"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "time32",
+     "value": 1796440831
+    }
+   ]
+  },
+  {
+   "id": "gettcode-no-table",
+   "dll": "Database",
+   "export": "GetTCode",
+   "expect_return": 0,
+   "note": "tTime in 2025-03: TCode2503 does not exist, _com_error branch, returns 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "CmpA"
+    },
+    {
+     "type": "str",
+     "value": "CmpB"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "time32",
+     "value": 1740796200
+    }
+   ]
+  },
+  {
+   "id": "settcode-main",
+   "dll": "Database",
+   "export": "SetTCode",
+   "main_path": true,
+   "expect_return": 502,
+   "expect_rows": {
+    "GameLogDB.TCode2612": 1
+   },
+   "note": "INSERT then GetTCode: the new IDENTITY value (fixture row is 501)",
+   "args": [
+    {
+     "type": "str",
+     "value": "CmpC"
+    },
+    {
+     "type": "str",
+     "value": "CmpD"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "time32",
+     "value": 1796440830
+    }
+   ]
+  },
+  {
+   "id": "settcode-duplicate",
+   "dll": "Database",
+   "export": "SetTCode",
+   "expect_return": 0,
+   "expect_rows": {
+    "GameLogDB.TCode2612": 1
+   },
+   "note": "same pair and time again: 2 rows, RecordCount != 1, GetTCode returns 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "CmpC"
+    },
+    {
+     "type": "str",
+     "value": "CmpD"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "time32",
+     "value": 1796440830
+    }
+   ]
+  },
+  {
+   "id": "logitem2-flag1-main",
+   "dll": "Database",
+   "export": "LogITEMRecord2",
+   "main_path": true,
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 2
+   },
+   "note": "Flag 1, 2 items: one row per item",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppid"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpit1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "i32": 2
+      },
+      {
+       "off": 72,
+       "i32": 16843009
+      },
+      {
+       "off": 76,
+       "i32": 1001
+      },
+      {
+       "off": 80,
+       "i32": 2001
+      },
+      {
+       "off": 84,
+       "i32": 16843010
+      },
+      {
+       "off": 88,
+       "i32": 1002
+      },
+      {
+       "off": 92,
+       "i32": 2002
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "logitem2-flag3",
+   "dll": "Database",
+   "export": "LogITEMRecord2",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 2
+   },
+   "main_path": true,
+   "note": "Flag 3: two rows, flag 9 (Item[0]) then 3 (Item[1])",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppid"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpit1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 3
+      },
+      {
+       "off": 68,
+       "i32": 2
+      },
+      {
+       "off": 72,
+       "i32": 16843009
+      },
+      {
+       "off": 76,
+       "i32": 1001
+      },
+      {
+       "off": 80,
+       "i32": 2001
+      },
+      {
+       "off": 84,
+       "i32": 16843010
+      },
+      {
+       "off": 88,
+       "i32": 1002
+      },
+      {
+       "off": 92,
+       "i32": 2002
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "logitem2-flag4",
+   "dll": "Database",
+   "export": "LogITEMRecord2",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 2
+   },
+   "main_path": true,
+   "note": "Flag 4: two rows, flag 10 then 4",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppid"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpit1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 4
+      },
+      {
+       "off": 68,
+       "i32": 2
+      },
+      {
+       "off": 72,
+       "i32": 16843009
+      },
+      {
+       "off": 76,
+       "i32": 1001
+      },
+      {
+       "off": 80,
+       "i32": 2001
+      },
+      {
+       "off": 84,
+       "i32": 16843010
+      },
+      {
+       "off": 88,
+       "i32": 1002
+      },
+      {
+       "off": 92,
+       "i32": 2002
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "logitem2-flag12",
+   "dll": "Database",
+   "export": "LogITEMRecord2",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 2
+   },
+   "main_path": true,
+   "note": "Flag 12: as flag 4",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppid"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpit1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 12
+      },
+      {
+       "off": 68,
+       "i32": 2
+      },
+      {
+       "off": 72,
+       "i32": 16843009
+      },
+      {
+       "off": 76,
+       "i32": 1001
+      },
+      {
+       "off": 80,
+       "i32": 2001
+      },
+      {
+       "off": 84,
+       "i32": 16843010
+      },
+      {
+       "off": 88,
+       "i32": 1002
+      },
+      {
+       "off": 92,
+       "i32": 2002
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "logitem2-count0",
+   "dll": "Database",
+   "export": "LogITEMRecord2",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 0
+   },
+   "note": "Flag 1, ItemCount 0: connection opened, no INSERT",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppid"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpit1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "i32": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "logitem2-count32-return",
+   "dll": "Database",
+   "export": "LogITEMRecord2",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 0
+   },
+   "note": "UNCERTAIN K7.cpp:295 (probably void): ItemCount 32 skips everything; return value compared on this path",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppid"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpit1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "i32": 32
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "logitem2-quote-colon",
+   "dll": "Database",
+   "export": "LogITEMRecord2",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 1
+   },
+   "note": "first quote of CharName (not at 0) replaced by ':' in the caller's buffer; 009 Step 2: SQL identical: both sides replace the quote by ':' in the caller's buffer before the INSERT, so no quote reaches the SQL",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppid"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpit1"
+      },
+      {
+       "off": 36,
+       "str": "Cmp'Chr"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "i32": 1
+      },
+      {
+       "off": 72,
+       "i32": 16843009
+      },
+      {
+       "off": 76,
+       "i32": 1001
+      },
+      {
+       "off": 80,
+       "i32": 2001
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "logitem2-quote-at-0",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql",
+     "rows"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the name with a quote at position 0 (which is not replaced by ':'): the INSERT INTO IL succeeds on the rebuilt (one row) instead of the catch; return 0 on both sides (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_rows": {
+      "ItemLogDB.IL": 0
+     }
+    },
+    "baseline-006": {
+     "expect_rows": {
+      "ItemLogDB.IL": 0
+     }
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'Cmp'\\..*\\('cmpit1', ''Cmp'",
+      "\\('cmpit1', ''Cmp'"
+     ],
+     "expect_rows": {
+      "ItemLogDB.IL": 1
+     },
+     "expect_sql_literal": [
+      {
+       "text": "'Cmp"
+      }
+     ],
+     "expect_sql_absent": [
+      "INSERT\\ INTO\\ \\ IL\\(UserId,CharName,IP,\\ Flag,\\ ItemCount,\\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ \\ VALUES\\ \\('cmpit1',\\ ''Cmp',\\ '127\\.0\\.0\\.1',\\ 1,\\ 1,\\ 16843009,\\ 1001,\\ 2001,'<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\)"
+     ],
+     "expect_sql_contains": [
+      "INSERT\\ INTO\\ \\ IL\\(UserId,CharName,IP,\\ Flag,\\ ItemCount,\\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ \\ VALUES\\ \\('cmpit1',\\ '''Cmp',\\ '127\\.0\\.0\\.1',\\ 1,\\ 1,\\ 16843009,\\ 1001,\\ 2001,'<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\)"
+     ]
+    }
+   },
+   "expect_rows": {
+    "ItemLogDB.IL": null
+   },
+   "dll": "Database",
+   "export": "LogITEMRecord2",
+   "expect_return": 0,
+   "note": "SQL injection case of this file: a quote at position 0 is not replaced, the INSERT breaks on both sides (phase 009); 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppid"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpit1"
+      },
+      {
+       "off": 36,
+       "str": "'Cmp"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "i32": 1
+      },
+      {
+       "off": 72,
+       "i32": 16843009
+      },
+      {
+       "off": 76,
+       "i32": 1001
+      },
+      {
+       "off": 80,
+       "i32": 2001
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "logtrade2-items-main",
+   "dll": "Database",
+   "export": "LogITEMTradeRecord2",
+   "main_path": true,
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 4
+   },
+   "note": "2 items: two rows each (sender, then receiver with Flag 2)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppid"
+    },
+    {
+     "type": "buf",
+     "size": 520,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 520
+      },
+      {
+       "off": 4,
+       "str": "cmptr1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "str": "cmptr2"
+      },
+      {
+       "off": 100,
+       "str": "CmpTChar"
+      },
+      {
+       "off": 124,
+       "i32": 16777343
+      },
+      {
+       "off": 128,
+       "i32": 500
+      },
+      {
+       "off": 132,
+       "i32": 2
+      },
+      {
+       "off": 136,
+       "i32": 16843009
+      },
+      {
+       "off": 140,
+       "i32": 1001
+      },
+      {
+       "off": 144,
+       "i32": 2001
+      },
+      {
+       "off": 148,
+       "i32": 16843010
+      },
+      {
+       "off": 152,
+       "i32": 1002
+      },
+      {
+       "off": 156,
+       "i32": 2002
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "logtrade2-money-only",
+   "dll": "Database",
+   "export": "LogITEMTradeRecord2",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 2
+   },
+   "main_path": true,
+   "note": "ItemCount 0, Money > 0: two rows with Item[0]",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppid"
+    },
+    {
+     "type": "buf",
+     "size": 520,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 520
+      },
+      {
+       "off": 4,
+       "str": "cmptr1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "str": "cmptr2"
+      },
+      {
+       "off": 100,
+       "str": "CmpTChar"
+      },
+      {
+       "off": 124,
+       "i32": 16777343
+      },
+      {
+       "off": 128,
+       "i32": 500
+      },
+      {
+       "off": 132,
+       "i32": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "logtrade2-nothing",
+   "dll": "Database",
+   "export": "LogITEMTradeRecord2",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 0
+   },
+   "note": "ItemCount 0, Money 0: no INSERT",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppid"
+    },
+    {
+     "type": "buf",
+     "size": 520,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 520
+      },
+      {
+       "off": 4,
+       "str": "cmptr1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "str": "cmptr2"
+      },
+      {
+       "off": 100,
+       "str": "CmpTChar"
+      },
+      {
+       "off": 124,
+       "i32": 16777343
+      },
+      {
+       "off": 128,
+       "i32": 0
+      },
+      {
+       "off": 132,
+       "i32": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "logtrade2-count32-return",
+   "dll": "Database",
+   "export": "LogITEMTradeRecord2",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 0
+   },
+   "note": "UNCERTAIN K7.cpp:446 (probably void): ItemCount 32 skips everything; return value compared",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppid"
+    },
+    {
+     "type": "buf",
+     "size": 520,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 520
+      },
+      {
+       "off": 4,
+       "str": "cmptr1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "str": "cmptr2"
+      },
+      {
+       "off": 100,
+       "str": "CmpTChar"
+      },
+      {
+       "off": 124,
+       "i32": 16777343
+      },
+      {
+       "off": 128,
+       "i32": 500
+      },
+      {
+       "off": 132,
+       "i32": 32
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "logtrade2-quotes",
+   "dll": "Database",
+   "export": "LogITEMTradeRecord2",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 2
+   },
+   "note": "first quote of CharName and TCharName replaced by ':'; 009 Step 2: SQL identical: both sides replace the first quote of CharName and TCharName by ':' in the caller's buffer before the INSERTs, so no quote reaches the SQL",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppid"
+    },
+    {
+     "type": "buf",
+     "size": 520,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 520
+      },
+      {
+       "off": 4,
+       "str": "cmptr1"
+      },
+      {
+       "off": 36,
+       "str": "Cmp'Ch"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "str": "cmptr2"
+      },
+      {
+       "off": 100,
+       "str": "CmpT'Ch"
+      },
+      {
+       "off": 124,
+       "i32": 16777343
+      },
+      {
+       "off": 128,
+       "i32": 500
+      },
+      {
+       "off": 132,
+       "i32": 1
+      },
+      {
+       "off": 136,
+       "i32": 16843009
+      },
+      {
+       "off": 140,
+       "i32": 1001
+      },
+      {
+       "off": 144,
+       "i32": 2001
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "getmx-level-lower-main",
+   "dll": "Database",
+   "export": "GetGameUserMX",
+   "main_path": true,
+   "expect_return": 0,
+   "note": "DB MXLevel 50 > 40: returns 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpmx1"
+    },
+    {
+     "type": "int",
+     "value": 40
+    },
+    {
+     "type": "i64",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "getmx-exp-higher",
+   "dll": "Database",
+   "export": "GetGameUserMX",
+   "expect_return": 1,
+   "note": "level equal, nMXExp 200000 > 100000: 1",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpmx1"
+    },
+    {
+     "type": "int",
+     "value": 50
+    },
+    {
+     "type": "i64",
+     "value": 200000
+    }
+   ]
+  },
+  {
+   "id": "getmx-equal",
+   "dll": "Database",
+   "export": "GetGameUserMX",
+   "expect_return": 0,
+   "note": "level and exp equal: nRet 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpmx1"
+    },
+    {
+     "type": "int",
+     "value": 50
+    },
+    {
+     "type": "i64",
+     "value": 100000
+    }
+   ]
+  },
+  {
+   "id": "getmx-i64-high",
+   "dll": "Database",
+   "export": "GetGameUserMX",
+   "expect_return": 0,
+   "note": "__int64 above 2^32: 5000000000 < DB 6000000000 -> 0 (a lost high half would give a different compare)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpmx3"
+    },
+    {
+     "type": "int",
+     "value": 50
+    },
+    {
+     "type": "i64",
+     "value": 5000000000
+    }
+   ]
+  },
+  {
+   "id": "getmx-i64-high-greater",
+   "dll": "Database",
+   "export": "GetGameUserMX",
+   "expect_return": 1,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpmx3"
+    },
+    {
+     "type": "int",
+     "value": 50
+    },
+    {
+     "type": "i64",
+     "value": 7000000000
+    }
+   ]
+  },
+  {
+   "id": "getmx-null-columns",
+   "dll": "Database",
+   "export": "GetGameUserMX",
+   "expect_return": 1,
+   "note": "MXLevel / MXExp NULL -> 0 / 0; nMXExp 1 > 0: 1",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpmx2"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "i64",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "getmx-notfound",
+   "dll": "Database",
+   "export": "GetGameUserMX",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpnobody"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "i64",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "getmx-error",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the SELECT runs and finds no row, nRet stays 0 and level 0 / exp 0 win no compare, so the rebuilt returns 0 instead of the catch's -1 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -1
+    },
+    "baseline-006": {
+     "expect_return": -1
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "userid = 'cmp'q'"
+     ],
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ MXLevel,\\ MXExp\\ FROM\\ \\ CGameUser\\ WHERE\\ userid\\ =\\ ''cmp''q''\\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ MXLevel,\\ MXExp\\ FROM\\ \\ CGameUser\\ WHERE\\ userid\\ =\\ 'cmp''q'\\ "
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "GetGameUserMX",
+   "note": "quote: _com_error branch, nRet -1 (level 0, exp 0 so neither compare wins); 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'q"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "i64",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "setmx-main",
+   "dll": "Database",
+   "export": "SetGameUserMX",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "AccountDB.CGameUser": 0
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpmx4"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "int",
+     "value": 60
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "i64",
+     "value": 7000000000
+    }
+   ]
+  },
+  {
+   "id": "setmx-readback",
+   "dll": "Database",
+   "export": "GetGameUserMX",
+   "expect_return": 0,
+   "note": "after setmx-main MXLevel is 60 > 1: 0 (before the update it would return 1)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpmx4"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "i64",
+     "value": 6999999999
+    }
+   ]
+  },
+  {
+   "id": "setmx-error",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes MXChar: the UPDATE of cmpmx4 succeeds on the rebuilt (MXChar Cmp'Char, return 1) instead of the catch (0) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'Char'\\..*, MXChar = 'Cmp'Char'"
+     ],
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 2
+      }
+     ],
+     "expect_sql_absent": [
+      "UPDATE\\ CGameUser\\ SET\\ MXServer\\ =\\ 'CmpServer',\\ MXChar\\ =\\ 'Cmp'Char',\\ MXLevel=60,\\ MXType=2,\\ MXExp=1\\ \\ WHERE\\ userid\\ =\\ 'cmpmx4'"
+     ],
+     "expect_sql_contains": [
+      "UPDATE\\ CGameUser\\ SET\\ MXServer\\ =\\ 'CmpServer',\\ MXChar\\ =\\ 'Cmp''Char',\\ MXLevel=60,\\ MXType=2,\\ MXExp=1\\ \\ WHERE\\ userid\\ =\\ 'cmpmx4'"
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "SetGameUserMX",
+   "note": "quote in MXChar: _com_error branch, 0; 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpmx4"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "Cmp'Char"
+    },
+    {
+     "type": "int",
+     "value": 60
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "i64",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "charrecordlog-flag1-main",
+   "dll": "Database",
+   "export": "CharRecordLog",
+   "main_path": true,
+   "expect_return": 0,
+   "expect_rows": {
+    "GameLogDB.CharGameRecordLg": 1,
+    "AccountDB.CGameUser": 0
+   },
+   "note": "GetGameUserMX > 0 (exp 5000000000 > 1000) -> SetGameUserMX, then INSERT with RegistDay",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpcr1"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpIgnored"
+    },
+    {
+     "type": "int",
+     "value": 20
+    },
+    {
+     "type": "i64",
+     "value": 5000000000
+    },
+    {
+     "type": "int",
+     "value": 777
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "charrecordlog-flag2",
+   "dll": "Database",
+   "export": "CharRecordLog",
+   "expect_return": 0,
+   "expect_rows": {
+    "GameLogDB.CharGameRecordLg": 1
+   },
+   "main_path": true,
+   "note": "DB MXLevel 99 > 20: no SetGameUserMX; INSERT with DisuseDay",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpcr2"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpIgnored"
+    },
+    {
+     "type": "int",
+     "value": 20
+    },
+    {
+     "type": "i64",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 777
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "charrecordlog-flag3-table-name",
+   "dll": "Database",
+   "export": "CharRecordLog",
+   "expect_return": 0,
+   "expect_rows": {
+    "GameLogDB.CharGameRecordLg": 1
+   },
+   "note": "INSERT with EditDay. UNCERTAIN K7.cpp:816 (table name fixed CharGameRecordLg, szYY / nMon pushed but unused)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpcr2"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpIgnored"
+    },
+    {
+     "type": "int",
+     "value": 20
+    },
+    {
+     "type": "i64",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 777
+    },
+    {
+     "type": "int",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "id": "charrecordlog-flag0-return",
+   "dll": "Database",
+   "export": "CharRecordLog",
+   "expect_rows": {
+    "GameLogDB.CharGameRecordLg": 0
+   },
+   "note": "UNCERTAIN K7.cpp:761 (probably void): nFlag 0 leaves the query empty; return value compared",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpcr2"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpIgnored"
+    },
+    {
+     "type": "int",
+     "value": 20
+    },
+    {
+     "type": "i64",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 777
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "charrecordlog-quote-doubled",
+   "dll": "Database",
+   "export": "CharRecordLog",
+   "expect_return": 0,
+   "expect_rows": {
+    "GameLogDB.CharGameRecordLg": 1
+   },
+   "note": "first quote of the character name doubled: Cmp'Ch -> Cmp''Ch; 009 Step 2: SQL identical: the rebuilt escapes the raw name Cmp'Ch to 'Cmp''Ch', the text of the original's first-quote doubling",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpcr2"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "Cmp'Ch"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpIgnored"
+    },
+    {
+     "type": "int",
+     "value": 20
+    },
+    {
+     "type": "i64",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 777
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "countryip-main",
+   "dll": "Database",
+   "export": "GetCountryIP",
+   "main_path": true,
+   "expect_return": 1,
+   "note": "prefix 192.0.2 with code JP: exactly one row",
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.15"
+    },
+    {
+     "type": "str",
+     "value": "JP"
+    }
+   ]
+  },
+  {
+   "id": "countryip-other-code",
+   "dll": "Database",
+   "export": "GetCountryIP",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.15"
+    },
+    {
+     "type": "str",
+     "value": "KR"
+    }
+   ]
+  },
+  {
+   "id": "countryip-two-rows",
+   "dll": "Database",
+   "export": "GetCountryIP",
+   "expect_return": 0,
+   "note": "RecordCount 2: 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "203.0.113.9"
+    },
+    {
+     "type": "str",
+     "value": "KR"
+    }
+   ]
+  },
+  {
+   "id": "countryip-notfound",
+   "dll": "Database",
+   "export": "GetCountryIP",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "JP"
+    }
+   ]
+  },
+  {
+   "id": "countryip-error",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the code: the SELECT runs and finds no row; the return stays 0 but without the syntax error (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'P'\\..*AND Code='J'P'"
+     ],
+     "expect_sql_literal": [
+      {
+       "arg": 1
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ Code\\ FROM\\ Country_KR\\ where\\ IP=''192\\.0\\.2''\\ AND\\ Code=''J''P''\\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ Code\\ FROM\\ Country_KR\\ where\\ IP='192\\.0\\.2'\\ AND\\ Code='J''P'\\ "
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "GetCountryIP",
+   "expect_return": 0,
+   "note": "quote in the code: _com_error branch returns 0; 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.15"
+    },
+    {
+     "type": "str",
+     "value": "J'P"
+    }
+   ]
+  },
+  {
+   "id": "userusetime-main",
+   "dll": "Database",
+   "export": "UserUseTime",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "AccountDB.CGameUser": 0
+   },
+   "note": "UsePeriod 10000 - 600 = 9400 > 0: 1",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpuut1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RT001"
+    },
+    {
+     "type": "int",
+     "value": 600
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": "userusetime-exhausted",
+   "dll": "Database",
+   "export": "UserUseTime",
+   "expect_return": -2,
+   "note": "UsePeriod 500 - 600 < 0: UserUseTimeResult <= 0, -2",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpuut2"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RT001"
+    },
+    {
+     "type": "int",
+     "value": 600
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": "userusetime-notfound",
+   "dll": "Database",
+   "export": "UserUseTime",
+   "expect_return": -2,
+   "note": "server name does not match: no row, -2",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpuut1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpOther"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RT001"
+    },
+    {
+     "type": "int",
+     "value": 600
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": "userusetime-error",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the GPCode: the UPDATE runs (no row matches PTP'RT001), then UserUseTimeResult's SELECT finds no row, so the return stays -2 by the other path (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'RT001'\\..*and GPCode = 'PTP'RT001'",
+      "and GPCode = 'PTP'RT001'"
+     ],
+     "expect_sql_literal": [
+      {
+       "arg": 4
+      }
+     ],
+     "expect_sql_absent": [
+      "update\\ CGameUser\\ set\\ UsePeriod\\ =\\ UsePeriod\\ \\-\\ 600\\ where\\ userid\\ =\\ 'cmpuut1'\\ and\\ ServerName\\ =\\ 'CmpServer'\\ and\\ GPCode\\ =\\ 'PTP'RT001'"
+     ],
+     "expect_sql_contains": [
+      "update\\ CGameUser\\ set\\ UsePeriod\\ =\\ UsePeriod\\ \\-\\ 600\\ where\\ userid\\ =\\ 'cmpuut1'\\ and\\ ServerName\\ =\\ 'CmpServer'\\ and\\ GPCode\\ =\\ 'PTP''RT001'\\ \\ ",
+      "\\ SELECT\\ UsePeriod\\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmpuut1'\\ AND\\ ServerName\\ =\\ 'CmpServer'\\ AND\\ GPCode\\ =\\ 'PTP''RT001'\\ \\ "
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "UserUseTime",
+   "expect_return": -2,
+   "note": "quote in the GPCode: _com_error branch, -2; 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpuut1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP'RT001"
+    },
+    {
+     "type": "int",
+     "value": 600
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": "userusetimeauto-main",
+   "dll": "Database",
+   "export": "UserUseTimeAuto",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "AccountDB.CGameUser": 0
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpuuta1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RT001"
+    },
+    {
+     "type": "int",
+     "value": 600
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": "userusetimeauto-exhausted",
+   "dll": "Database",
+   "export": "UserUseTimeAuto",
+   "expect_return": -2,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpuuta2"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RT001"
+    },
+    {
+     "type": "int",
+     "value": 600
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": "userusetimeauto-error",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the GPCode: the UPDATE runs (no row matches PTP'RT001), then UserUseTimeResult's SELECT finds no row, so the return stays -2 by the other path (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'RT001'\\..*and GPCode = 'PTP'RT001'",
+      "and GPCode = 'PTP'RT001'"
+     ],
+     "expect_sql_literal": [
+      {
+       "arg": 4
+      }
+     ],
+     "expect_sql_absent": [
+      "update\\ CGameUser\\ set\\ UsePeriod\\ =\\ UsePeriod\\ \\-\\ 600\\ where\\ userid\\ =\\ 'cmpuuta1'\\ and\\ ServerName\\ =\\ 'CmpServer'\\ and\\ GPCode\\ =\\ 'PTP'RT001'"
+     ],
+     "expect_sql_contains": [
+      "update\\ CGameUser\\ set\\ UsePeriod\\ =\\ UsePeriod\\ \\-\\ 600\\ where\\ userid\\ =\\ 'cmpuuta1'\\ and\\ ServerName\\ =\\ 'CmpServer'\\ and\\ GPCode\\ =\\ 'PTP''RT001'\\ \\ ",
+      "\\ SELECT\\ UsePeriod\\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmpuuta1'\\ AND\\ ServerName\\ =\\ 'CmpServer'\\ AND\\ GPCode\\ =\\ 'PTP''RT001'\\ \\ "
+     ]
+    }
+   },
+   "note": "009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "dll": "Database",
+   "export": "UserUseTimeAuto",
+   "expect_return": -2,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpuuta1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP'RT001"
+    },
+    {
+     "type": "int",
+     "value": 600
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": "searchchannel-main",
+   "dll": "Database",
+   "export": "SearchChannel",
+   "main_path": true,
+   "expect_return": 1,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpch1"
+    }
+   ]
+  },
+  {
+   "id": "searchchannel-notfound",
+   "dll": "Database",
+   "export": "SearchChannel",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpnobody"
+    }
+   ]
+  },
+  {
+   "id": "searchchannel-error",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: SearchChannelDetail's SELECT runs and finds no row; the return stays 0 (no retry) but without the syntax error (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'c'\\..*= 'cmp'c'",
+      "= 'cmp'c'"
+     ],
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ TOP\\ 1\\ PRISTONTALE_ID,\\ TABLE_NAME\\ FROM\\ CChannel\\ \\ WHERE\\ PRISTONTALE_ID\\ =\\ ''cmp''c''\\ \\ ORDER\\ BY\\ INSERT_DATE\\ "
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ TOP\\ 1\\ PRISTONTALE_ID,\\ TABLE_NAME\\ FROM\\ CChannel\\ \\ WHERE\\ PRISTONTALE_ID\\ =\\ 'cmp''c'\\ \\ ORDER\\ BY\\ INSERT_DATE\\ "
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "SearchChannel",
+   "expect_return": 0,
+   "note": "quote: SearchChannelDetail's catch still returns 0 (never < 0), so no retry; 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'c"
+    }
+   ]
+  },
+  {
+   "id": "pcuse-pg0-main",
+   "dll": "Database",
+   "export": "PCUse",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "AccountDB.CGameUser": 0
+   },
+   "note": "GPCode type T, PG 0: UserUseTime with nUseTime capped at 4200 (EditDay 2000-01-01); empty server buffer receives g_szServerName",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppcu1"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RT001"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    }
+   ]
+  },
+  {
+   "id": "pcuse-pg1",
+   "dll": "Database",
+   "export": "PCUse",
+   "main_path": true,
+   "expect_return": 50000,
+   "expect_rows": {
+    "PCRoomLog.PCUseTimeLog{YYMM}": 1,
+    "AccountDB.CGameUser": 0
+   },
+   "note": "GPCode PTG-RT (PG 1): PCSearchRNoTime(701) = 50000, PCUseTimeLog row, SetEditDayRNoPCTime(now)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppcu2"
+    },
+    {
+     "type": "str",
+     "value": "PTG-RT001"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 701
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    }
+   ]
+  },
+  {
+   "id": "pcuse-type-other",
+   "dll": "Database",
+   "export": "PCUse",
+   "expect_return": 0,
+   "note": "GPCode type U: only GetPCUseTime runs; non-empty server buffer left unchanged",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppcu3"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "CmpOther"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    }
+   ]
+  },
+  {
+   "id": "pcuse-short-gpcode",
+   "dll": "Database",
+   "export": "PCUse",
+   "expect_return": 0,
+   "note": "GPCode shorter than 6: GetGPCode -1, returns 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppcu3"
+    },
+    {
+     "type": "str",
+     "value": "PT1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    }
+   ]
+  },
+  {
+   "id": "pcusetime-main",
+   "dll": "Database",
+   "export": "PCUseTime",
+   "main_path": true,
+   "expect_return": 2400,
+   "expect_rows": {
+    "PCRoom.RegIPAddress": 0
+   },
+   "note": "RNo 801 UsePeriod 3000 - 600: returns the remaining 2400",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppct1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "int",
+     "value": 600
+    },
+    {
+     "type": "str",
+     "value": "198.51.100.20"
+    },
+    {
+     "type": "str",
+     "value": "unused"
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": "pcusetime-not-pcbang",
+   "dll": "Database",
+   "export": "PCUseTime",
+   "expect_return": -1,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppct1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "int",
+     "value": 600
+    },
+    {
+     "type": "str",
+     "value": "198.51.100.99"
+    },
+    {
+     "type": "str",
+     "value": "unused"
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": "pcusetime-no-time-before",
+   "dll": "Database",
+   "export": "PCUseTime",
+   "expect_return": -2,
+   "note": "UsePeriod 0 before: -2 without UPDATE",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppct1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "int",
+     "value": 600
+    },
+    {
+     "type": "str",
+     "value": "198.51.100.21"
+    },
+    {
+     "type": "str",
+     "value": "unused"
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": "pcusetime-no-time-after",
+   "dll": "Database",
+   "export": "PCUseTime",
+   "expect_return": -2,
+   "note": "UsePeriod 500 - 600 <= 0 after the UPDATE: -2",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppct1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "int",
+     "value": 600
+    },
+    {
+     "type": "str",
+     "value": "198.51.100.22"
+    },
+    {
+     "type": "str",
+     "value": "unused"
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": "pcsearchreserve-main",
+   "dll": "Database",
+   "export": "PCSearchReserve",
+   "main_path": true,
+   "expect_return": 901,
+   "expect_rows": {
+    "PCRoom.IPList": 4
+   },
+   "note": "lowest RNo of Active '3' rows: 901; GPCode / Pid copied; IPAddress1 one IP, IPAddress2 range 40-42 -> 4 IPList rows",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpres1"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32
+    }
+   ]
+  },
+  {
+   "id": "pcsearchreserve-notfound",
+   "dll": "Database",
+   "export": "PCSearchReserve",
+   "expect_return": 0,
+   "note": "only an Active '1' row: 0, outputs untouched",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpres2"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32
+    }
+   ]
+  },
+  {
+   "id": "pcsearchreserve-error",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the SELECT runs and finds no reservation (0, outputs untouched) instead of the catch (-1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -1
+    },
+    "baseline-006": {
+     "expect_return": -1
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'r'\\..*userid = 'cmp'r'"
+     ],
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ TOP\\ 1\\ PMNo,\\ RNo,\\ GPCode,\\ IPAddress1,\\ IPAddress2,\\ IPAddress3,\\ Pid\\ FROM\\ RegIPAddress\\ \\ WHERE\\ userid\\ =\\ ''cmp''r''\\ AND\\ Active=''3''\\ \\ ORDER\\ BY\\ RNo\\ ASC"
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ TOP\\ 1\\ PMNo,\\ RNo,\\ GPCode,\\ IPAddress1,\\ IPAddress2,\\ IPAddress3,\\ Pid\\ FROM\\ RegIPAddress\\ \\ WHERE\\ userid\\ =\\ 'cmp''r'\\ AND\\ Active='3'\\ \\ ORDER\\ BY\\ RNo\\ ASC"
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "PCSearchReserve",
+   "note": "quote: _com_error branch, -1; 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'r"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32
+    }
+   ]
+  }
+ ]
+}

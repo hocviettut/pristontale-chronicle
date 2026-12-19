@@ -1,0 +1,1229 @@
+{
+ "comment": [
+  "Phase 006-02 Step 2, group B: the 11 exports of Clan.dll (source/SrcDll/Clan/Clan.cpp).",
+  "Run: bash tools/compare-dll/run.sh tools/compare-dll/cases/clan.json <self-rebuilt|self-original|pilot>",
+  "Test values only: user ids cmpc*, IP loopback, clan IDX 93xx, member IDX 83xx.",
+  "server_name CmpServer matches no server name in Clan.cpp, so every table prefix is empty and the SQL reads the real",
+  "ClanDB tables UL / CL / CT (\"FROM UL\", \"FROM CL\", \"UPDATE CL\"). The \"Server1\" variant (prefix S1ClanSub /",
+  "S1ClanMain, which gives \"FROMS1ClanSub UL\", original bug) and ClanUserLevel's main path are in config-b.json."
+ ],
+ "notes": [
+  "Fixture: CL and UL rows with fixed IDX / MIDX through IDENTITY_INSERT (CL.IDX and UL.MIDX are IDENTITY in the backup), so every expected value is known before the run.",
+  "UL.MIDX is the clan IDX (GetClanIDX returns it, ClanPointInsert updates CL WHERE IDX = it); UL.IDX is the member IDX (GetClanSubIDX).",
+  "ClanUserLevel with server name CmpServer builds \"UPDATE  SET ChLv=...\" (empty table name): syntax error, -1. Its return-1 path needs a server name that maps to a table and that table: config-b.json.",
+  "Main paths without SQL (006-02 final tooling: no_sql main path, ignore return + expect_range allowed):",
+  "- GetServerName is declared void (Clan.cpp:18): the return value is whatever eax holds (original: a pointer into its .data, rebuilt: unrelated). Case gsn: evidence = the out-buffer equals the configured server name.",
+  "- GetTicket is rand() % 1000 seeded with srand(time) in DllMain: no fixed expect_return; case ticket: ignore return + expect_range [1, 999], evidence return_only (no argument, no other output).",
+  "Unreachable branches (database mode):",
+  "- 'CreateInstance failed' and 'connection not open' (return 0 of ClanUserTicKet / ClanPointInsert / ClanUserLevel / ClanPointDelete / ClanUserTicKets, -1 of ClanUserMarkNum / GetClanSubIDX / GetClanMainIDX through BillingDBError) and every catch (std::bad_alloc) (D006): need a COM / connection / allocation failure; connection failure is in the no-database sweep (group A).",
+  "- ClanUserMarkNum with MIconCnt or IDX NULL (cast outside try throws, Clan.cpp:307): both columns are NOT NULL in UL.",
+  "- ClanUserMarkNum nServerNo > 9 (\"%02d%02d%06d\"): the largest server number in Clan.cpp is 9.",
+  "- ClanPointInsert -1: its UPDATE has only integers (Cpoint, the IDX from GetClanIDX) and cannot fail; a quote only makes the inner GetClanIDX fail (case cpi-quote).",
+  "Over-long ChName in ClanUserTicKets (szChName[32], quote doubling into the caller's buffer) is not exercised: an overrun is undefined behaviour, not a comparison.",
+  "No UNCERTAIN note in Clan.cpp; the one in ClanDll.h (log functions possibly dropped by the linker) is not about an export's behaviour."
+ ],
+ "config": {
+  "server_name": "CmpServer"
+ },
+ "setup_sql": [
+  "SET IDENTITY_INSERT ClanDB.dbo.CL ON; INSERT INTO ClanDB.dbo.CL (IDX, ClanName, Note, NoteCnt, UserID, ClanZang, Flag, MemCnt, MIconCnt, RegiDate, LimitDate, DelActive, PFlag, KFlag, Cpoint, ClanMoney) VALUES (9301, 'CmpClan1', '', 0, 'cmpc1', 'CmpChar1', 0, 2, 3, '2026-01-01', '2030-01-01', '0', 0, 0, 10, 0), (9302, 'CmpClan2', '', 0, 'cmpc2', 'CmpChar2', 0, 1, 1, '2026-01-01', '2030-01-01', '1', 0, 0, 0, 0), (9303, 'CmpClan3', '', 0, 'cmpc3', 'CmpChar3', 0, 1, 1, '2026-01-01', '2030-01-01', '0', 0, 0, 0, 0), (9304, 'CmpClan3b', '', 0, 'cmpc3', 'CmpChar3', 0, 1, 1, '2026-01-01', '2030-01-01', '0', 0, 0, 0, 0); SET IDENTITY_INSERT ClanDB.dbo.CL OFF",
+  "SET IDENTITY_INSERT ClanDB.dbo.UL ON; INSERT INTO ClanDB.dbo.UL (IDX, MIDX, userid, ChName, ChType, ChLv, ClanName, Permi, JoinDate, DelActive, PFlag, KFlag, MIconCnt) VALUES (8301, 9301, 'cmpc1', 'CmpChar1', 1, 10, 'CmpClan1', '0', '2026-01-01', '0', 0, 0, 3), (8302, 9302, 'cmpc2', 'CmpChar2', 1, 10, 'CmpClan2', '0', '2026-01-01', '1', 0, 0, 1), (8303, 9303, 'cmpc3', 'CmpChar3', 1, 10, 'CmpClan3', '0', '2026-01-01', '0', 0, 0, 1), (8304, 9304, 'cmpc3', 'CmpChar3', 1, 10, 'CmpClan3', '0', '2026-01-01', '0', 0, 0, 1), (8305, 9305, 'cmpc4', 'Cm''Q', 1, 10, 'CmpClan4', '0', '2026-01-01', '0', 0, 0, 1), (8399, 8305, 'cmpc9', 'CmpOther', 2, 20, 'CmpClan9', '0', '2026-01-01', '0', 0, 0, 1); SET IDENTITY_INSERT ClanDB.dbo.UL OFF",
+  "INSERT INTO ClanDB.dbo.CT (SNo, ServerName, UserID, ChName, IP) VALUES (1, 'CmpServer', 'cmpc5', 'CmpChar5', '127.0.0.1'), (2, 'CmpServer', 'cmpc6', 'CmpChar6', '127.0.0.1'), (3, 'CmpServer', 'cmpc6', 'CmpChar6b', '127.0.0.1')"
+ ],
+ "cases": [
+  {
+   "id": "gsn",
+   "dll": "Clan",
+   "export": "GetServerName",
+   "main_path": true,
+   "no_sql": "GetServerName only copies the configured server name into its out buffer; it sends no SQL",
+   "expect_buffers": {
+    "0": {
+     "text": "CmpServer"
+    }
+   },
+   "ignore": [
+    "return"
+   ],
+   "expect_range": [
+    -2147483648,
+    2147483647
+   ],
+   "reasons": {
+    "ignore": "GetServerName is void (Clan.cpp:18, ClanDll.h): eax at return is undefined (original: a pointer into its .data, rebuilt: unrelated); the out-buffer is compared and must equal the configured server name. expect_range is the whole int32 range on purpose: no narrower range is a property of a void export",
+    "expect_range": "the whole int32 range on purpose: GetServerName is void, so its eax is not a return value and no range is a property of the export; the main-path evidence is the out buffer (expect_buffers), not the return"
+   },
+   "args": [
+    {
+     "type": "out",
+     "size": 100,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "ticket",
+   "dll": "Clan",
+   "export": "GetTicket",
+   "main_path": true,
+   "no_sql": "GetTicket only calls rand(); it sends no SQL",
+   "return_only": "GetTicket takes no argument and writes nothing: its return value (1..999) is its only output",
+   "ignore": [
+    "return"
+   ],
+   "expect_range": [
+    1,
+    999
+   ],
+   "reasons": {
+    "ignore": "GetTicket returns rand() % 1000 (0 retried, then 1); rand is seeded with srand(time) in DllMain, so the two sides differ; expect_range [1, 999] is checked on each side"
+   },
+   "args": []
+  },
+  {
+   "id": "tk-insert",
+   "dll": "Clan",
+   "export": "ClanUserTicKet",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "ClanDB.CT": 1
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc7"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar7"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 77
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "tk-delete",
+   "dll": "Clan",
+   "export": "ClanUserTicKet",
+   "expect_return": 1,
+   "expect_rows": {
+    "ClanDB.CT": -2
+   },
+   "note": "gubun != 0: deletes every CT row of the user id (two fixture rows)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc6"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar6"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "tk-quote",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql",
+     "rows"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the INSERT INTO CT with 'cmp''q' succeeds on the rebuilt (return 1, one CT row) where the original's unescaped INSERT fails (-1, no row) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -1,
+     "expect_rows": {
+      "ClanDB.CT": 0
+     }
+    },
+    "baseline-006": {
+     "expect_return": -1,
+     "expect_rows": {
+      "ClanDB.CT": 0
+     }
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      ", SNo\\) values\\('cmp'q'"
+     ],
+     "expect_return": 1,
+     "expect_rows": {
+      "ClanDB.CT": 1
+     },
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "INSERT\\ INTO\\ CT\\ \\(userid,\\ ChName,\\ IP,\\ ServerName,\\ SNo\\)\\ values\\('cmp'q','CmpChar7','127\\.0\\.0\\.1','CmpServer','78'\\)"
+     ],
+     "expect_sql_contains": [
+      "INSERT\\ INTO\\ CT\\ \\(userid,\\ ChName,\\ IP,\\ ServerName,\\ SNo\\)\\ values\\('cmp''q','CmpChar7','127\\.0\\.0\\.1','CmpServer','78'\\)\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ "
+     ]
+    }
+   },
+   "dll": "Clan",
+   "export": "ClanUserTicKet",
+   "expect_rows": {
+    "ClanDB.CT": null
+   },
+   "note": "SQL injection case of this file: same broken INSERT on both sides, catch -> -1; 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'q"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar7"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 78
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "mark-found",
+   "dll": "Clan",
+   "export": "ClanUserMarkNum",
+   "main_path": true,
+   "expect_return": 3008301,
+   "note": "nServerNo 0: \"%d%02d%06d\" of 0, MIconCnt 3, IDX 8301 = \"003008301\" -> 3008301",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar1"
+    }
+   ]
+  },
+  {
+   "id": "mark-notfound",
+   "dll": "Clan",
+   "export": "ClanUserMarkNum",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc8"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar8"
+    }
+   ]
+  },
+  {
+   "id": "mark-two-rows",
+   "dll": "Clan",
+   "export": "ClanUserMarkNum",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc3"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar3"
+    }
+   ]
+  },
+  {
+   "id": "mark-quote",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the SELECT on UL runs and finds no member (mark 0, log line 'ClanUserMarkNum [0]') instead of the syntax error path (-1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -1
+    },
+    "baseline-006": {
+     "expect_return": -1
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "ClanUserMarkNum \\[-1\\] ",
+      "WHERE userid='cmp'q'"
+     ],
+     "expect_return": 0,
+     "expect_log": [
+      {
+       "file": "Clan\\<DATE>.log",
+       "line": "<HHMMSS>\\|ClanUserMarkNum \\[0\\] "
+      }
+     ],
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ IDX,MIconCnt\\ FROM\\ UL\\ WHERE\\ userid=''cmp''q''\\ AND\\ ChName=''CmpChar1''\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ IDX,MIconCnt\\ FROM\\ UL\\ WHERE\\ userid='cmp''q'\\ AND\\ ChName='CmpChar1'\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ "
+     ]
+    }
+   },
+   "note": "tightened after review 009-S2: expect_log entries name their log file, one added line each, in the rebuilt's order",
+   "dll": "Clan",
+   "export": "ClanUserMarkNum",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'q"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar1"
+    }
+   ]
+  },
+  {
+   "id": "idx-found",
+   "dll": "Clan",
+   "export": "GetClanIDX",
+   "main_path": true,
+   "expect_return": 9301,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar1"
+    }
+   ]
+  },
+  {
+   "id": "idx-delactive",
+   "dll": "Clan",
+   "export": "GetClanIDX",
+   "expect_return": 0,
+   "note": "UL row with DelActive 1: not matched",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc2"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar2"
+    }
+   ]
+  },
+  {
+   "id": "idx-two-rows",
+   "dll": "Clan",
+   "export": "GetClanIDX",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc3"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar3"
+    }
+   ]
+  },
+  {
+   "id": "idx-quote",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the SELECT on UL runs and finds no member; the return stays 0 but without the syntax error (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "rebuilt": {
+     "expect_log_absent": [
+      "WHERE userid='cmp'q'.*Incorrect syntax near 'q'\\."
+     ],
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ MIDX\\ FROM\\ UL\\ WHERE\\ userid=''cmp''q''\\ AND\\ ChName=''CmpChar1''\\ AND\\ DelActive=0\\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ MIDX\\ FROM\\ UL\\ WHERE\\ userid='cmp''q'\\ AND\\ ChName='CmpChar1'\\ AND\\ DelActive=0\\ "
+     ]
+    }
+   },
+   "dll": "Clan",
+   "export": "GetClanIDX",
+   "expect_return": 0,
+   "note": "catch: BillingDBError with the error description, return 0 (this export has no -1); 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'q"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar1"
+    }
+   ]
+  },
+  {
+   "id": "subidx-found",
+   "dll": "Clan",
+   "export": "GetClanSubIDX",
+   "main_path": true,
+   "expect_return": 8301,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar1"
+    }
+   ]
+  },
+  {
+   "id": "subidx-delactive",
+   "dll": "Clan",
+   "export": "GetClanSubIDX",
+   "expect_return": 8302,
+   "note": "no DelActive filter here",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc2"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar2"
+    }
+   ]
+  },
+  {
+   "id": "subidx-notfound",
+   "dll": "Clan",
+   "export": "GetClanSubIDX",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc8"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar8"
+    }
+   ]
+  },
+  {
+   "id": "subidx-quote",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the SELECT runs and finds no member (0) instead of the syntax error path (-1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -1
+    },
+    "baseline-006": {
+     "expect_return": -1
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "WHERE userid='cmp'q'.*Incorrect syntax near 'q'\\."
+     ],
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ \\ IDX\\ FROM\\ UL\\ WHERE\\ userid=''cmp''q''\\ AND\\ ChName=''CmpChar1''\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ \\ IDX\\ FROM\\ UL\\ WHERE\\ userid='cmp''q'\\ AND\\ ChName='CmpChar1'\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ "
+     ]
+    }
+   },
+   "note": "009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "dll": "Clan",
+   "export": "GetClanSubIDX",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'q"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar1"
+    }
+   ]
+  },
+  {
+   "id": "mainidx-found",
+   "dll": "Clan",
+   "export": "GetClanMainIDX",
+   "main_path": true,
+   "expect_return": 9301,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar1"
+    }
+   ]
+  },
+  {
+   "id": "mainidx-delactive",
+   "dll": "Clan",
+   "export": "GetClanMainIDX",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc2"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar2"
+    }
+   ]
+  },
+  {
+   "id": "mainidx-two-rows",
+   "dll": "Clan",
+   "export": "GetClanMainIDX",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc3"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar3"
+    }
+   ]
+  },
+  {
+   "id": "mainidx-quote",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the SELECT runs and finds no member (0) instead of the syntax error path (-1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -1
+    },
+    "baseline-006": {
+     "expect_return": -1
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "WHERE userid='cmp'q'.*Incorrect syntax near 'q'\\."
+     ],
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ IDX\\ FROM\\ CL\\ WHERE\\ userid=''cmp''q''\\ AND\\ ClanZang=''CmpChar1''\\ AND\\ DelActive=0\\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ IDX\\ FROM\\ CL\\ WHERE\\ userid='cmp''q'\\ AND\\ ClanZang='CmpChar1'\\ AND\\ DelActive=0\\ "
+     ]
+    }
+   },
+   "note": "009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "dll": "Clan",
+   "export": "GetClanMainIDX",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'q"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar1"
+    }
+   ]
+  },
+  {
+   "id": "cpi-ok",
+   "dll": "Clan",
+   "export": "ClanPointInsert",
+   "main_path": true,
+   "expect_return": 1,
+   "note": "GetClanIDX -> 9301, UPDATE CL SET Cpoint=Cpoint+5 WHERE IDX=9301 (one row, row_count in the SQL record)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar1"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 5
+    }
+   ]
+  },
+  {
+   "id": "cpi-notfound",
+   "dll": "Clan",
+   "export": "ClanPointInsert",
+   "expect_return": 1,
+   "note": "GetClanIDX -> 0: UPDATE ... WHERE IDX=0 runs and touches no row",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc8"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar8"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 5
+    }
+   ]
+  },
+  {
+   "id": "cpi-quote",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id in the inner GetClanIDX SELECT: it runs and finds no member instead of failing; the UPDATE and the return 1 are unchanged (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "rebuilt": {
+     "expect_log_absent": [
+      "WHERE userid='cmp'q'.*Incorrect syntax near 'q'\\."
+     ],
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ MIDX\\ FROM\\ UL\\ WHERE\\ userid=''cmp''q''\\ AND\\ ChName=''CmpChar1''\\ AND\\ DelActive=0\\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ MIDX\\ FROM\\ UL\\ WHERE\\ userid='cmp''q'\\ AND\\ ChName='CmpChar1'\\ AND\\ DelActive=0\\ "
+     ]
+    }
+   },
+   "dll": "Clan",
+   "export": "ClanPointInsert",
+   "expect_return": 1,
+   "note": "the inner GetClanIDX fails on the quote (0); the UPDATE has no string and still runs; 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'q"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar1"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 5
+    }
+   ]
+  },
+  {
+   "id": "level-noname",
+   "dll": "Clan",
+   "export": "ClanUserLevel",
+   "expect_return": -1,
+   "note": "server name CmpServer: \"UPDATE  SET ChLv=12 WHERE IDX=8301\" (no table): syntax error, -1. Main path: config-b.json",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar1"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 12
+    }
+   ]
+  },
+  {
+   "id": "cpd-ok",
+   "dll": "Clan",
+   "export": "ClanPointDelete",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "ClanDB.CT": -1
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc5"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar5"
+    }
+   ]
+  },
+  {
+   "id": "cpd-none",
+   "dll": "Clan",
+   "export": "ClanPointDelete",
+   "expect_return": 1,
+   "expect_rows": {
+    "ClanDB.CT": 0
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc8"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar8"
+    }
+   ]
+  },
+  {
+   "id": "cpd-quote",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the DELETE runs (no row matches) and returns 1 instead of the syntax error path (-1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -1
+    },
+    "baseline-006": {
+     "expect_return": -1
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "WHERE userid='cmp'q'"
+     ],
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "DELETE\\ FROM\\ CT\\ WHERE\\ userid='cmp'q'\\ AND\\ ChName\\ =\\ 'CmpChar5'"
+     ],
+     "expect_sql_contains": [
+      "DELETE\\ FROM\\ CT\\ WHERE\\ userid='cmp''q'\\ AND\\ ChName\\ =\\ 'CmpChar5'\\ \\ \\ \\ \\ \\ \\ "
+     ]
+    }
+   },
+   "note": "009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed)",
+   "dll": "Clan",
+   "export": "ClanPointDelete",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'q"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar5"
+    }
+   ]
+  },
+  {
+   "id": "tks-insert",
+   "dll": "Clan",
+   "export": "ClanUserTicKets",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "ClanDB.CT": 1
+   },
+   "note": "GetClanSubIDX -> 8301 > 0: also UPDATE UL ... WHERE MIDX=8301 (compares the member IDX with MIDX, original bug kept; no row has MIDX 8301)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "CmpChar1"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 81
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 3
+    },
+    {
+     "type": "int",
+     "value": 40
+    }
+   ]
+  },
+  {
+   "id": "tks-quote-name",
+   "dll": "Clan",
+   "export": "ClanUserTicKets",
+   "expect_return": 1,
+   "expect_rows": {
+    "ClanDB.CT": 1
+   },
+   "note": "ChName Cm'Q is rewritten in the caller's buffer to Cm''Q; GetClanSubIDX finds member 8305; the UPDATE ... WHERE MIDX=8305 hits the other member's row 8399 (original bug kept); 009 Step 2: SQL identical: the rebuilt escapes the raw name Cm'Q to 'Cm''Q', the text the original builds from its in-place doubled buffer (still rewritten to Cm''Q in the caller's buffer on both sides)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc4"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "Cm'Q"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 82
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 4
+    },
+    {
+     "type": "int",
+     "value": 50
+    }
+   ]
+  },
+  {
+   "id": "tks-quote-first",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql",
+     "rows"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the name with a quote at position 0 (which the original does not double): the INSERT INTO CT succeeds on the rebuilt (1, one CT row) instead of failing (-1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -1,
+     "expect_rows": {
+      "ClanDB.CT": 0
+     }
+    },
+    "baseline-006": {
+     "expect_return": -1,
+     "expect_rows": {
+      "ClanDB.CT": 0
+     }
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "AND ChName=''CmQ'.*Incorrect syntax near 'CmQ'\\.",
+      "\\('cmpc4',''CmQ'"
+     ],
+     "expect_return": 1,
+     "expect_rows": {
+      "ClanDB.CT": 1
+     },
+     "expect_sql_literal": [
+      {
+       "text": "'CmQ"
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ \\ IDX\\ FROM\\ UL\\ WHERE\\ userid=''cmpc4''\\ AND\\ ChName=''''CmQ''\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ ",
+      "INSERT\\ INTO\\ CT\\ \\(userid,\\ ChName,\\ IP,\\ ServerName,\\ SNo\\)\\ values\\('cmpc4',''CmQ','127\\.0\\.0\\.1','CmpServer','83'\\)"
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ \\ IDX\\ FROM\\ UL\\ WHERE\\ userid='cmpc4'\\ AND\\ ChName='''CmQ'\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ ",
+      "INSERT\\ INTO\\ CT\\ \\(userid,\\ ChName,\\ IP,\\ ServerName,\\ SNo\\)\\ values\\('cmpc4','''CmQ','127\\.0\\.0\\.1','CmpServer','83'\\)\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ "
+     ]
+    }
+   },
+   "dll": "Clan",
+   "export": "ClanUserTicKets",
+   "expect_rows": {
+    "ClanDB.CT": null
+   },
+   "note": "quote at position 0 is not doubled: INSERT syntax error, -1; 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc4"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "'CmQ"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 83
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 4
+    },
+    {
+     "type": "int",
+     "value": 50
+    }
+   ]
+  },
+  {
+   "id": "tks-notfound",
+   "dll": "Clan",
+   "export": "ClanUserTicKets",
+   "expect_return": 1,
+   "expect_rows": {
+    "ClanDB.CT": 1
+   },
+   "note": "GetClanSubIDX -> 0: no UPDATE",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc8"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "CmpChar8"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 84
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 5
+    }
+   ]
+  },
+  {
+   "id": "tks-delete",
+   "dll": "Clan",
+   "export": "ClanUserTicKets",
+   "expect_return": 1,
+   "expect_rows": {
+    "ClanDB.CT": -1
+   },
+   "note": "gubun 1: DELETE every CT row of cmpc8 (the one tks-notfound inserted); no UPDATE",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc8"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "CmpChar8"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 5
+    }
+   ]
+  },
+  {
+   "id": "tks-quote-user",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql",
+     "rows"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the inner lookups run and the INSERT INTO CT succeeds on the rebuilt (1, one CT row) instead of failing (-1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -1,
+     "expect_rows": {
+      "ClanDB.CT": 0
+     }
+    },
+    "baseline-006": {
+     "expect_return": -1,
+     "expect_rows": {
+      "ClanDB.CT": 0
+     }
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "WHERE userid='cmp'q'.*Incorrect syntax near 'q'\\.",
+      ", SNo\\) values\\('cmp'q'"
+     ],
+     "expect_return": 1,
+     "expect_rows": {
+      "ClanDB.CT": 1
+     },
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ \\ IDX\\ FROM\\ UL\\ WHERE\\ userid=''cmp''q''\\ AND\\ ChName=''CmpChar1''\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ ",
+      "INSERT\\ INTO\\ CT\\ \\(userid,\\ ChName,\\ IP,\\ ServerName,\\ SNo\\)\\ values\\('cmp'q','CmpChar1','127\\.0\\.0\\.1','CmpServer','85'\\)"
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ \\ IDX\\ FROM\\ UL\\ WHERE\\ userid='cmp''q'\\ AND\\ ChName='CmpChar1'\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ ",
+      "INSERT\\ INTO\\ CT\\ \\(userid,\\ ChName,\\ IP,\\ ServerName,\\ SNo\\)\\ values\\('cmp''q','CmpChar1','127\\.0\\.0\\.1','CmpServer','85'\\)\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ "
+     ]
+    }
+   },
+   "dll": "Clan",
+   "export": "ClanUserTicKets",
+   "expect_rows": {
+    "ClanDB.CT": null
+   },
+   "note": "quote in the user id: inner GetClanSubIDX -1 (no UPDATE), INSERT fails, -1; 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'q"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "CmpChar1"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 85
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 5
+    }
+   ]
+  }
+ ]
+}

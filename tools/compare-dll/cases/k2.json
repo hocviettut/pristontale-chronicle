@@ -1,0 +1,1891 @@
+{
+ "comment": [
+  "Phase 006-02 Step 2, group B: the 11 exports of source/SrcDll/Database/K2.cpp.",
+  "Run: bash tools/compare-dll/run.sh tools/compare-dll/cases/k2.json <self-rebuilt|self-original|pilot>",
+  "Test values only: user ids cmpb* / cmpm* / cmps*, IPs from 127.0.0.0/8 and 192.0.2.0/24, PMNo 91xx, RNo 5xx / 6xx.",
+  "server_name CmpServer: ClanMoney matches no server name, so its table prefix is empty and its SQL reads ClanDB..CL",
+  "(\"FROM CL\", \"UPDATE CL\"); the \"Server1\" variant (\"FROMS1ClanMain\", K2.cpp:670) is in config-b.json."
+ ],
+ "notes": [
+  "Fixture schema changes (comparison instance only, after the restore), each because the 2018 backup schema cannot take the DLL's SQL:",
+  "- AccountDB.PCBangMember has no column BAddress1 (schema.txt); GetPCBangInfo2 selects it, so the fixture adds BAddress1 varchar(150) NULL.",
+  "- GameLogDB has no UserUseTimeLog table of any month: UserUseTimeLog{YYMM} is made from PCRoomLog.PCUseTimeLog0612 (same UserID / GameLogonID / GPCode / ServerName / UsePeriod / IP columns) with an IDENTITY IDX.",
+  "- PCRoomLog.PCUseTimeLog{YYMM} is made from PCUseTimeLog0612 with IDX as IDENTITY: in the backup IDX is NOT NULL without identity, and the DLL's insert does not set it.",
+  "- SoD2DB has no SODRecord<YY><MM> table: SODRecord{YYMM} is a copy of SOD2RecBySandurr's columns (SELECT INTO keeps the IDENTITY SNo that @@identity reads).",
+  "- PCRoom has no PCHelp table: created with RNo, RegistDay, PCode (PCode NOT NULL DEFAULT 0; the column set is taken from the DLL's SQL, the types are a guess).",
+  "- ClanDB.ClanMoneyLog: IDX is NOT NULL without identity in the backup and ClanMoney's log insert does not set it; the empty table is recreated with IDX IDENTITY.",
+  "Unreachable branches (database mode):",
+  "- -1 of GetPCBangInfo2 and the 0 / -1 'connection not open' and 'CreateInstance failed' paths of every export: they need a failed connection or COM failure; the no-database sweep (nodb-all.json, group A) covers connection failure. GetPCBangInfo2 takes only an int, so no SQL error can be provoked either.",
+  "- -1 of ClanMoney's bad_alloc catch, and every catch (std::bad_alloc) (D006): needs an allocation failure.",
+  "- PCHelpSearch's catch: its only argument is an int, the SQL cannot fail with the fixture table present.",
+  "- PCUseTimeLog / UserUseTimeLog without a month table: the fixture creates the table; their catch branch is reached through a quote instead.",
+  "- WithSOD2RecordRanks: bFound 0 (no @@identity row) cannot happen once the insert ran; the insert-error branch is reached through a quote.",
+  "- CurrentIPSearchPMNo / RNo: PMNo / RNo are NOT NULL in IPList, so the VT_NULL -> 0 branch is unreachable; RecordCount is at most 1 (TOP 1).",
+  "UNCERTAIN notes:",
+  "- K2.cpp:653 (ClanMoney, strstr NULL -> negative pointer difference skips the quote doubling): reached by every ClanMoney case without a quote; the quote cases reach the doubling branch (its result szChName is unused).",
+  "PCRNoReservProduct runs no SQL and writes no table: its main path is a no_sql case (006-02 final tooling) with the log line (both arguments) as evidence.",
+  "Over-long names (stack buffers szHead / szTail [32] in ClanMoney) are not exercised: an overrun is undefined behaviour, not a comparison."
+ ],
+ "config": {
+  "server_name": "CmpServer"
+ },
+ "setup_sql": [
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, DelChk) VALUES ('cmpb1', 'Cmp7Fixture', 'PTP-RTD001', '2026-01-01', '2030-01-01', 3600, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '0')",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, DelChk) VALUES ('cmpb2', 'Cmp7Fixture', 'PTP-RTD001', '2026-01-01', '2030-01-01', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '0')",
+  "ALTER TABLE AccountDB.dbo.PCBangMember ADD BAddress1 varchar(150) NULL",
+  "INSERT INTO AccountDB.dbo.PCBangMember (PMNo, UserID, Passwd, BusinessName, UserName, PhoneNumber, ZipCode, Address1, Address2, Email, RegistDay, RegionCode, Grade, BAddress1) VALUES (9101, 'cmpb1', 'Cmp7Fixture', 'CmpNet Cafe', 'Cmp Owner', '000-0000', '0000000', 'Cmp Street 1', 'Cmp Town', 'cmp@example.invalid', '2026-01-01', '0000000', '0', 'Cmp Street 1 B')",
+  "INSERT INTO AccountDB.dbo.PCBangMember (PMNo, UserID, Passwd, BusinessName, UserName, PhoneNumber, ZipCode, Address1, Address2, Email, RegistDay, RegionCode, Grade, BAddress1) VALUES (9102, 'cmpb2', 'Cmp7Fixture', 'CmpNet Two', 'Cmp Owner', '000-0000', '0000000', 'Cmp Street 2', 'Cmp Town', 'cmp@example.invalid', '2026-01-01', '0000000', '0', NULL)",
+  "INSERT INTO PCRoom.dbo.IPList (INo, PMNo, RNo, IP) VALUES (1, 9101, 501, '192.0.2.21')",
+  "INSERT INTO PCRoom.dbo.IPList (INo, PMNo, RNo, IP) VALUES (2, 9102, 502, '192.0.2.22')",
+  "INSERT INTO PCRoom.dbo.IPList (INo, PMNo, RNo, IP) VALUES (3, 9102, 503, '192.0.2.22')",
+  "CREATE TABLE PCRoom.dbo.PCHelp (RNo int NOT NULL, RegistDay datetime NULL, PCode int NOT NULL DEFAULT 0)",
+  "INSERT INTO PCRoom.dbo.PCHelp (RNo, RegistDay, PCode) VALUES (601, '2026-01-01', 0)",
+  "INSERT INTO PCRoom.dbo.PCHelp (RNo, RegistDay, PCode) VALUES (602, '2026-01-01', 1)",
+  "INSERT INTO PCRoom.dbo.PCHelp (RNo, RegistDay, PCode) VALUES (603, '2026-01-01', 0)",
+  "INSERT INTO PCRoom.dbo.PCHelp (RNo, RegistDay, PCode) VALUES (603, '2026-01-02', 0)",
+  "SELECT IDENTITY(int, 1, 1) AS IDX, UserID, GameLogonID, GPCode, ServerName, UsePeriod, IP, RegistDay INTO GameLogDB.dbo.UserUseTimeLog{YYMM} FROM PCRoomLog.dbo.PCUseTimeLog0612 WHERE 1 = 0",
+  "SELECT IDENTITY(int, 1, 1) AS IDX, SNo, UserID, GPCode, ServerName, GameLogonID, RegistDay, UsePeriod, IP, RNo, UNo INTO PCRoomLog.dbo.PCUseTimeLog{YYMM} FROM PCRoomLog.dbo.PCUseTimeLog0612 WHERE 1 = 0",
+  "SELECT * INTO SoD2DB.dbo.SODRecord{YYMM} FROM SoD2DB.dbo.SOD2RecBySandurr WHERE 1 = 0",
+  "DROP TABLE ClanDB.dbo.ClanMoneyLog",
+  "CREATE TABLE ClanDB.dbo.ClanMoneyLog (IDX int IDENTITY(1, 1) NOT NULL, CIDX int NULL, UserID varchar(50) NULL, chName varchar(50) NULL, ServerName varchar(50) NULL, Operator varchar(50) NULL, OperCode char(10) NULL, ClanMoney bigint NULL, RegistDay datetime NULL, Note varchar(50) NULL)",
+  "INSERT INTO ClanDB.dbo.CL (ClanName, Note, NoteCnt, UserID, ClanZang, Flag, MemCnt, MIconCnt, RegiDate, LimitDate, DelActive, PFlag, KFlag, Cpoint, ClanMoney) VALUES ('CmpClanA', '', 0, 'cmpm1', 'CmpLeadA', 0, 1, 1, '2026-01-01', '2030-01-01', '0', 0, 0, 0, 5000)",
+  "INSERT INTO ClanDB.dbo.CL (ClanName, Note, NoteCnt, UserID, ClanZang, Flag, MemCnt, MIconCnt, RegiDate, LimitDate, DelActive, PFlag, KFlag, Cpoint, ClanMoney) VALUES ('CmpClanB', '', 0, 'cmpm2', 'CmpLeadB', 0, 1, 1, '2026-01-01', '2030-01-01', '0', 0, 0, 0, NULL)",
+  "INSERT INTO ClanDB.dbo.CL (ClanName, Note, NoteCnt, UserID, ClanZang, Flag, MemCnt, MIconCnt, RegiDate, LimitDate, DelActive, PFlag, KFlag, Cpoint, ClanMoney) VALUES ('CmpClanC', '', 0, 'cmpm3', 'CmpLeadC', 0, 1, 1, '2026-01-01', '2030-01-01', '1', 0, 0, 0, 700)"
+ ],
+ "cases": [
+  {
+   "id": "uutr-found",
+   "dll": "Database",
+   "export": "UserUseTimeResult",
+   "main_path": true,
+   "expect_return": 3600,
+   "note": "one CGameUser row with userid / ServerName / GPCode: returns UsePeriod",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpb1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RTD001"
+    },
+    {
+     "type": "str",
+     "value": "flagA"
+    }
+   ]
+  },
+  {
+   "id": "uutr-null-useperiod",
+   "dll": "Database",
+   "export": "UserUseTimeResult",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpb2"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RTD001"
+    },
+    {
+     "type": "str",
+     "value": "flagA"
+    }
+   ]
+  },
+  {
+   "id": "uutr-other-server",
+   "dll": "Database",
+   "export": "UserUseTimeResult",
+   "expect_return": 0,
+   "note": "row exists but ServerName differs: no row",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpb1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "OtherServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RTD001"
+    },
+    {
+     "type": "str",
+     "value": "flagA"
+    }
+   ]
+  },
+  {
+   "id": "uutr-quote",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the SELECT runs and finds no row; the return stays 0 but without the syntax error (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'q'\\..*userid = 'cmp'q'",
+      "userid = 'cmp'q'"
+     ],
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ UsePeriod\\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ ''cmp''q''\\ AND\\ ServerName\\ =\\ ''CmpServer''\\ AND\\ GPCode\\ =\\ ''PTP\\-RTD001''\\ \\ "
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ UsePeriod\\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmp''q'\\ AND\\ ServerName\\ =\\ 'CmpServer'\\ AND\\ GPCode\\ =\\ 'PTP\\-RTD001'\\ \\ "
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "UserUseTimeResult",
+   "expect_return": 0,
+   "note": "SQL injection case of this file: the quote breaks the SELECT on both sides (catch: DB Error + BillingDBError lines with lpszFlag); 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'q"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RTD001"
+    },
+    {
+     "type": "str",
+     "value": "flagQ"
+    }
+   ]
+  },
+  {
+   "id": "uutlog-ok",
+   "dll": "Database",
+   "export": "UserUseTimeLog",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "GameLogDB.UserUseTimeLog{YYMM}": 1
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpb1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RTD001"
+    },
+    {
+     "type": "int",
+     "value": 60
+    },
+    {
+     "type": "str",
+     "value": "flagA"
+    }
+   ]
+  },
+  {
+   "id": "uutlog-quote",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql",
+     "rows"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the INSERT INTO UserUseTimeLog<YYMM> succeeds on the rebuilt (1, one row) instead of the catch (0) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0,
+     "expect_rows": {
+      "GameLogDB.UserUseTimeLog{YYMM}": 0
+     }
+    },
+    "baseline-006": {
+     "expect_return": 0,
+     "expect_rows": {
+      "GameLogDB.UserUseTimeLog{YYMM}": 0
+     }
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'q'\\..*, IP \\) values\\('cmp'q'",
+      ", IP \\) values\\('cmp'q'"
+     ],
+     "expect_return": 1,
+     "expect_rows": {
+      "GameLogDB.UserUseTimeLog{YYMM}": 1
+     },
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "insert\\ into\\ UserUseTimeLog2612\\ \\(UserID,\\ GameLogonID,GPCode,\\ ServerName,\\ UsePeriod,\\ IP\\ \\)\\ values\\('cmp'q','CmpChar','PTP\\-RTD001','CmpServer',\\ 60,\\ '127\\.0\\.0\\.1'\\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ UserUseTimeLog2612\\ \\(UserID,\\ GameLogonID,GPCode,\\ ServerName,\\ UsePeriod,\\ IP\\ \\)\\ values\\('cmp''q','CmpChar','PTP\\-RTD001','CmpServer',\\ 60,\\ '127\\.0\\.0\\.1'\\)"
+     ]
+    }
+   },
+   "expect_rows": {
+    "GameLogDB.UserUseTimeLog{YYMM}": null
+   },
+   "dll": "Database",
+   "export": "UserUseTimeLog",
+   "note": "catch branch: insert fails on the quote, returns 0; 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'q"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RTD001"
+    },
+    {
+     "type": "int",
+     "value": 60
+    },
+    {
+     "type": "str",
+     "value": "flagQ"
+    }
+   ]
+  },
+  {
+   "id": "pcrnoreserv",
+   "dll": "Database",
+   "export": "PCRNoReservProduct",
+   "main_path": true,
+   "expect_return": 0,
+   "no_sql": "PCRNoReservProduct only writes a log line with its two arguments and returns 0; it sends no SQL",
+   "expect_log": "<HHMMSS>\\|PCRNoReservProduct lpszRNo \\[7 \\] lpszGPCode \\[PTP-RUD001\\]",
+   "note": "only a log line; no SQL: no_sql main path, evidence = the log line with both arguments",
+   "args": [
+    {
+     "type": "int",
+     "value": 7
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    }
+   ]
+  },
+  {
+   "id": "pcbang2-found",
+   "dll": "Database",
+   "export": "GetPCBangInfo2",
+   "main_path": true,
+   "expect_return": 1,
+   "args": [
+    {
+     "type": "int",
+     "value": 9101
+    },
+    {
+     "type": "out",
+     "size": 128,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 128,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "pcbang2-null-addr",
+   "dll": "Database",
+   "export": "GetPCBangInfo2",
+   "expect_return": 1,
+   "note": "BAddress1 NULL: that out buffer keeps its init",
+   "args": [
+    {
+     "type": "int",
+     "value": 9102
+    },
+    {
+     "type": "out",
+     "size": 128,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 128,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "pcbang2-notfound",
+   "dll": "Database",
+   "export": "GetPCBangInfo2",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "int",
+     "value": 9199
+    },
+    {
+     "type": "out",
+     "size": 128,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 128,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "ippmno-found",
+   "dll": "Database",
+   "export": "CurrentIPSearchPMNo",
+   "main_path": true,
+   "expect_return": 9101,
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.21"
+    }
+   ]
+  },
+  {
+   "id": "ippmno-notfound",
+   "dll": "Database",
+   "export": "CurrentIPSearchPMNo",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.99"
+    }
+   ]
+  },
+  {
+   "id": "ippmno-quote",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the IP: the SELECT runs and finds no row (0) instead of the catch (-1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -1
+    },
+    "baseline-006": {
+     "expect_return": -1
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "where IP='192\\.0\\.2\\.21'x'"
+     ],
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ Top\\ 1\\ PMNo\\ FROM\\ IPList\\ where\\ IP=''192\\.0\\.2\\.21''x''\\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ Top\\ 1\\ PMNo\\ FROM\\ IPList\\ where\\ IP='192\\.0\\.2\\.21''x'\\ "
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "CurrentIPSearchPMNo",
+   "note": "catch branch (-1) through a quote after the IP; 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed)",
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.21'x"
+    }
+   ]
+  },
+  {
+   "id": "iprno-latest",
+   "dll": "Database",
+   "export": "CurrentIPSearchRNo",
+   "main_path": true,
+   "expect_return": 503,
+   "note": "two IPList rows for the IP: ORDER BY INO DESC picks RNo 503",
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.22"
+    }
+   ]
+  },
+  {
+   "id": "iprno-notfound",
+   "dll": "Database",
+   "export": "CurrentIPSearchRNo",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.99"
+    }
+   ]
+  },
+  {
+   "id": "iprno-quote",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the IP: the SELECT runs and finds no row (0) instead of the catch (-1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -1
+    },
+    "baseline-006": {
+     "expect_return": -1
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "where IP='192\\.0\\.2\\.22'x'"
+     ],
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ Top\\ 1\\ RNo\\ FROM\\ IPList\\ where\\ IP=''192\\.0\\.2\\.22''x''\\ ORDER\\ BY\\ INO\\ DESC\\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ Top\\ 1\\ RNo\\ FROM\\ IPList\\ where\\ IP='192\\.0\\.2\\.22''x'\\ ORDER\\ BY\\ INO\\ DESC\\ "
+     ]
+    }
+   },
+   "note": "009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed)",
+   "dll": "Database",
+   "export": "CurrentIPSearchRNo",
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.22'x"
+    }
+   ]
+  },
+  {
+   "id": "sod-200",
+   "dll": "Database",
+   "export": "WithSODRecordRanks",
+   "http": "200",
+   "main_path": true,
+   "expect_return": 0,
+   "expect_rows": {
+    "SoD2DB.SODRecord{YYMM}": 1
+   },
+   "note": "insert, @@identity SNo 1, then SODRecord_Web(\"1\") to the stub (200). Contribute = ((700-500)/500+1)*100",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmps1"
+    },
+    {
+     "type": "str",
+     "value": "CmpSod1"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 700
+    },
+    {
+     "type": "int",
+     "value": 10
+    },
+    {
+     "type": "int",
+     "value": 3
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 4
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 1700000000
+    }
+   ]
+  },
+  {
+   "id": "sod-500",
+   "dll": "Database",
+   "export": "WithSODRecordRanks",
+   "http": "500",
+   "expect_return": 0,
+   "expect_rows": {
+    "SoD2DB.SODRecord{YYMM}": 1
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmps2"
+    },
+    {
+     "type": "str",
+     "value": "CmpSod2"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "int",
+     "value": 333
+    },
+    {
+     "type": "int",
+     "value": 5
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 4
+    },
+    {
+     "type": "int",
+     "value": 3
+    },
+    {
+     "type": "int",
+     "value": 7
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 1700000001
+    }
+   ]
+  },
+  {
+   "id": "sod-refused",
+   "dll": "Database",
+   "export": "WithSODRecordRanks",
+   "http": "refused",
+   "timeout": 120,
+   "expect_return": 0,
+   "expect_rows": {
+    "SoD2DB.SODRecord{YYMM}": 1
+   },
+   "note": "connection refused: SODRecord_Web returns 2 inside, WithSODRecordRanks still returns 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmps3"
+    },
+    {
+     "type": "str",
+     "value": "CmpSod3"
+    },
+    {
+     "type": "int",
+     "value": 3
+    },
+    {
+     "type": "int",
+     "value": 100
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 4
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 1700000002
+    }
+   ]
+  },
+  {
+   "id": "sod-success0",
+   "dll": "Database",
+   "export": "WithSODRecordRanks",
+   "http": "200",
+   "expect_return": 0,
+   "expect_rows": {
+    "SoD2DB.SODRecord{YYMM}": 1
+   },
+   "note": "SuccessUser 0: Contribute 100 without division",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmps4"
+    },
+    {
+     "type": "str",
+     "value": "CmpSod4"
+    },
+    {
+     "type": "int",
+     "value": 4
+    },
+    {
+     "type": "int",
+     "value": 50
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 4
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 1700000003
+    }
+   ]
+  },
+  {
+   "id": "sod-avg0",
+   "dll": "Database",
+   "export": "WithSODRecordRanks",
+   "http": "200",
+   "expect_return": 0,
+   "expect_rows": {
+    "SoD2DB.SODRecord{YYMM}": 1
+   },
+   "note": "TotalPoint / SuccessUser = 0: floating division by zero (x87 in the original, double in the rebuilt), then the float-to-int conversion of +inf",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmps5"
+    },
+    {
+     "type": "str",
+     "value": "CmpSod5"
+    },
+    {
+     "type": "int",
+     "value": 5
+    },
+    {
+     "type": "int",
+     "value": 10
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 3
+    },
+    {
+     "type": "int",
+     "value": 9
+    },
+    {
+     "type": "int",
+     "value": 5
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 1700000004
+    }
+   ]
+  },
+  {
+   "id": "sod-quote",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "http",
+     "sql",
+     "rows"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the INSERT INTO SODRecord<YYMM> succeeds on the rebuilt (one row) instead of the catch; the return stays 0 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_http_none": true,
+     "expect_rows": {
+      "SoD2DB.SODRecord{YYMM}": 0
+     }
+    },
+    "baseline-006": {
+     "expect_http_none": true,
+     "expect_rows": {
+      "SoD2DB.SODRecord{YYMM}": 0
+     }
+    },
+    "rebuilt": {
+     "expect_http": "GET /Sod/Sod\\.asp\\?sno=6 HTTP/1\\.1",
+     "expect_log_absent": [
+      "VALUES \\('cmp'q'"
+     ],
+     "expect_rows": {
+      "SoD2DB.SODRecord{YYMM}": 1
+     },
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "INSERT\\ INTO\\ SODRecord2612\\ \\(UserID,\\ CharName,\\ CharType,\\ Point,\\ KillCount,\\ GLevel,\\ TotalPoint,\\ TotalUser,\\ SuccessUser,\\ ServerName,\\ PCRNo,\\ GPCode,\\ Contribute,\\ RegistDay,\\ BusinessName,\\ BAddress1,\\ PMNo,\\ ServerTime\\)\\ \\ VALUES\\ \\('cmp'q',\\ 'CmpSod6',\\ 1,\\ 100,\\ 1,\\ 1,\\ 1000,\\ 4,\\ 2,\\ 'CmpServer',\\ 0,\\ 'PTP\\-RUD001',\\ 19,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ '','',0,\\ 1700000005\\)"
+     ],
+     "expect_sql_contains": [
+      "INSERT\\ INTO\\ SODRecord2612\\ \\(UserID,\\ CharName,\\ CharType,\\ Point,\\ KillCount,\\ GLevel,\\ TotalPoint,\\ TotalUser,\\ SuccessUser,\\ ServerName,\\ PCRNo,\\ GPCode,\\ Contribute,\\ RegistDay,\\ BusinessName,\\ BAddress1,\\ PMNo,\\ ServerTime\\)\\ \\ VALUES\\ \\('cmp''q',\\ 'CmpSod6',\\ 1,\\ 100,\\ 1,\\ 1,\\ 1000,\\ 4,\\ 2,\\ 'CmpServer',\\ 0,\\ 'PTP\\-RUD001',\\ 19,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ '','',0,\\ 1700000005\\)",
+      "select\\ @@identity\\ as\\ SNo\\ "
+     ],
+     "expect_http_calls": [
+      {
+       "fn": "InternetOpenA",
+       "agent": "CI App",
+       "access": 0,
+       "proxy": null,
+       "bypass": null,
+       "flags": "0x00000000"
+      },
+      {
+       "fn": "InternetConnectA",
+       "host": "www.pristontale.jp",
+       "port": 80,
+       "user": null,
+       "password": null,
+       "service": 3,
+       "flags": "0x00000000"
+      },
+      {
+       "fn": "HttpOpenRequestA",
+       "verb": "GET",
+       "object": "/Sod/Sod.asp?sno=6",
+       "version": "HTTP/1.0",
+       "referrer": null,
+       "accept": [],
+       "flags": "0x24200000"
+      },
+      {
+       "fn": "HttpAddRequestHeadersA",
+       "headers": "Accept: text/*\r\nUser-Agent: SQL\r\n",
+       "modifiers": "0x10000000"
+      },
+      {
+       "fn": "HttpSendRequestA",
+       "headers": null,
+       "optional_len": 0
+      }
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "WithSODRecordRanks",
+   "http": "200",
+   "expect_return": 0,
+   "expect_rows": {
+    "SoD2DB.SODRecord{YYMM}": null
+   },
+   "note": "insert fails on the quote: catch, no @@identity, SODRecord_Web not called (on the original); 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); 009 Step 2: http differs too (the rebuilt's INSERT succeeds, @@identity 6 is read after the five sod cases above and SODRecord_Web sends its GET to the stub): \"http\": \"200\" (the stub runs for the whole file), declared with per_side rebuilt expect_http and original / baseline-006 expect_http_none (tool gap G2 closed)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'q"
+    },
+    {
+     "type": "str",
+     "value": "CmpSod6"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 100
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 4
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 1700000005
+    }
+   ]
+  },
+  {
+   "id": "clanmoney-read",
+   "dll": "Database",
+   "export": "ClanMoney",
+   "expect_return": 5000,
+   "note": "lpszClanMoney 0: read only, RET log line",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpm1"
+    },
+    {
+     "type": "str",
+     "value": "CmpLeadA"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "clanmoney-gubun0",
+   "dll": "Database",
+   "export": "ClanMoney",
+   "expect_return": 5000,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpm1"
+    },
+    {
+     "type": "str",
+     "value": "CmpLeadA"
+    },
+    {
+     "type": "int",
+     "value": 100
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "clanmoney-sub",
+   "dll": "Database",
+   "export": "ClanMoney",
+   "main_path": true,
+   "expect_return": 4900,
+   "expect_rows": {
+    "ClanDB.ClanMoneyLog": 1
+   },
+   "note": "Gubun 1: UPDATE ClanMoney-100, ClanMoneyLog '01', read back",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpm1"
+    },
+    {
+     "type": "str",
+     "value": "CmpLeadA"
+    },
+    {
+     "type": "int",
+     "value": 100
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "clanmoney-add",
+   "dll": "Database",
+   "export": "ClanMoney",
+   "expect_return": 5200,
+   "expect_rows": {
+    "ClanDB.ClanMoneyLog": 1
+   },
+   "note": "Gubun 2: UPDATE ClanMoney+300 (DelActive=0), ClanMoneyLog '02'",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpm1"
+    },
+    {
+     "type": "str",
+     "value": "CmpLeadA"
+    },
+    {
+     "type": "int",
+     "value": 300
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "clanmoney-gubun3",
+   "dll": "Database",
+   "export": "ClanMoney",
+   "expect_return": 5200,
+   "note": "Gubun other: step 2 re-executes the step-1 SELECT and an empty insert (client-side ADO error, catch); returns the step-1 value",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpm1"
+    },
+    {
+     "type": "str",
+     "value": "CmpLeadA"
+    },
+    {
+     "type": "int",
+     "value": 50
+    },
+    {
+     "type": "int",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "id": "clanmoney-null",
+   "dll": "Database",
+   "export": "ClanMoney",
+   "expect_return": 0,
+   "note": "ClanMoney NULL: nMoney 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpm2"
+    },
+    {
+     "type": "str",
+     "value": "CmpLeadB"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "clanmoney-delactive",
+   "dll": "Database",
+   "export": "ClanMoney",
+   "expect_return": 700,
+   "expect_rows": {
+    "ClanDB.ClanMoneyLog": 1
+   },
+   "note": "Gubun 2 on a clan with DelActive 1: UPDATE hits no row, the log row is written anyway, money unchanged",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpm3"
+    },
+    {
+     "type": "str",
+     "value": "CmpLeadC"
+    },
+    {
+     "type": "int",
+     "value": 50
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "clanmoney-notfound-read",
+   "dll": "Database",
+   "export": "ClanMoney",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpm9"
+    },
+    {
+     "type": "str",
+     "value": "CmpNobody"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "clanmoney-notfound-sub",
+   "dll": "Database",
+   "export": "ClanMoney",
+   "expect_return": 0,
+   "expect_rows": {
+    "ClanDB.ClanMoneyLog": 1
+   },
+   "note": "not found, Gubun 1: UPDATE hits no row, log row with CIDX 0, read-back finds no row -> 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpm9"
+    },
+    {
+     "type": "str",
+     "value": "CmpNobody"
+    },
+    {
+     "type": "int",
+     "value": 10
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "clanmoney-quote",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes ClanZang: the SELECT runs and finds no clan with leader Cmp'Lead (the fixture's is CmpLeadA), so the rebuilt logs and returns money 0 instead of the syntax error path (-1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -1
+    },
+    "baseline-006": {
+     "expect_return": -1
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'Lead'\\..*ClanZang='Cmp'Lead'"
+     ],
+     "expect_return": 0,
+     "expect_log": "<HHMMSS>\\|RET ClanMoney \\[cmpm1\\] 0",
+     "expect_sql_literal": [
+      {
+       "arg": 1
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ IDX,\\ ClanMoney\\ FROM\\ CL\\ WHERE\\ UserID=''cmpm1''\\ AND\\ ClanZang=''Cmp''Lead''\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ IDX,\\ ClanMoney\\ FROM\\ CL\\ WHERE\\ UserID='cmpm1'\\ AND\\ ClanZang='Cmp''Lead'\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ "
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "ClanMoney",
+   "note": "quote inside the name: the quote-doubling branch runs (result unused), step-1 SELECT fails on the raw name -> -1; 009 Step 2 log rule: per_side rebuilt expect_log_absent removes the original lines the rebuilt no longer writes; tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpm1"
+    },
+    {
+     "type": "str",
+     "value": "Cmp'Lead"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "sod2-ok",
+   "dll": "Database",
+   "export": "WithSOD2RecordRanks",
+   "main_path": true,
+   "expect_return": 0,
+   "expect_rows": {
+    "SoD2DB.SOD2RecBySandurr": 1
+   },
+   "note": "fixed table, no web call. Contribute = ((450-333)/333+1)*100",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmps7"
+    },
+    {
+     "type": "str",
+     "value": "CmpSod7"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "int",
+     "value": 450
+    },
+    {
+     "type": "int",
+     "value": 7
+    },
+    {
+     "type": "int",
+     "value": 4
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 5
+    },
+    {
+     "type": "int",
+     "value": 3
+    },
+    {
+     "type": "int",
+     "value": 12
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 1700000010
+    }
+   ]
+  },
+  {
+   "id": "sod2-success0",
+   "dll": "Database",
+   "export": "WithSOD2RecordRanks",
+   "expect_return": 0,
+   "expect_rows": {
+    "SoD2DB.SOD2RecBySandurr": 1
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmps8"
+    },
+    {
+     "type": "str",
+     "value": "CmpSod8"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 20
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 5
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 1700000011
+    }
+   ]
+  },
+  {
+   "id": "sod2-avg0",
+   "dll": "Database",
+   "export": "WithSOD2RecordRanks",
+   "expect_return": 0,
+   "expect_rows": {
+    "SoD2DB.SOD2RecBySandurr": 1
+   },
+   "note": "nAvg 0 with point 0: 0.0 / 0 (NaN), then the float-to-int conversion",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmps9"
+    },
+    {
+     "type": "str",
+     "value": "CmpSod9"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "int",
+     "value": 5
+    },
+    {
+     "type": "int",
+     "value": 4
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 1700000012
+    }
+   ]
+  },
+  {
+   "id": "sod2-overflow",
+   "dll": "Database",
+   "export": "WithSOD2RecordRanks",
+   "expect_return": 0,
+   "expect_rows": {
+    "SoD2DB.SOD2RecBySandurr": 1
+   },
+   "note": "finite Contribute outside int range: ((2000000000-1)/1+1)*100 = 2e11. The original's __ftol2 makes a 64-bit integer and keeps the low 32 bits; checks the float-to-int conversion apart from the infinity / NaN cases",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmps9"
+    },
+    {
+     "type": "str",
+     "value": "CmpSod10"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 2000000000
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 5
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 1700000014
+    }
+   ]
+  },
+  {
+   "id": "sod2-quote",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql",
+     "rows"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the character name: the INSERT INTO SOD2RecBySandurr succeeds on the rebuilt (one row) instead of the catch; the return stays 0 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_rows": {
+      "SoD2DB.SOD2RecBySandurr": 0
+     }
+    },
+    "baseline-006": {
+     "expect_rows": {
+      "SoD2DB.SOD2RecBySandurr": 0
+     }
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "\\('cmps9', 'Cmp'Sod'"
+     ],
+     "expect_rows": {
+      "SoD2DB.SOD2RecBySandurr": 1
+     },
+     "expect_sql_literal": [
+      {
+       "arg": 1
+      }
+     ],
+     "expect_sql_absent": [
+      "INSERT\\ INTO\\ SOD2RecBySandurr\\ \\(UserID,\\ CharName,\\ CharType,\\ Point,\\ KillCount,\\ GLevel,\\ TotalPoint,\\ TotalUser,\\ SuccessUser,\\ ServerName,\\ PCRNo,\\ GPCode,\\ Contribute,\\ RegistDay,\\ BusinessName,\\ BAddress1,\\ PMNo,\\ ServerTime\\)\\ \\ VALUES\\ \\('cmps9',\\ 'Cmp'Sod',\\ 1,\\ 100,\\ 1,\\ 1,\\ 1000,\\ 5,\\ 4,\\ 'CmpServer',\\ 0,\\ 'PTP\\-RUD001',\\ 40,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ '','',0,\\ 1700000013\\)"
+     ],
+     "expect_sql_contains": [
+      "INSERT\\ INTO\\ SOD2RecBySandurr\\ \\(UserID,\\ CharName,\\ CharType,\\ Point,\\ KillCount,\\ GLevel,\\ TotalPoint,\\ TotalUser,\\ SuccessUser,\\ ServerName,\\ PCRNo,\\ GPCode,\\ Contribute,\\ RegistDay,\\ BusinessName,\\ BAddress1,\\ PMNo,\\ ServerTime\\)\\ \\ VALUES\\ \\('cmps9',\\ 'Cmp''Sod',\\ 1,\\ 100,\\ 1,\\ 1,\\ 1000,\\ 5,\\ 4,\\ 'CmpServer',\\ 0,\\ 'PTP\\-RUD001',\\ 40,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ '','',0,\\ 1700000013\\)\\ ",
+      "select\\ @@identity\\ as\\ SNo\\ "
+     ]
+    }
+   },
+   "note": "009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed)",
+   "dll": "Database",
+   "export": "WithSOD2RecordRanks",
+   "expect_return": 0,
+   "expect_rows": {
+    "SoD2DB.SOD2RecBySandurr": null
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmps9"
+    },
+    {
+     "type": "str",
+     "value": "Cmp'Sod"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 100
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 5
+    },
+    {
+     "type": "int",
+     "value": 4
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 1700000013
+    }
+   ]
+  },
+  {
+   "id": "pcuselog-ok",
+   "dll": "Database",
+   "export": "PCUseTimeLog",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "PCRoomLog.PCUseTimeLog{YYMM}": 1
+   },
+   "args": [
+    {
+     "type": "int",
+     "value": 501
+    },
+    {
+     "type": "str",
+     "value": "cmpb1"
+    },
+    {
+     "type": "str",
+     "value": "192.0.2.21"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "int",
+     "value": 60
+    },
+    {
+     "type": "str",
+     "value": "CmpSNo1"
+    }
+   ]
+  },
+  {
+   "id": "pcuselog-quote",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql",
+     "rows"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the INSERT INTO PCUseTimeLog<YYMM> succeeds on the rebuilt (1, one row) instead of the catch (0) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0,
+     "expect_rows": {
+      "PCRoomLog.PCUseTimeLog{YYMM}": 0
+     }
+    },
+    "baseline-006": {
+     "expect_return": 0,
+     "expect_rows": {
+      "PCRoomLog.PCUseTimeLog{YYMM}": 0
+     }
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "values\\(501, 'cmp'q'"
+     ],
+     "expect_return": 1,
+     "expect_rows": {
+      "PCRoomLog.PCUseTimeLog{YYMM}": 1
+     },
+     "expect_sql_literal": [
+      {
+       "arg": 1
+      }
+     ],
+     "expect_sql_absent": [
+      "insert\\ into\\ PCUseTimeLog2612\\(RNo,\\ UserID,GPCode,\\ ServerName,\\ UsePeriod,\\ IP,\\ SNo\\ \\)\\ values\\(501,\\ 'cmp'q','PTP\\-RUD001','CmpServer',\\ 60,\\ '192\\.0\\.2\\.21',\\ 'CmpSNo2'\\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ PCUseTimeLog2612\\(RNo,\\ UserID,GPCode,\\ ServerName,\\ UsePeriod,\\ IP,\\ SNo\\ \\)\\ values\\(501,\\ 'cmp''q','PTP\\-RUD001','CmpServer',\\ 60,\\ '192\\.0\\.2\\.21',\\ 'CmpSNo2'\\)"
+     ]
+    }
+   },
+   "note": "009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed)",
+   "dll": "Database",
+   "export": "PCUseTimeLog",
+   "expect_rows": {
+    "PCRoomLog.PCUseTimeLog{YYMM}": null
+   },
+   "args": [
+    {
+     "type": "int",
+     "value": 501
+    },
+    {
+     "type": "str",
+     "value": "cmp'q"
+    },
+    {
+     "type": "str",
+     "value": "192.0.2.21"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "int",
+     "value": 60
+    },
+    {
+     "type": "str",
+     "value": "CmpSNo2"
+    }
+   ]
+  },
+  {
+   "id": "pchelpsearch-found",
+   "dll": "Database",
+   "export": "PCHelpSearch",
+   "main_path": true,
+   "expect_return": 601,
+   "args": [
+    {
+     "type": "int",
+     "value": 601
+    }
+   ]
+  },
+  {
+   "id": "pchelpsearch-pcode1",
+   "dll": "Database",
+   "export": "PCHelpSearch",
+   "expect_return": 0,
+   "note": "row exists with PCode 1: not matched",
+   "args": [
+    {
+     "type": "int",
+     "value": 602
+    }
+   ]
+  },
+  {
+   "id": "pchelpsearch-two-rows",
+   "dll": "Database",
+   "export": "PCHelpSearch",
+   "expect_return": 0,
+   "note": "two matching rows: RecordCount 2 -> 0",
+   "args": [
+    {
+     "type": "int",
+     "value": 603
+    }
+   ]
+  },
+  {
+   "id": "pchelpsearch-notfound",
+   "dll": "Database",
+   "export": "PCHelpSearch",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "int",
+     "value": 699
+    }
+   ]
+  }
+ ]
+}

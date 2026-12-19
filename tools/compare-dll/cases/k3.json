@@ -1,0 +1,2545 @@
+{
+ "comment": [
+  "Phase 006-02 Step 2, group B: the 11 exports of source/SrcDll/Database/K3.cpp (all on the PCRoom database).",
+  "Run: bash tools/compare-dll/run.sh tools/compare-dll/cases/k3.json <self-rebuilt|self-original|pilot>",
+  "Test values only: user ids cmpk*, RNo 7xx / 8xx, PMNo 92xx, ENo 5x, IPs from 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, 127.0.0.0/8.",
+  "Reads first, writes after; each case has its own RNo / IP / user id, so the order matters only where a note says so."
+ ],
+ "notes": [
+  "Fixture schema changes (comparison instance only, after the restore), because the 2018 backup schema cannot take the DLL's SQL:",
+  "- PCRoom.IPList.INo is NOT NULL without identity (schema.txt) and PCInsIPList's insert omits it: INo is made nullable.",
+  "- PCRoom.IPChangeLog lacks MinNum, IPAddress1-3, Idx, PPMNo, Pid, Flag and requires INo / Active / Status / PMNo that PCInsIPChangeLog never sets: the empty table is recreated with exactly the DLL's insert columns (types are a guess) plus an IDENTITY INo.",
+  "- PCRoom has no PCHelp table and no Event table: both are created with the columns of the DLL's SQL (types are a guess; PCHelp.PCode NOT NULL DEFAULT 0).",
+  "No config flag: K3 reads none of CountryCheck / PCCheck / ItemDBConnect; PCSearchGPCode and PCSearchIP only WRITE g_nTimeGPCode (K3.cpp:261, 455), which no export reads (grep of source/SrcDll), so it is not observable.",
+  "Unreachable branches (database mode):",
+  "- every 'CreateInstance failed' / 'DB Close Error' (connection not open) path and every catch (std::bad_alloc) (D006): need a COM / connection / allocation failure; connection failure is in the no-database sweep (group A).",
+  "- PCSearchGPCode / PCSearchIP 'GPCode shorter than 6' and 'GPCode NULL': RegIPAddress.GPCode is char(10) NOT NULL, so the value is always 10 characters (space padded).",
+  "- PCHelp, PCDelIPList: only int arguments, the statement cannot fail with the fixture tables present: their catch branches are not reached.",
+  "- PCSearchIP / PCSearchIPRNo / PCDisSearch / SearchEvent 'RNo / ENo NULL': the fixture tables could hold NULL, but RNo is NOT NULL in RegIPAddress / IPList; SearchEvent ENo NULL with a row is covered by evt-null-eno.",
+  "UNCERTAIN notes:",
+  "- K3.cpp:279 (PCSearchGPCode) and K3.cpp:477 (PCSearchIP): struct tm with only 6 fields set before mktime (tm_isdst uninitialised). Observable through PCSearchIP's lpszDisuseDay \"%d\" (time_t of DisuseDay 2030-01-01 00:00): an uninitialised tm_isdst > 0 would shift it by 3600 on one side. Cases ip-valid, ip-*. For PCSearchGPCode the time_t is only compared with now and is not output: a shift changes the result only for a DisuseDay within one hour of the call, which a fixture cannot place reproducibly on both sides (the two sides run minutes apart and the DisuseDay text is output); not exercised there.",
+  "- K3.cpp:1223 (SearchEvent StartDay): the mktime result is discarded; nothing observable. Reached by evt-found.",
+  "PCInsIPList stack overrun (K3.cpp:825, original bug kept, D005): an end part >= 1000 writes 5 bytes into szEnd[4]. Checked in the disassembly: rebuilt szEnd is [ebp-0C90h], the extra NUL lands in [ebp-0C8Ch], a CoCreateInstance out-pointer written before it is read; the /GS cookie is at [ebp-14h]. Original: szEnd var_20, next slot var_1C (not referenced). Case ipl-overrun (192.0.2.255-1000, 746 inserts). A start part >= 1000 cannot pass the IP allow-list (192.0.2.1000 is not a valid address) and is not exercised."
+ ],
+ "config": {
+  "server_name": "CmpServer"
+ },
+ "setup_sql": [
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo) VALUES (701, 'cmpk1', 'PTP-RUD001', 1, 0, '2026-01-01', '2030-01-01', 100, '1', 9201)",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo) VALUES (702, 'cmpk2', 'PTP-RUD001', 1, 0, '2019-01-01', '2020-01-01', NULL, '1', 9201)",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo) VALUES (703, 'cmpk3', 'PTP-RUD001', 1, 0, '2026-01-01', '2030-01-01', 0, '1', 9201)",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo) VALUES (704, 'cmpk4', 'PTP-RUD001', 1, 0, NULL, '2030-01-01', 100, '1', 9201)",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo) VALUES (705, 'cmpk5', 'PTP-RTD001', 1, 0, '2026-01-01', '2030-01-01', 3600, '1', 9201)",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo) VALUES (706, 'cmpk6', 'PTP-RXD001', 1, 0, '2026-01-01', '2030-01-01', 100, '1', 9201)",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo) VALUES (707, 'cmpk7', 'PTP-ROD001', 1, 0, '2026-01-01', '2030-01-01', 100, '1', 9201)",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo) VALUES (708, 'cmpk8', 'PTP-RUD001', 1, 0, '2026-01-01', '2030-01-01', 100, '0', 9201)",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo) VALUES (709, 'cmpk9', 'PTP-RUD001', 1, 0, '2026-01-01', '2030-01-01', 100, '1', 9201)",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo) VALUES (710, 'cmpk10', 'PTP-RUD001', 1, 0, '2019-01-01', '2020-01-01', 5, '1', 9201)",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo) VALUES (711, 'cmpk11', 'PTP-RUD001', 1, 0, '2026-01-01', DATEADD(day, 10, GETDATE()), 1000, '1', 9201)",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo) VALUES (712, 'cmpk12', 'PTP-RUD001', 1, 0, '2026-01-01', '2030-01-01', 5, '1', 9201)",
+  "ALTER TABLE PCRoom.dbo.IPList ALTER COLUMN INo int NULL",
+  "INSERT INTO PCRoom.dbo.IPList (INo, PMNo, RNo, IP) VALUES (1, 9201, 701, '192.0.2.1'), (2, 9201, 702, '192.0.2.2'), (3, 9201, 703, '192.0.2.3'), (4, 9201, 704, '192.0.2.4'), (5, 9201, 705, '192.0.2.5'), (6, 9201, 706, '192.0.2.6'), (7, 9201, 707, '192.0.2.7'), (8, 9201, 710, '192.0.2.10')",
+  "INSERT INTO PCRoom.dbo.IPList (INo, PMNo, RNo, IP) VALUES (11, 9201, 711, '198.51.100.11'), (12, 9201, 712, '198.51.100.12'), (13, 9201, 711, '198.51.100.13'), (14, 9201, 712, '198.51.100.13')",
+  "INSERT INTO PCRoom.dbo.IPList (INo, PMNo, RNo, IP) VALUES (30, 9201, 730, '192.0.2.30'), (31, 9201, 730, '192.0.2.31')",
+  "DROP TABLE PCRoom.dbo.IPChangeLog",
+  "CREATE TABLE PCRoom.dbo.IPChangeLog (INo int IDENTITY(1, 1) NOT NULL, userid varchar(20) NULL, MinNum varchar(20) NULL, GPCode char(10) NULL, IPAddress1 varchar(20) NULL, IPAddress2 varchar(20) NULL, IPAddress3 varchar(20) NULL, BonusIP varchar(200) NULL, IPCount int NULL, AddIPCount int NULL, RegistDay datetime NULL, DisuseDay datetime NULL, UsePeriod int NULL, Idx int NULL, EditDate datetime NULL, RNo int NULL, PMNo int NULL, PPMNo int NULL, Pid varchar(20) NULL, Flag varchar(20) NULL, Note varchar(500) NULL)",
+  "CREATE TABLE PCRoom.dbo.PCHelp (RNo int NOT NULL, RegistDay datetime NULL, PCode int NOT NULL DEFAULT 0)",
+  "CREATE TABLE PCRoom.dbo.Event (ENo int NULL, EventCode varchar(20) NULL, AppCode varchar(20) NULL, AccMethod varchar(20) NULL, PGCode varchar(20) NULL, UserGubun varchar(10) NULL, PayGubun varchar(10) NULL, UsePeriod int NULL, PeriodUnit varchar(10) NULL, StartDay datetime NULL, EndDay datetime NULL, IP varchar(15) NULL, Active char(1) NULL)",
+  "INSERT INTO PCRoom.dbo.Event (ENo, EventCode, AppCode, AccMethod, PGCode, UserGubun, PayGubun, UsePeriod, PeriodUnit, StartDay, EndDay, IP, Active) VALUES (51, 'EV51', 'AP1', 'M1', 'PG1', 'U1', 'P1', 30, 'D', '2026-01-01', '2030-01-01', '203.0.113.51', '1'), (52, 'EV52', 'AP1', 'M1', 'PG1', 'U1', 'P1', 30, 'D', '2026-01-01', '2030-01-01', '203.0.113.52', '0'), (53, 'EV53', 'AP1', 'M1', 'PG1', 'U1', 'P1', 30, 'D', '2026-01-01', '2030-01-01', '203.0.113.53', '1'), (54, 'EV54', 'AP1', 'M1', 'PG1', 'U1', 'P1', 30, 'D', '2026-01-01', '2030-01-01', '203.0.113.53', '1'), (55, 'EV55', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '203.0.113.55', '1'), (NULL, 'EV56', 'AP1', 'M1', 'PG1', 'U1', 'P1', 30, 'D', '2026-01-01', '2030-01-01', '203.0.113.56', '1')"
+ ],
+ "cases": [
+  {
+   "id": "dis-by-days",
+   "dll": "Database",
+   "export": "PCDisSearch",
+   "main_path": true,
+   "expect_return": 711,
+   "note": "DATEDIFF(day, now, DisuseDay) = 10 (fixture DisuseDay = GETDATE() + 10 days)",
+   "args": [
+    {
+     "type": "int",
+     "value": 10
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "198.51.100.11"
+    }
+   ]
+  },
+  {
+   "id": "dis-by-useperiod",
+   "dll": "Database",
+   "export": "PCDisSearch",
+   "expect_return": 712,
+   "note": "UsePeriod 5 < 50",
+   "args": [
+    {
+     "type": "int",
+     "value": 99
+    },
+    {
+     "type": "int",
+     "value": 50
+    },
+    {
+     "type": "str",
+     "value": "198.51.100.12"
+    }
+   ]
+  },
+  {
+   "id": "dis-nomatch",
+   "dll": "Database",
+   "export": "PCDisSearch",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "int",
+     "value": 99
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "198.51.100.12"
+    }
+   ]
+  },
+  {
+   "id": "dis-two-rows",
+   "dll": "Database",
+   "export": "PCDisSearch",
+   "expect_return": 0,
+   "note": "IP linked to 711 and 712, both match: RecordCount 2 -> 0",
+   "args": [
+    {
+     "type": "int",
+     "value": 10
+    },
+    {
+     "type": "int",
+     "value": 50
+    },
+    {
+     "type": "str",
+     "value": "198.51.100.13"
+    }
+   ]
+  },
+  {
+   "id": "dis-quote",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the IP: the SELECT runs and finds no row; the return stays 0 but without the syntax error (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'x'\\..*WHERE   IP = '198\\.51\\.100\\.11'x'",
+      "WHERE   IP = '198\\.51\\.100\\.11'x'"
+     ],
+     "expect_sql_literal": [
+      {
+       "arg": 2
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ RNo\\ FROM\\ RegIPAddress\\ \\ WHERE\\ \\ \\ \\(\\(DATEDIFF\\(\\[day\\],\\ GETDATE\\(\\),\\ DisuseDay\\)\\ =\\ 10\\)\\ OR\\ \\ \\(UsePeriod\\ <\\ 0\\ \\)\\)\\ \\ AND\\ RNo\\ in\\ \\(SELECT\\ RNo\\ FROM\\ IPList\\ \\ WHERE\\ \\ \\ IP\\ =\\ ''198\\.51\\.100\\.11''x''\\)"
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ RNo\\ FROM\\ RegIPAddress\\ \\ WHERE\\ \\ \\ \\(\\(DATEDIFF\\(\\[day\\],\\ GETDATE\\(\\),\\ DisuseDay\\)\\ =\\ 10\\)\\ OR\\ \\ \\(UsePeriod\\ <\\ 0\\ \\)\\)\\ \\ AND\\ RNo\\ in\\ \\(SELECT\\ RNo\\ FROM\\ IPList\\ \\ WHERE\\ \\ \\ IP\\ =\\ '198\\.51\\.100\\.11''x'\\)"
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "PCDisSearch",
+   "expect_return": 0,
+   "note": "SQL injection case of this file: quote after the IP; catch logs DB Error and BillingDBError; 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "int",
+     "value": 10
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "198.51.100.11'x"
+    }
+   ]
+  },
+  {
+   "id": "gp-valid",
+   "dll": "Database",
+   "export": "PCSearchGPCode",
+   "main_path": true,
+   "expect_return": 1,
+   "args": [
+    {
+     "type": "int",
+     "value": 701
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "gp-expired",
+   "dll": "Database",
+   "export": "PCSearchGPCode",
+   "expect_return": -5,
+   "note": "DisuseDay 2020: -5; UsePeriod NULL -> \"-1\"",
+   "args": [
+    {
+     "type": "int",
+     "value": 702
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "gp-useperiod0",
+   "dll": "Database",
+   "export": "PCSearchGPCode",
+   "expect_return": 1,
+   "args": [
+    {
+     "type": "int",
+     "value": 703
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "gp-registday-null",
+   "dll": "Database",
+   "export": "PCSearchGPCode",
+   "expect_return": 0,
+   "note": "RegistDay NULL: bFound 0; GPCode already copied, DisuseDay / UsePeriod \"-1\"",
+   "args": [
+    {
+     "type": "int",
+     "value": 704
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "gp-time-code",
+   "dll": "Database",
+   "export": "PCSearchGPCode",
+   "expect_return": 1,
+   "note": "GPCode[5] 'T': g_nTimeGPCode = 1 (not observable)",
+   "args": [
+    {
+     "type": "int",
+     "value": 705
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "gp-inactive-before",
+   "dll": "Database",
+   "export": "PCSearchGPCode",
+   "expect_return": 0,
+   "note": "RNo 708 has Active '0': no row (before PCUPDateRegIP)",
+   "args": [
+    {
+     "type": "int",
+     "value": 708
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "ip-valid",
+   "dll": "Database",
+   "export": "PCSearchIP",
+   "main_path": true,
+   "expect_return": 1,
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.1"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "ip-expired",
+   "dll": "Database",
+   "export": "PCSearchIP",
+   "expect_return": -5,
+   "note": "DisuseDay 2020 and UsePeriod NULL: -5 stays",
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.2"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "ip-useperiod0",
+   "dll": "Database",
+   "export": "PCSearchIP",
+   "expect_return": -6,
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.3"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "ip-registday-null",
+   "dll": "Database",
+   "export": "PCSearchIP",
+   "expect_return": 0,
+   "note": "RegistDay NULL: bFound 0, result 0: GPCode / DisuseDay / UsePeriod set to \"0\"",
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.4"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "ip-type-t",
+   "dll": "Database",
+   "export": "PCSearchIP",
+   "expect_return": 1,
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.5"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "ip-type-other",
+   "dll": "Database",
+   "export": "PCSearchIP",
+   "expect_return": 1,
+   "note": "GPCode[5] 'X': nGPType 2",
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.6"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "ip-type-o",
+   "dll": "Database",
+   "export": "PCSearchIP",
+   "expect_return": 1,
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.7"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "ip-expired-overwritten",
+   "dll": "Database",
+   "export": "PCSearchIP",
+   "expect_return": 1,
+   "note": "DisuseDay 2020 gives -5, then UsePeriod 5 > 0 overwrites it with 1 (as documented)",
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.10"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "ip-notfound",
+   "dll": "Database",
+   "export": "PCSearchIP",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "203.0.113.99"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "ip-quote",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "out",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the IP: the SELECT runs and finds no row, so the rebuilt takes the not-found path of ip-notfound (0, GPCode / DisuseDay / UsePeriod set to \"0\") instead of the catch (-1, buffers untouched) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -1
+    },
+    "baseline-006": {
+     "expect_return": -1
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'x'\\..*WHERE IP = '192\\.0\\.2\\.1'x'"
+     ],
+     "expect_return": 0,
+     "expect_buffers": {
+      "3": {
+       "text": "0"
+      },
+      "4": {
+       "text": "0"
+      },
+      "5": {
+       "text": "0"
+      }
+     },
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ TOP\\ 1\\ RNo,\\ userid,\\ GPCode,\\ UsePeriod,\\ RegistDay,\\ DisuseDay\\ FROM\\ RegIPAddress\\ \\ WHERE\\ \\(RNo\\ IN\\ \\ \\(SELECT\\ \\ \\ RNo\\ \\ FROM\\ \\ IPList\\ \\ WHERE\\ IP\\ =\\ ''192\\.0\\.2\\.1''x''\\ \\)\\)\\ AND\\ Active\\ =''1''\\ "
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ TOP\\ 1\\ RNo,\\ userid,\\ GPCode,\\ UsePeriod,\\ RegistDay,\\ DisuseDay\\ FROM\\ RegIPAddress\\ \\ WHERE\\ \\(RNo\\ IN\\ \\ \\(SELECT\\ \\ \\ RNo\\ \\ FROM\\ \\ IPList\\ \\ WHERE\\ IP\\ =\\ '192\\.0\\.2\\.1''x'\\ \\)\\)\\ AND\\ Active\\ ='1'\\ "
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "PCSearchIP",
+   "note": "catch: -1, out buffers untouched; 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.1'x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "iprno-single",
+   "dll": "Database",
+   "export": "PCSearchIPRNo",
+   "main_path": true,
+   "expect_return": 701,
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.1"
+    }
+   ]
+  },
+  {
+   "id": "iprno-multi",
+   "dll": "Database",
+   "export": "PCSearchIPRNo",
+   "expect_return": 0,
+   "note": "two IPList rows: 0 and the log line \"%s is IPList? IP??\" printed literally",
+   "args": [
+    {
+     "type": "str",
+     "value": "198.51.100.13"
+    }
+   ]
+  },
+  {
+   "id": "iprno-none",
+   "dll": "Database",
+   "export": "PCSearchIPRNo",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "203.0.113.99"
+    }
+   ]
+  },
+  {
+   "id": "iprno-quote",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the IP: the SELECT runs and finds no row; the return stays 0 but without the syntax error (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'x'\\..*WHERE IP = '192\\.0\\.2\\.1'x'"
+     ],
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ RNo\\ FROM\\ IPList\\ WHERE\\ IP\\ =\\ ''192\\.0\\.2\\.1''x''\\ "
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ RNo\\ FROM\\ IPList\\ WHERE\\ IP\\ =\\ '192\\.0\\.2\\.1''x'\\ "
+     ]
+    }
+   },
+   "note": "009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "dll": "Database",
+   "export": "PCSearchIPRNo",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.1'x"
+    }
+   ]
+  },
+  {
+   "id": "evt-found",
+   "dll": "Database",
+   "export": "SearchEvent",
+   "main_path": true,
+   "expect_return": 51,
+   "args": [
+    {
+     "type": "str",
+     "value": "203.0.113.51"
+    }
+   ]
+  },
+  {
+   "id": "evt-inactive",
+   "dll": "Database",
+   "export": "SearchEvent",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "203.0.113.52"
+    }
+   ]
+  },
+  {
+   "id": "evt-two-rows",
+   "dll": "Database",
+   "export": "SearchEvent",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "203.0.113.53"
+    }
+   ]
+  },
+  {
+   "id": "evt-null-startday",
+   "dll": "Database",
+   "export": "SearchEvent",
+   "expect_return": 55,
+   "note": "StartDay NULL: the mktime block is skipped",
+   "args": [
+    {
+     "type": "str",
+     "value": "203.0.113.55"
+    }
+   ]
+  },
+  {
+   "id": "evt-null-eno",
+   "dll": "Database",
+   "export": "SearchEvent",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "203.0.113.56"
+    }
+   ]
+  },
+  {
+   "id": "evt-quote",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the IP: the SELECT runs and finds no event; the return stays 0 but without the syntax error (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'x'\\..*WHERE IP = '203\\.0\\.113\\.51'x'"
+     ],
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ ENo,\\ EventCode,\\ AppCode,\\ AccMethod,\\ PGCode,\\ UserGubun,\\ \\ PayGubun,\\ UsePeriod,\\ PeriodUnit,\\ StartDay,\\ EndDay\\ FROM\\ \\ Event\\ \\ WHERE\\ IP\\ =\\ ''203\\.0\\.113\\.51''x''\\ AND\\ Active=''1''\\ "
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ ENo,\\ EventCode,\\ AppCode,\\ AccMethod,\\ PGCode,\\ UserGubun,\\ \\ PayGubun,\\ UsePeriod,\\ PeriodUnit,\\ StartDay,\\ EndDay\\ FROM\\ \\ Event\\ \\ WHERE\\ IP\\ =\\ '203\\.0\\.113\\.51''x'\\ AND\\ Active='1'\\ "
+     ]
+    }
+   },
+   "note": "009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "dll": "Database",
+   "export": "SearchEvent",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "203.0.113.51'x"
+    }
+   ]
+  },
+  {
+   "id": "pchelp-ok",
+   "dll": "Database",
+   "export": "PCHelp",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "PCRoom.PCHelp": 1
+   },
+   "args": [
+    {
+     "type": "int",
+     "value": 801
+    }
+   ]
+  },
+  {
+   "id": "chlog-full",
+   "dll": "Database",
+   "export": "PCInsIPChangeLog",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "PCRoom.IPChangeLog": 1
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpk1"
+    },
+    {
+     "type": "str",
+     "value": "M01"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "192.0.2.31"
+    },
+    {
+     "type": "str",
+     "value": "192.0.2.32"
+    },
+    {
+     "type": "str",
+     "value": "192.0.2.33"
+    },
+    {
+     "type": "str",
+     "value": "192.0.2.34"
+    },
+    {
+     "type": "int",
+     "value": 3
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "str",
+     "value": "2026-01-01"
+    },
+    {
+     "type": "str",
+     "value": "2030-01-01"
+    },
+    {
+     "type": "int",
+     "value": 100
+    },
+    {
+     "type": "int",
+     "value": 5
+    },
+    {
+     "type": "int",
+     "value": 701
+    },
+    {
+     "type": "str",
+     "value": "9201"
+    },
+    {
+     "type": "str",
+     "value": "9202"
+    },
+    {
+     "type": "str",
+     "value": "cmpk1"
+    },
+    {
+     "type": "str",
+     "value": "A"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "chlog-nulls",
+   "dll": "Database",
+   "export": "PCInsIPChangeLog",
+   "expect_return": 1,
+   "expect_rows": {
+    "PCRoom.IPChangeLog": 1
+   },
+   "note": "every optional string empty and every optional int 0: each becomes NULL in the SQL",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpk2"
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "chlog-quote",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql",
+     "rows"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the INSERT INTO IPChangeLog succeeds on the rebuilt (1, one row) instead of the catch (0) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0,
+     "expect_rows": {
+      "PCRoom.IPChangeLog": 0
+     }
+    },
+    "baseline-006": {
+     "expect_return": 0,
+     "expect_rows": {
+      "PCRoom.IPChangeLog": 0
+     }
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'q'\\..*Note\\) values\\('cmp'q'",
+      "Note\\) values\\('cmp'q'"
+     ],
+     "expect_return": 1,
+     "expect_rows": {
+      "PCRoom.IPChangeLog": 1
+     },
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "insert\\ into\\ IPChangeLog\\(userid,\\ MinNum,GPCode,\\ IPAddress1,\\ IPAddress2,\\ IPAddress3,\\ BonusIP,\\ IPCount,\\ AddIPCount,\\ RegistDay,\\ DisuseDay,\\ \\ UsePeriod,\\ Idx,\\ EditDate,\\ RNo,\\ PMNo,\\ PPMNo,\\ Pid,\\ Flag,\\ Note\\)\\ values\\('cmp'q','M01','PTP\\-RUD001','192\\.0\\.2\\.31',NULL,NULL,NULL,'1',NULL,'2026\\-01\\-01','2030\\-01\\-01','100',NULL,'<NOW:YYYY\\-MM\\-DD\\ hh:mm:ss>','701','9201',NULL,NULL,'A','Auto'\\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ IPChangeLog\\(userid,\\ MinNum,GPCode,\\ IPAddress1,\\ IPAddress2,\\ IPAddress3,\\ BonusIP,\\ IPCount,\\ AddIPCount,\\ RegistDay,\\ DisuseDay,\\ \\ UsePeriod,\\ Idx,\\ EditDate,\\ RNo,\\ PMNo,\\ PPMNo,\\ Pid,\\ Flag,\\ Note\\)\\ values\\('cmp''q','M01','PTP\\-RUD001','192\\.0\\.2\\.31',NULL,NULL,NULL,'1',NULL,'2026\\-01\\-01','2030\\-01\\-01','100',NULL,'<NOW:YYYY\\-MM\\-DD\\ hh:mm:ss>','701','9201',NULL,NULL,'A','Auto'\\)"
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "PCInsIPChangeLog",
+   "expect_rows": {
+    "PCRoom.IPChangeLog": null
+   },
+   "note": "catch: return 0, BillingDBError line with nFlag; 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'q"
+    },
+    {
+     "type": "str",
+     "value": "M01"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "192.0.2.31"
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "2026-01-01"
+    },
+    {
+     "type": "str",
+     "value": "2030-01-01"
+    },
+    {
+     "type": "int",
+     "value": 100
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 701
+    },
+    {
+     "type": "str",
+     "value": "9201"
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "str",
+     "value": ""
+    },
+    {
+     "type": "str",
+     "value": "A"
+    },
+    {
+     "type": "int",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "id": "ipl-single",
+   "dll": "Database",
+   "export": "PCInsIPList",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "PCRoom.IPList": 1
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "9201"
+    },
+    {
+     "type": "int",
+     "value": 820
+    },
+    {
+     "type": "str",
+     "value": "192.0.2.40"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "ipl-range",
+   "dll": "Database",
+   "export": "PCInsIPList",
+   "expect_return": 1,
+   "expect_rows": {
+    "PCRoom.IPList": 3
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "9201"
+    },
+    {
+     "type": "int",
+     "value": 821
+    },
+    {
+     "type": "str",
+     "value": "192.0.2.41-43"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "ipl-range-reversed",
+   "dll": "Database",
+   "export": "PCInsIPList",
+   "expect_return": 1,
+   "expect_rows": {
+    "PCRoom.IPList": 3
+   },
+   "note": "start > end: SplitIPRange swaps them",
+   "args": [
+    {
+     "type": "str",
+     "value": "9201"
+    },
+    {
+     "type": "int",
+     "value": 822
+    },
+    {
+     "type": "str",
+     "value": "192.0.2.46-44"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "ipl-range-from0",
+   "dll": "Database",
+   "export": "PCInsIPList",
+   "expect_return": 1,
+   "expect_rows": {
+    "PCRoom.IPList": 1
+   },
+   "note": "start 0: SplitIPRange returns 0, so only one row with the end part (192.0.2.2) is inserted",
+   "args": [
+    {
+     "type": "str",
+     "value": "9201"
+    },
+    {
+     "type": "int",
+     "value": 823
+    },
+    {
+     "type": "str",
+     "value": "192.0.2.0-2"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "ipl-quote",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the PMNo: the INSERT parses on the rebuilt and fails on the int conversion (245) instead of the syntax error; return 0 and no row on both sides, the BillingDBError line carries the escaped SQL (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near '01'\\..*values\\('92'01'",
+      "values\\('92'01'"
+     ],
+     "expect_log": [
+      {
+       "file": "<DATE>.log",
+       "line": "<HHMMSS>\\|DB Error Conversion failed .* insert into IPList\\(PMNo, RNo, IP\\) values\\('92''01', 824,'192\\.0\\.2\\.47' \\)"
+      },
+      {
+       "file": "BillingDBError<DATE>.log",
+       "line": "<HHMMSS>\\|92'01\\|4\\|insert into IPList\\(PMNo, RNo, IP\\) values\\('92''01', 824,'192\\.0\\.2\\.47' \\) ?"
+      }
+     ],
+     "expect_errors": [
+      245
+     ],
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "insert\\ into\\ IPList\\(PMNo,\\ RNo,\\ IP\\)\\ values\\('92'01',\\ 824,'192\\.0\\.2\\.47'\\ \\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ IPList\\(PMNo,\\ RNo,\\ IP\\)\\ values\\('92''01',\\ 824,'192\\.0\\.2\\.47'\\ \\)"
+     ]
+    }
+   },
+   "reasons": {
+    "expect_errors": "rebuilt: the escaped PMNo '92''01' is valid SQL but not an int (IPList.PMNo is int NOT NULL): conversion error 245, the same catch and return 0 as the original's syntax error"
+   },
+   "note": "tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order; expect_log entries name their log file, one added line each, in the rebuilt's order",
+   "dll": "Database",
+   "export": "PCInsIPList",
+   "expect_return": 0,
+   "expect_rows": {
+    "PCRoom.IPList": 0
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "92'01"
+    },
+    {
+     "type": "int",
+     "value": 824
+    },
+    {
+     "type": "str",
+     "value": "192.0.2.47"
+    },
+    {
+     "type": "int",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "id": "delipl-ok",
+   "dll": "Database",
+   "export": "PCDelIPList",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "PCRoom.IPList": -2
+   },
+   "args": [
+    {
+     "type": "int",
+     "value": 730
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "delipl-none",
+   "dll": "Database",
+   "export": "PCDelIPList",
+   "expect_return": 1,
+   "expect_rows": {
+    "PCRoom.IPList": 0
+   },
+   "args": [
+    {
+     "type": "int",
+     "value": 799
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "delreg-ok",
+   "dll": "Database",
+   "export": "PCDelRegIP",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "PCRoom.RegIPAddress": -1
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpk9"
+    },
+    {
+     "type": "int",
+     "value": 709
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "delreg-wrong-user",
+   "dll": "Database",
+   "export": "PCDelRegIP",
+   "expect_return": 1,
+   "expect_rows": {
+    "PCRoom.RegIPAddress": 0
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpk1"
+    },
+    {
+     "type": "int",
+     "value": 712
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "delreg-quote",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the DELETE runs (no row matches) and returns 1 instead of the catch (0) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'q'\\..*WHERE userid='cmp'q'",
+      "WHERE userid='cmp'q'"
+     ],
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "DELETE\\ FROM\\ RegIPAddress\\ \\ WHERE\\ userid='cmp'q'\\ AND\\ RNo\\ =709"
+     ],
+     "expect_sql_contains": [
+      "DELETE\\ FROM\\ RegIPAddress\\ \\ WHERE\\ userid='cmp''q'\\ AND\\ RNo\\ =709\\ "
+     ]
+    }
+   },
+   "note": "009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "dll": "Database",
+   "export": "PCDelRegIP",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'q"
+    },
+    {
+     "type": "int",
+     "value": 709
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "updreg-ok",
+   "dll": "Database",
+   "export": "PCUPDateRegIP",
+   "main_path": true,
+   "expect_return": 1,
+   "note": "Active '0' -> '1' for RNo 708; checked by gp-inactive-after",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpk8"
+    },
+    {
+     "type": "int",
+     "value": 708
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "updreg-quote",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the UPDATE runs (no row matches) and returns 1 instead of the catch (0) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'q'\\..*WHERE userid='cmp'q'",
+      "WHERE userid='cmp'q'"
+     ],
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "UPDATE\\ RegIPAddress\\ \\ SET\\ Active='1'\\ WHERE\\ userid='cmp'q'\\ \\ AND\\ RNo\\ =708"
+     ],
+     "expect_sql_contains": [
+      "UPDATE\\ RegIPAddress\\ \\ SET\\ Active='1'\\ WHERE\\ userid='cmp''q'\\ \\ AND\\ RNo\\ =708\\ "
+     ]
+    }
+   },
+   "note": "009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "dll": "Database",
+   "export": "PCUPDateRegIP",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'q"
+    },
+    {
+     "type": "int",
+     "value": 708
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "gp-inactive-after",
+   "dll": "Database",
+   "export": "PCSearchGPCode",
+   "expect_return": 1,
+   "note": "after updreg-ok: RNo 708 is active",
+   "args": [
+    {
+     "type": "int",
+     "value": 708
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "ipl-overrun",
+   "dll": "Database",
+   "export": "PCInsIPList",
+   "timeout": 300,
+   "expect_rows": {
+    "PCRoom.IPList": null
+   },
+   "note": "end part 1000: sprintf writes \"1000\\0\" into szEnd[4] (original bug kept, D005; see notes); loop 255..1000; 009-S3c: refused by SplitIPRange on the rebuilt",
+   "args": [
+    {
+     "type": "str",
+     "value": "9201"
+    },
+    {
+     "type": "int",
+     "value": 825
+    },
+    {
+     "type": "str",
+     "value": "192.0.2.255-1000"
+    },
+    {
+     "type": "int",
+     "value": 5
+    }
+   ],
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql",
+     "rows"
+    ],
+    "fix": "009-S3c",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ],
+    "reason": "IP range 192.0.2.255-1000: 009-S3c SplitIPRange refuses a part above 999 (the original wrote \"1000\\0\" into szEnd[4]), so PCInsIPList returns 0 before connecting: no \" i = N \" log line, no SQL, no IPList row; the original loops 255..1000 and inserts 746 rows (corrected after run 009-S3c: prediction missed (the 3c behaviour doc listed SplitIPRange's > 999 refusal but this 006 case was not flipped))"
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "PCRoom.IPList": 746
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "PCRoom.IPList": 746
+     }
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_rows": {
+      "PCRoom.IPList": 0
+     },
+     "expect_sql_none": true,
+     "expect_log_absent": [
+      "<HHMMSS>\\|\\ i\\ =\\ 255\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 256\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 257\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 258\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 259\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 260\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 261\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 262\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 263\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 264\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 265\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 266\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 267\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 268\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 269\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 270\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 271\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 272\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 273\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 274\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 275\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 276\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 277\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 278\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 279\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 280\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 281\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 282\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 283\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 284\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 285\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 286\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 287\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 288\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 289\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 290\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 291\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 292\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 293\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 294\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 295\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 296\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 297\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 298\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 299\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 300\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 301\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 302\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 303\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 304\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 305\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 306\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 307\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 308\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 309\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 310\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 311\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 312\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 313\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 314\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 315\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 316\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 317\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 318\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 319\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 320\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 321\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 322\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 323\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 324\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 325\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 326\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 327\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 328\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 329\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 330\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 331\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 332\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 333\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 334\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 335\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 336\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 337\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 338\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 339\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 340\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 341\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 342\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 343\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 344\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 345\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 346\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 347\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 348\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 349\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 350\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 351\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 352\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 353\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 354\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 355\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 356\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 357\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 358\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 359\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 360\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 361\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 362\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 363\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 364\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 365\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 366\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 367\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 368\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 369\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 370\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 371\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 372\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 373\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 374\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 375\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 376\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 377\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 378\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 379\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 380\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 381\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 382\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 383\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 384\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 385\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 386\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 387\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 388\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 389\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 390\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 391\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 392\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 393\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 394\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 395\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 396\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 397\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 398\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 399\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 400\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 401\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 402\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 403\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 404\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 405\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 406\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 407\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 408\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 409\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 410\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 411\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 412\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 413\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 414\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 415\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 416\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 417\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 418\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 419\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 420\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 421\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 422\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 423\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 424\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 425\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 426\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 427\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 428\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 429\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 430\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 431\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 432\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 433\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 434\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 435\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 436\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 437\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 438\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 439\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 440\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 441\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 442\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 443\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 444\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 445\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 446\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 447\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 448\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 449\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 450\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 451\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 452\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 453\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 454\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 455\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 456\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 457\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 458\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 459\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 460\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 461\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 462\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 463\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 464\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 465\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 466\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 467\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 468\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 469\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 470\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 471\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 472\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 473\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 474\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 475\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 476\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 477\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 478\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 479\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 480\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 481\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 482\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 483\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 484\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 485\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 486\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 487\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 488\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 489\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 490\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 491\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 492\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 493\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 494\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 495\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 496\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 497\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 498\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 499\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 500\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 501\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 502\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 503\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 504\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 505\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 506\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 507\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 508\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 509\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 510\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 511\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 512\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 513\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 514\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 515\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 516\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 517\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 518\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 519\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 520\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 521\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 522\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 523\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 524\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 525\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 526\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 527\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 528\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 529\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 530\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 531\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 532\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 533\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 534\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 535\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 536\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 537\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 538\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 539\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 540\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 541\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 542\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 543\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 544\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 545\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 546\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 547\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 548\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 549\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 550\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 551\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 552\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 553\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 554\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 555\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 556\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 557\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 558\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 559\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 560\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 561\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 562\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 563\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 564\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 565\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 566\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 567\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 568\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 569\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 570\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 571\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 572\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 573\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 574\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 575\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 576\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 577\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 578\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 579\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 580\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 581\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 582\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 583\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 584\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 585\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 586\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 587\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 588\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 589\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 590\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 591\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 592\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 593\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 594\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 595\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 596\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 597\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 598\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 599\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 600\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 601\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 602\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 603\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 604\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 605\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 606\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 607\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 608\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 609\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 610\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 611\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 612\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 613\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 614\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 615\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 616\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 617\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 618\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 619\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 620\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 621\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 622\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 623\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 624\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 625\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 626\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 627\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 628\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 629\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 630\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 631\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 632\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 633\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 634\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 635\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 636\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 637\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 638\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 639\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 640\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 641\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 642\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 643\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 644\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 645\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 646\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 647\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 648\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 649\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 650\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 651\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 652\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 653\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 654\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 655\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 656\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 657\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 658\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 659\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 660\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 661\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 662\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 663\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 664\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 665\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 666\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 667\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 668\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 669\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 670\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 671\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 672\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 673\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 674\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 675\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 676\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 677\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 678\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 679\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 680\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 681\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 682\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 683\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 684\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 685\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 686\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 687\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 688\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 689\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 690\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 691\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 692\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 693\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 694\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 695\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 696\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 697\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 698\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 699\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 700\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 701\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 702\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 703\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 704\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 705\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 706\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 707\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 708\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 709\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 710\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 711\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 712\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 713\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 714\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 715\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 716\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 717\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 718\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 719\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 720\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 721\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 722\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 723\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 724\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 725\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 726\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 727\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 728\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 729\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 730\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 731\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 732\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 733\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 734\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 735\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 736\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 737\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 738\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 739\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 740\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 741\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 742\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 743\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 744\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 745\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 746\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 747\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 748\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 749\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 750\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 751\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 752\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 753\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 754\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 755\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 756\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 757\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 758\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 759\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 760\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 761\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 762\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 763\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 764\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 765\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 766\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 767\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 768\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 769\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 770\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 771\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 772\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 773\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 774\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 775\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 776\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 777\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 778\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 779\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 780\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 781\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 782\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 783\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 784\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 785\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 786\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 787\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 788\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 789\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 790\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 791\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 792\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 793\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 794\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 795\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 796\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 797\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 798\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 799\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 800\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 801\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 802\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 803\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 804\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 805\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 806\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 807\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 808\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 809\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 810\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 811\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 812\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 813\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 814\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 815\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 816\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 817\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 818\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 819\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 820\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 821\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 822\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 823\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 824\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 825\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 826\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 827\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 828\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 829\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 830\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 831\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 832\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 833\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 834\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 835\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 836\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 837\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 838\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 839\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 840\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 841\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 842\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 843\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 844\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 845\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 846\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 847\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 848\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 849\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 850\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 851\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 852\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 853\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 854\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 855\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 856\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 857\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 858\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 859\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 860\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 861\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 862\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 863\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 864\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 865\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 866\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 867\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 868\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 869\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 870\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 871\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 872\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 873\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 874\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 875\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 876\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 877\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 878\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 879\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 880\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 881\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 882\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 883\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 884\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 885\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 886\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 887\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 888\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 889\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 890\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 891\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 892\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 893\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 894\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 895\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 896\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 897\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 898\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 899\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 900\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 901\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 902\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 903\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 904\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 905\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 906\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 907\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 908\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 909\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 910\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 911\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 912\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 913\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 914\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 915\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 916\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 917\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 918\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 919\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 920\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 921\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 922\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 923\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 924\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 925\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 926\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 927\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 928\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 929\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 930\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 931\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 932\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 933\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 934\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 935\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 936\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 937\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 938\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 939\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 940\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 941\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 942\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 943\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 944\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 945\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 946\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 947\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 948\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 949\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 950\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 951\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 952\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 953\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 954\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 955\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 956\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 957\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 958\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 959\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 960\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 961\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 962\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 963\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 964\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 965\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 966\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 967\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 968\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 969\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 970\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 971\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 972\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 973\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 974\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 975\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 976\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 977\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 978\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 979\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 980\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 981\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 982\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 983\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 984\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 985\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 986\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 987\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 988\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 989\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 990\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 991\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 992\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 993\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 994\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 995\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 996\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 997\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 998\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 999\\ ",
+      "<HHMMSS>\\|\\ i\\ =\\ 1000\\ "
+     ]
+    }
+   }
+  }
+ ]
+}

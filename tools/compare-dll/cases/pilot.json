@@ -1,0 +1,725 @@
+{
+ "comment": [
+  "Pilot of phase 006-01 (about 15 calls). Run: bash tools/compare-dll/run.sh tools/compare-dll/cases/pilot.json pilot",
+  "Needs the comparison instance localhost\\SQLEXPRESS2019 (restored from database/bak/ before each side).",
+  "setup_sql creates test accounts on that instance only (instance.py fixture refuses any other target).",
+  "Test values only: user ids cmp*, fixture passwords are public test values valid only in the restored",
+  "comparison databases, IP is loopback. No master / backdoor password and not its IP (K005).",
+  "Table of a user id: first letter upper-cased + GameUser (GetGameUserTable), so cmp* -> CGameUser.",
+  "CGameUser.Passwd is NOT NULL in the backups: the fixture makes it nullable (comparison instance only) to reach",
+  "the DLL's NULL-Passwd branch. A NULL there cannot happen with the original schema."
+ ],
+ "config": {
+  "server_name": "CmpServer"
+ },
+ "setup_sql": [
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, DisuseDay, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, Credit, DelChk) VALUES ('cmpok', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', '2030-01-01', '0', '0', '0', '0', '0', '0', '0', '0')",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, DisuseDay, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, Credit, DelChk) VALUES ('cmpblock', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', '2030-01-01', '0', '0', '0', '0', '1', '0', '0', '0')",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, DisuseDay, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, Credit, DelChk) VALUES ('cmpdel', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', '2030-01-01', '0', '0', '0', '0', '0', '0', '0', '1')",
+  "ALTER TABLE AccountDB.dbo.CGameUser ALTER COLUMN Passwd varchar(32) COLLATE SQL_Latin1_General_CP1_CI_AS NULL",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, DisuseDay, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, Credit, DelChk) VALUES ('cmpnullpw', NULL, 'PTP-RUD001', '2026-01-01', '2030-01-01', '0', '0', '0', '0', '0', '0', '0', '0')"
+ ],
+ "cases": [
+  {
+   "id": "logon-ok",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpok"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-wrong-password",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpok"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Wrong"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-unknown-user",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpnobody"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-blocked",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpblock"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-deleted",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpdel"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-null-passwd",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S3b",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ],
+    "reason": "Passwd column NULL, no channel row: the original skips the password compare and returns -5 from the no-DisuseDay branch (World.exe treats -5 as a successful login, K025); the rebuilt refuses with -2 right after the user SELECT and logs the refusal; same reset out values (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)"
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -5
+    },
+    "baseline-006": {
+     "expect_return": -5
+    },
+    "rebuilt": {
+     "expect_return": -2,
+     "expect_buffers": {
+      "3": {
+       "text": "0"
+      },
+      "6": {
+       "text": "0"
+      }
+     },
+     "expect_log_absent": [
+      "SQLLogon===== cmpnullpw's sRet\\[-5\\] lpszGPCode\\[0\\]"
+     ],
+     "expect_log": [
+      "<HHMMSS>\\|SQLLogon:\\ cmpnullpw's\\ password\\ is\\ NULL,\\ login\\ refused"
+     ],
+     "expect_sql_absent": [
+      "PRISTONTALE_ID, TABLE_NAME FROM"
+     ]
+    }
+   },
+   "note": "Passwd NULL, no channel: -5 on the original; declared for 009-S3b before run",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpnullpw"
+    },
+    {
+     "type": "str",
+     "value": "AnyThing1"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logon-quote",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the SELECT runs and finds no user; return 0 and the reset outputs are unchanged (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'q'\\..*userid = 'cmp'q'"
+     ],
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ userid,\\ Passwd,\\ GameCode,\\ GPCode,\\ RegistDay,\\ DisuseDay,\\ \\ UsePeriod,\\ Credit,\\ SelectChk,\\ EventChk,\\ BlockChk,\\ inuse,\\ DelChk,\\ ServerName,\\ EditDay,\\ RNo,\\ SNo,\\ Channel,\\ BNum\\ FROM\\ CGameUser\\ WHERE\\ userid\\ =\\ ''cmp''q''\\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ userid,\\ Passwd,\\ GameCode,\\ GPCode,\\ RegistDay,\\ DisuseDay,\\ \\ UsePeriod,\\ Credit,\\ SelectChk,\\ EventChk,\\ BlockChk,\\ inuse,\\ DelChk,\\ ServerName,\\ EditDay,\\ RNo,\\ SNo,\\ Channel,\\ BNum\\ FROM\\ CGameUser\\ WHERE\\ userid\\ =\\ 'cmp''q'\\ "
+     ]
+    }
+   },
+   "note": "009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'q"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "logout-ok",
+   "dll": "Database",
+   "export": "SQLLogout",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpok"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "time32",
+     "value": 1893456000
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "0"
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "getuseid-ok",
+   "dll": "Database",
+   "export": "GetUseID",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpok"
+    }
+   ]
+  },
+  {
+   "id": "getuseid-quote",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the SELECT runs and finds no user; the return stays 0 but without the syntax error (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'q'\\..*where userid='cmp'q'"
+     ],
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "select\\ inuse\\ from\\ CGameUser\\ where\\ userid=''cmp''q''\\ "
+     ],
+     "expect_sql_contains": [
+      "select\\ inuse\\ from\\ CGameUser\\ where\\ userid='cmp''q'\\ "
+     ]
+    }
+   },
+   "note": "009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "dll": "Database",
+   "export": "GetUseID",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'q"
+    }
+   ]
+  },
+  {
+   "id": "getgpcode",
+   "dll": "Database",
+   "export": "GetGPCode",
+   "args": [
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "out",
+     "size": 8
+    }
+   ]
+  },
+  {
+   "id": "gamelog-logon",
+   "dll": "Database",
+   "export": "GameLog",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpok"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "charlog",
+   "dll": "Database",
+   "export": "CharLog",
+   "low32": [
+    "CharLog \\S+ (-?\\d+)"
+   ],
+   "note": "log line 'CharLog %s %I64d' gets a 4-byte int (original and rebuilt alike): the high 32 bits are stack garbage",
+   "reasons": {
+    "low32": "CharLog prints its 4-byte Exp with %I64d: in the original the high 32 bits are stack garbage; the rebuilt widens the value since 009-S4-2. Only the low 32 bits are compared"
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpok"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "int",
+     "value": 10
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 500
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "logitem",
+   "dll": "Database",
+   "export": "LogITEMRecord",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpok"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpok"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "i32": 1
+      },
+      {
+       "off": 72,
+       "i32": 16843009
+      },
+      {
+       "off": 76,
+       "i32": 12345
+      },
+      {
+       "off": 80,
+       "i32": 67890
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "clan-getidx",
+   "dll": "Clan",
+   "export": "GetClanIDX",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpok"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    }
+   ]
+  },
+  {
+   "id": "clan-ticket",
+   "dll": "Clan",
+   "export": "ClanUserTicKet",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpok"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  }
+ ]
+}

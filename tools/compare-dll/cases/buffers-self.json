@@ -1,0 +1,1566 @@
+{
+ "comment": [
+  "Phase 009 Step 3c (bounded buffers, 2c5c73a): inputs that overflow a stack buffer of the original (never run against it), and inputs whose rebuilt result leaves an out buffer or struct member as received (a pair case would need an 'unchanged' assertion). Run: bash tools/compare-dll/run.sh tools/compare-dll/cases/buffers-self.json self-rebuilt.",
+  "Absolute assertions on both sides. Columns are widened on the comparison instance only.",
+  "Test values only: user ids cmpb*, documentation IP ranges, public fixture password."
+ ],
+ "config": {
+  "server_name": "CmpServer"
+ },
+ "setup_sql": [
+  "ALTER TABLE PCRoom.dbo.RegIPAddress ADD IPAddress1 varchar(20) NULL, IPAddress2 varchar(20) NULL, IPAddress3 varchar(20) NULL, Pid varchar(40) NULL",
+  "ALTER TABLE PCRoom.dbo.RegIPAddress ALTER COLUMN GPCode varchar(20) NOT NULL",
+  "DROP TABLE PCRoom.dbo.IPList",
+  "CREATE TABLE PCRoom.dbo.IPList (INo int IDENTITY(1,1) NOT NULL, PMNo int NOT NULL, RNo int NOT NULL, IP varchar(15) NOT NULL)",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo) VALUES (770, 'cmpbsgp', 'PTP-RUD00100', 1, 0, '2026-01-01', '2030-01-01', 100, '1', 9201)",
+  "INSERT INTO PCRoom.dbo.IPList (PMNo, RNo, IP) VALUES (9201, 770, '192.0.2.70')",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, UsePeriod, Active, PMNo, IPAddress1, IPAddress2, IPAddress3, Pid) VALUES (801, 'cmppct1', 'PTG-RT001', 1, 0, 3000, '1', 52, NULL, NULL, NULL, NULL)",
+  "INSERT INTO PCRoom.dbo.IPList (PMNo, RNo, IP) VALUES (52, 801, '198.51.100.20')",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, UsePeriod, Active, PMNo, IPAddress1, IPAddress2, IPAddress3, Pid) VALUES (911, 'cmpbsres1', 'PTG-RT001000', 1, 0, 1000, '3', 57, '192.0.2.80', NULL, NULL, 'CmpPid1'), (912, 'cmpbsres2', 'PTG-RT001', 1, 0, 1000, '3', 58, '192.0.2.81', NULL, NULL, 'CmpPid' + REPLICATE('p', 20))",
+  "ALTER TABLE AccountDB.dbo.PCBangMember ADD BAddress1 varchar(150) NULL",
+  "INSERT INTO AccountDB.dbo.PCBangMember (PMNo, UserID, Passwd, BusinessName, UserName, PhoneNumber, ZipCode, Address1, Address2, Email, RegistDay, RegionCode, Grade, BAddress1) VALUES (9301, 'cmpbsb1', 'Cmp7Fixture', 'CmpNet Cafe', 'Cmp Owner', '000-0000', '0000000', 'Cmp Street 1', 'Cmp Town', 'cmp@example.invalid', '2026-01-01', '0000000', '0', 'Cmp Street ' + REPLICATE('b', 90))"
+ ],
+ "cases": [
+  {
+   "id": "self-siegemoney-name50",
+   "dll": "Database",
+   "export": "SiegeMoney",
+   "main_path": true,
+   "no_sql": "refused before any query",
+   "expect_return": -1,
+   "expect_log": [
+    "<HHMMSS>\\|lpszPID\\ \\[cmpasg3\\]\\ lpszSiegeMoney\\ \\[100\\]\\ Gubun\\ 1\\ ",
+    "<HHMMSS>\\|SiegeMoney\\ \\[cmpasg3\\]\\ 100"
+   ],
+   "note": "GameLogonID of 50 characters (original: szTemp1 / szTemp2[32], szChName[50] overflow): does not fit szTemp1[50]: entry line, \"SiegeMoney [<pid>] <money>\", -1, no SQL (CoInitialize without CoUninitialize, as the original's other step 1 failures); predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpasg3"
+    },
+    {
+     "type": "str",
+     "value": "CmpZangzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+    },
+    {
+     "type": "i64",
+     "value": 100
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ],
+   "expect_sql_none": true
+  },
+  {
+   "id": "self-clanmoney-name50",
+   "dll": "Database",
+   "export": "ClanMoney",
+   "main_path": true,
+   "no_sql": "refused before any query",
+   "expect_return": -1,
+   "expect_log": [
+    "<HHMMSS>\\|ClanMoney\\ \\[cmpm1\\]\\ lpszClanMoney\\ \\[100\\]\\ Gubun\\ 1\\ ",
+    "<HHMMSS>\\|ClanMoney\\ \\[cmpm1\\]\\ 100"
+   ],
+   "note": "GameLogonID of 50 characters (original: szHead / szTail[32], szChName[50] overflow): does not fit szHead[50]: entry line, \"ClanMoney [<pid>] <money>\", -1, no SQL; predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpm1"
+    },
+    {
+     "type": "str",
+     "value": "CmpZangzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+    },
+    {
+     "type": "int",
+     "value": 100
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ],
+   "expect_sql_none": true
+  },
+  {
+   "id": "self-siegemoneytax-mark50",
+   "dll": "Database",
+   "export": "SiegeMoneyTax",
+   "main_path": true,
+   "no_sql": "refused before any query",
+   "expect_return": 0,
+   "expect_log": [
+    "<HHMMSS>\\|SiegeMoneyTax\\ lpszClanMarkNum\\ \\[11111111111111111111111111111111111111111111111111\\]\\ lpszTt\\ \\[10000\\]\\ lpszTax\\ \\[10\\]",
+    "<HHMMSS>\\|lpszClanMarkNum\\ Len\\ Error"
+   ],
+   "note": "lpszClanMarkNum of 50 characters (original: szClanMark[50] overflow), lpszTt != 0: entry line, \"lpszClanMarkNum Len Error\", 0, no SQL; predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "11111111111111111111111111111111111111111111111111"
+    },
+    {
+     "type": "i64",
+     "value": 1
+    },
+    {
+     "type": "i64",
+     "value": 2
+    },
+    {
+     "type": "i64",
+     "value": 3
+    },
+    {
+     "type": "i64",
+     "value": 4
+    },
+    {
+     "type": "i64",
+     "value": 5
+    },
+    {
+     "type": "i64",
+     "value": 6
+    },
+    {
+     "type": "i64",
+     "value": 7
+    },
+    {
+     "type": "i64",
+     "value": 8
+    },
+    {
+     "type": "i64",
+     "value": 9
+    },
+    {
+     "type": "i64",
+     "value": 10000
+    },
+    {
+     "type": "i64",
+     "value": 10
+    }
+   ],
+   "expect_sql_none": true
+  },
+  {
+   "id": "self-getuserusetime-server512",
+   "dll": "Database",
+   "export": "GetUserUseTime",
+   "expect_return": -1,
+   "note": "server name of 512 characters (original: szServerName[512] overflow): refused before any database work, no log line (no SQL is not assertable here: no log or out evidence for a no_sql main path); predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpauut"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "CmpServerxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    }
+   ],
+   "expect_sql_none": true
+  },
+  {
+   "id": "self-getpcusetime-server512",
+   "dll": "Database",
+   "export": "GetPCUseTime",
+   "expect_return": 0,
+   "note": "server name of 512 characters (original: szServerName[512] overflow): refused before any database work, no log line (no SQL is not assertable here: no log or out evidence for a no_sql main path); predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpapc1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServerxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   ],
+   "expect_sql_none": true
+  },
+  {
+   "id": "self-uutresult-server512",
+   "dll": "Database",
+   "export": "UserUseTimeResult",
+   "expect_return": 0,
+   "note": "server name of 512 characters (original: szServerName[512] overflow): refused before any database work, no log line (no SQL is not assertable here: no log or out evidence for a no_sql main path); predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpb1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "CmpServerxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RTD001"
+    },
+    {
+     "type": "str",
+     "value": "flagA"
+    }
+   ],
+   "expect_sql_none": true
+  },
+  {
+   "id": "self-uutlog-server512",
+   "dll": "Database",
+   "export": "UserUseTimeLog",
+   "expect_return": 0,
+   "note": "server name of 512 characters (original: szServerName[512] overflow): refused before any database work, no log line (no SQL is not assertable here: no log or out evidence for a no_sql main path); predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpb1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServerxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RTD001"
+    },
+    {
+     "type": "int",
+     "value": 60
+    },
+    {
+     "type": "str",
+     "value": "flagA"
+    }
+   ],
+   "expect_sql_none": true
+  },
+  {
+   "id": "self-pcusecountsearch-server512",
+   "dll": "Database",
+   "export": "PCUseCountSearch",
+   "expect_return": 0,
+   "note": "server name of 512 characters (original: szServerName[512] overflow): refused before any database work, no log line (no SQL is not assertable here: no log or out evidence for a no_sql main path); predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "int",
+     "value": 9101
+    },
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServerxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD030"
+    },
+    {
+     "type": "int",
+     "value": 3600
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ],
+   "expect_sql_none": true
+  },
+  {
+   "id": "self-pcusecountinsert-server512",
+   "dll": "Database",
+   "export": "PCUseCountInsert",
+   "expect_return": 0,
+   "expect_rows": {
+    "PCRoom.PCUseCount": 0
+   },
+   "note": "server name of 512 characters (original: szServerName[512] overflow): refused before any database work, no log line (no SQL is not assertable here: no log or out evidence for a no_sql main path); predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "int",
+     "value": 9110
+    },
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServerxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD030"
+    },
+    {
+     "type": "int",
+     "value": 3600
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ],
+   "expect_sql_none": true
+  },
+  {
+   "id": "self-pcusecountupdate-server512",
+   "dll": "Database",
+   "export": "PCUseCountUpdate",
+   "expect_return": 0,
+   "note": "server name of 512 characters (original: szServerName[512] overflow): refused before any database work, no log line (no SQL is not assertable here: no log or out evidence for a no_sql main path); predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "int",
+     "value": 9101
+    },
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServerxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD030"
+    },
+    {
+     "type": "int",
+     "value": 3600
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ],
+   "expect_sql_none": true
+  },
+  {
+   "id": "self-pcusecountlog-server512",
+   "dll": "Database",
+   "export": "PCUseCountLog",
+   "expect_return": 0,
+   "note": "server name of 512 characters (original: szServerName[512] overflow): refused before any database work, no log line (no SQL is not assertable here: no log or out evidence for a no_sql main path); predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "int",
+     "value": 9101
+    },
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServerxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD030"
+    },
+    {
+     "type": "int",
+     "value": 3600
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ],
+   "expect_sql_none": true
+  },
+  {
+   "id": "self-hacklog-server512",
+   "dll": "Database",
+   "export": "Hacklog",
+   "expect_return": 0,
+   "expect_log": [
+    "<HHMMSS>\\|DB\\ Error\\ \\(null\\)\\ ",
+    "<HHMMSS>\\|cmphack1\\|"
+   ],
+   "note": "server name of 512 characters (original overflow): connects, the D026 error path logs \"DB Error (null) \" with the empty query and \"<uid>|\" in the game-management error file, 0, no INSERT; predicted for 009-S3c before run",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmphack1"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "int",
+     "value": 42
+    },
+    {
+     "type": "str",
+     "value": "CmpServerxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    }
+   ]
+  },
+  {
+   "id": "self-userusetime-server512",
+   "dll": "Database",
+   "export": "UserUseTime",
+   "expect_return": -2,
+   "expect_rows": {
+    "AccountDB.CGameUser": 0
+   },
+   "expect_log": [
+    "<HHMMSS>\\|UserUseTime\\ DB\\ Error\\ \\(null\\)\\ ",
+    "<HHMMSS>\\|cmpuut1\\|1\\|"
+   ],
+   "note": "server name of 512 characters (original overflow): connects, D026 error path: \"UserUseTime DB Error (null)\" and \"<pid>|<flag>|\" in the billing error file, -2, no UPDATE; predicted for 009-S3c before run",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpuut1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServerxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RT001"
+    },
+    {
+     "type": "int",
+     "value": 600
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": "self-userusetimeauto-server512",
+   "dll": "Database",
+   "export": "UserUseTimeAuto",
+   "expect_return": -2,
+   "expect_rows": {
+    "AccountDB.CGameUser": 0
+   },
+   "expect_log": [
+    "<HHMMSS>\\|DB\\ Error\\ \\(null\\)\\ ",
+    "<HHMMSS>\\|cmpuuta1\\|1\\|"
+   ],
+   "note": "server name of 512 characters (original overflow): connects, D026 error path: \"DB Error (null)\" and \"<pid>|<flag>|\" in the billing error file, -2, no UPDATE; predicted for 009-S3c before run",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpuuta1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServerxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RT001"
+    },
+    {
+     "type": "int",
+     "value": 600
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": "self-pcusetime-cid512",
+   "dll": "Database",
+   "export": "PCUseTime",
+   "expect_return": 3000,
+   "expect_rows": {
+    "PCRoom.RegIPAddress": 0
+   },
+   "expect_log": [
+    "<HHMMSS>\\|DB\\ Error\\ \\(null\\)\\ ",
+    "<HHMMSS>\\|cmppct1\\|(?:<MASK>|-?[0-9]+)\\|\\ "
+   ],
+   "expect_sql_contains": [
+    "SELECT RNo FROM IPList WHERE IP = \\'198\\.51\\.100\\.20\\'"
+   ],
+   "expect_sql_absent": [
+    "update RegIPAddress set UsePeriod"
+   ],
+   "note": "lpszCID of 512 characters (original: szCID[512] overflow): PCSearchIPRNo and PCSearchIPTime run, the UPDATE is refused (D026 error path: \"DB Error (null) \", \"<pid>|<flag pointer as %d>| \" in the billing error file), then PCSearchIPTime again: returns the unchanged 3000; predicted for 009-S3c before run (corrected after run 009-S3c: the pFlag pointer number is masked)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppct1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServerxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "int",
+     "value": 600
+    },
+    {
+     "type": "str",
+     "value": "198.51.100.20"
+    },
+    {
+     "type": "str",
+     "value": "unused"
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ],
+   "mask": [
+    {
+     "field": "log",
+     "regex": "cmppct1\\|(-?[0-9]+)\\| ",
+     "reason": "pFlag pointer printed with %d (original behaviour); address varies per run (corrected after run 009-S3c)"
+    }
+   ]
+  },
+  {
+   "id": "self-charrecordlog-name52",
+   "dll": "Database",
+   "export": "CharRecordLog",
+   "main_path": true,
+   "no_sql": "refused before any query",
+   "expect_return": 0,
+   "expect_log": [
+    "<HHMMSS>\\|CharRecordLog\\ cmpcr1\\ 5000000000"
+   ],
+   "note": "character name of 52 characters (original: szName[30] overflow): entry line, then 0 before GetGameUserMX / SetGameUserMX and the INSERT, no SQL; the bare empty line in the billing error file is not assertable (an expect_log needs a 6-character literal); predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpcr1"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpCharccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpIgnored"
+    },
+    {
+     "type": "int",
+     "value": 20
+    },
+    {
+     "type": "i64",
+     "value": 5000000000
+    },
+    {
+     "type": "int",
+     "value": 777
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ],
+   "expect_sql_none": true
+  },
+  {
+   "id": "self-setbilling-gpcode18",
+   "dll": "Database",
+   "export": "SetBilling",
+   "expect_return": 0,
+   "expect_rows": {
+    "BillingDB.Excite": 0
+   },
+   "expect_log": [
+    "<HHMMSS>\\|SetBilling\\ DB\\ ",
+    "<HHMMSS>\\|DB\\ Error\\ \\(null\\)\\ ",
+    "<HHMMSS>\\|cmpbill1\\|1\\|"
+   ],
+   "note": "GPCode of 18 characters (original: szGPCode[18] overflow): no query; \"SetBilling DB \" with the empty query, the D026 error path \"DB Error (null) \", \"<uid>|<flag>|\" in the billing error file, 0; predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpbill1"
+    },
+    {
+     "type": "str",
+     "value": "Excite"
+    },
+    {
+     "type": "int",
+     "value": 901
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD00000000000"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ],
+   "expect_sql_none": true
+  },
+  {
+   "id": "self-setgameusergpcode-gpcode18",
+   "dll": "Database",
+   "export": "SetGameUserGPCode",
+   "expect_return": 0,
+   "expect_rows": {
+    "AccountDB.CGameUser": 0
+   },
+   "note": "GPCode of 18 characters (original: szGPCode[18] overflow): GetGPCode runs (-1), then 0 with no log line and no connection; predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 502
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD00000000000"
+    },
+    {
+     "type": "time32",
+     "value": 1767225600
+    },
+    {
+     "type": "time32",
+     "value": 1769817600
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ],
+   "expect_sql_none": true
+  },
+  {
+   "id": "self-getcountryip-long",
+   "dll": "Database",
+   "export": "GetCountryIP",
+   "expect_return": 0,
+   "note": "IP text of 60 characters (original: SplitIPRange copies overflow): SplitIPRange refuses it, 0, no query; predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "type": "str",
+     "value": "JP"
+    }
+   ],
+   "expect_sql_none": true
+  },
+  {
+   "id": "self-pcinsiplist-long",
+   "dll": "Database",
+   "export": "PCInsIPList",
+   "expect_return": 0,
+   "expect_rows": {
+    "PCRoom.IPList": 0
+   },
+   "note": "IP range of 60 characters (original: SplitIPRange copies overflow): 0 before connecting; predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "9201"
+    },
+    {
+     "type": "int",
+     "value": 820
+    },
+    {
+     "type": "str",
+     "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ],
+   "expect_sql_none": true
+  },
+  {
+   "id": "self-pcsearchip-gpcode12",
+   "dll": "Database",
+   "export": "PCSearchIP",
+   "expect_return": 0,
+   "expect_buffers": {
+    "3": {
+     "hex": "30000000000000000000000078"
+    },
+    "4": {
+     "hex": "300000000000000000000000000000000000000078"
+    },
+    "5": {
+     "hex": "30000000000000000000000078"
+    }
+   },
+   "note": "RegIPAddress.GPCode of 12 characters (column widened) does not fit the GPCode contract of 12: not-found path, return 0, GPCode / DisuseDay / UsePeriod \"0\"; PCRNo and UserID are not written (the original writes them: a pair case would need an \"unchanged\" assertion the tool does not have); predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run); after ff5261f GPCode / DisuseDay / UsePeriod are \"0\" then zeros to their contract sizes (12 / 20 / 12), then the runner's fill (init \"x\" * 32, was \"xy\"); PCRNo and UserID unchanged (re-declared for ff5261f before run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.70"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   ],
+   "expect_out_unchanged": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": "self-pcbanginfo2-addr101",
+   "dll": "Database",
+   "export": "GetPCBangInfo2",
+   "expect_return": -1,
+   "expect_log": [
+    "<HHMMSS>\\|SELECT\\ BusinessName,\\ BAddress1\\ FROM\\ PCBangMember\\ WHERE\\ PMNo\\ =\\ 9301\\ "
+   ],
+   "note": "BAddress1 of 101 characters does not fit GETPCBANGINFO2_ADDR_OUT (101): neither out written, the query logged to the billing error file, -1 (outs left as received: not assertable); predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "int",
+     "value": 9301
+    },
+    {
+     "type": "out",
+     "size": 256,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 256,
+     "init": "x"
+    }
+   ],
+   "expect_out_unchanged": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": "self-pcsearchreserve-gpcode12",
+   "dll": "Database",
+   "export": "PCSearchReserve",
+   "expect_return": -1,
+   "expect_rows": {
+    "PCRoom.IPList": 0
+   },
+   "expect_buffers": {
+    "1": {
+     "hex": "0079"
+    }
+   },
+   "expect_log": [
+    "<HHMMSS>\\|PCSearchReserve:\\ cmpbsres1's\\ GPCode\\ longer\\ than\\ 11\\ refused"
+   ],
+   "note": "GPCode of 12 characters (column widened) does not fit PCSEARCHRESERVE_GPCODE_OUT (12): log line, -1 before PCInsIPList (no IPList row), GPCode cleared, Pid not written; predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpbsres1"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "xy"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "xy"
+    }
+   ],
+   "expect_out_unchanged": [
+    2
+   ]
+  },
+  {
+   "id": "self-pcsearchreserve-pid26",
+   "dll": "Database",
+   "export": "PCSearchReserve",
+   "expect_return": -1,
+   "expect_rows": {
+    "PCRoom.IPList": 0
+   },
+   "expect_buffers": {
+    "1": {
+     "text": "PTG-RT001"
+    },
+    "2": {
+     "hex": "0079"
+    }
+   },
+   "expect_log": [
+    "<HHMMSS>\\|PCSearchReserve:\\ cmpbsres2's\\ Pid\\ longer\\ than\\ 25\\ refused"
+   ],
+   "note": "Pid of 26 characters (column widened) does not fit PCSEARCHRESERVE_PID_OUT (26): log line, -1 before PCInsIPList, GPCode written, Pid cleared; predicted for 009-S3c before run",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpbsres2"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "xy"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "xy"
+    }
+   ]
+  },
+  {
+   "id": "self-logitemrecord-quote23",
+   "dll": "Database",
+   "export": "LogITEMRecord",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 3
+   },
+   "expect_sql_contains": [
+    "'Cm''qqqqqqqqqqqqqqqqqqqq'"
+   ],
+   "note": "CharName of 23 characters with a quote after index 0 (doubled: 24, no room in CharName[24]; the original wrote one byte past the member): write-back skipped, the INSERTs run as usual with the name escaped (3 rows), return 0; the unchanged member is not assertable; predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "Cm'qqqqqqqqqqqqqqqqqqqq"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "i32": 3
+      },
+      {
+       "off": 72,
+       "i32": 41001
+      },
+      {
+       "off": 76,
+       "i32": 701
+      },
+      {
+       "off": 80,
+       "i32": 702
+      },
+      {
+       "off": 84,
+       "i32": 41002
+      },
+      {
+       "off": 88,
+       "i32": 703
+      },
+      {
+       "off": 92,
+       "i32": 704
+      },
+      {
+       "off": 96,
+       "i32": 41003
+      },
+      {
+       "off": 100,
+       "i32": 705
+      },
+      {
+       "off": 104,
+       "i32": 706
+      }
+     ]
+    }
+   ],
+   "expect_out_unchanged": [
+    1
+   ]
+  },
+  {
+   "id": "self-logitemrecordold-quote23",
+   "dll": "Database",
+   "export": "LogITEMRecord_old",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 3
+   },
+   "expect_sql_contains": [
+    "'Cm''qqqqqqqqqqqqqqqqqqqq'"
+   ],
+   "note": "CharName of 23 characters with a quote after index 0 (doubled: 24, no room in CharName[24]; the original wrote one byte past the member): write-back skipped, the INSERTs run as usual with the name escaped (3 rows), return 0; the unchanged member is not assertable; predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "Cm'qqqqqqqqqqqqqqqqqqqq"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "i32": 3
+      },
+      {
+       "off": 72,
+       "i32": 41001
+      },
+      {
+       "off": 76,
+       "i32": 701
+      },
+      {
+       "off": 80,
+       "i32": 702
+      },
+      {
+       "off": 84,
+       "i32": 41002
+      },
+      {
+       "off": 88,
+       "i32": 703
+      },
+      {
+       "off": 92,
+       "i32": 704
+      },
+      {
+       "off": 96,
+       "i32": 41003
+      },
+      {
+       "off": 100,
+       "i32": 705
+      },
+      {
+       "off": 104,
+       "i32": 706
+      }
+     ]
+    }
+   ],
+   "expect_out_unchanged": [
+    1
+   ]
+  },
+  {
+   "id": "self-logitemtraderecordold-quote23",
+   "dll": "Database",
+   "export": "LogITEMTradeRecord_old",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 4
+   },
+   "expect_sql_contains": [
+    "'Cm''qqqqqqqqqqqqqqqqqqqq'"
+   ],
+   "note": "CharName of 23 characters with a quote after index 0 (doubled: 24, no room in CharName[24]; the original wrote one byte past the member): write-back skipped, the INSERTs run as usual with the name escaped (4 rows), return 0; the unchanged member is not assertable; predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 520,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 520
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "Cm'qqqqqqqqqqqqqqqqqqqq"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "str": "cmpc2"
+      },
+      {
+       "off": 100,
+       "str": "CmpCharB"
+      },
+      {
+       "off": 124,
+       "i32": 33554559
+      },
+      {
+       "off": 128,
+       "i32": 100
+      },
+      {
+       "off": 132,
+       "i32": 2
+      },
+      {
+       "off": 136,
+       "i32": 41011
+      },
+      {
+       "off": 140,
+       "i32": 711
+      },
+      {
+       "off": 144,
+       "i32": 712
+      },
+      {
+       "off": 148,
+       "i32": 41012
+      },
+      {
+       "off": 152,
+       "i32": 713
+      },
+      {
+       "off": 156,
+       "i32": 714
+      }
+     ]
+    }
+   ],
+   "expect_out_unchanged": [
+    1
+   ]
+  },
+  {
+   "id": "self-logitemtraderecord-quote23",
+   "dll": "Database",
+   "export": "LogITEMTradeRecord",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 4
+   },
+   "expect_sql_contains": [
+    "'Cm''qqqqqqqqqqqqqqqqqqqq'"
+   ],
+   "note": "CharName of 23 characters with a quote after index 0 (doubled: 24, no room in CharName[24]; the original wrote one byte past the member): write-back skipped, the INSERTs run as usual with the name escaped (4 rows), return 0; the unchanged member is not assertable; predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 520,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 520
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "Cm'qqqqqqqqqqqqqqqqqqqq"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "str": "cmpc2"
+      },
+      {
+       "off": 100,
+       "str": "CmpCharB"
+      },
+      {
+       "off": 124,
+       "i32": 33554559
+      },
+      {
+       "off": 128,
+       "i32": 100
+      },
+      {
+       "off": 132,
+       "i32": 2
+      },
+      {
+       "off": 136,
+       "i32": 31001
+      },
+      {
+       "off": 140,
+       "i32": 601
+      },
+      {
+       "off": 144,
+       "i32": 602
+      },
+      {
+       "off": 148,
+       "i32": 31002
+      },
+      {
+       "off": 152,
+       "i32": 603
+      },
+      {
+       "off": 156,
+       "i32": 604
+      }
+     ]
+    }
+   ],
+   "expect_out_unchanged": [
+    1
+   ]
+  },
+  {
+   "id": "self-logitemrecord-nonul",
+   "dll": "Database",
+   "export": "LogITEMRecord",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 0
+   },
+   "note": "CharName field of 24 bytes without a NUL: 0 before any SQL (PostRecord: before the GetGiveYouItem SELECT), no log line, no row; predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpNoNulnnnnnnnnnnnnnnnn"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "i32": 3
+      },
+      {
+       "off": 72,
+       "i32": 41001
+      },
+      {
+       "off": 76,
+       "i32": 701
+      },
+      {
+       "off": 80,
+       "i32": 702
+      },
+      {
+       "off": 84,
+       "i32": 41002
+      },
+      {
+       "off": 88,
+       "i32": 703
+      },
+      {
+       "off": 92,
+       "i32": 704
+      },
+      {
+       "off": 96,
+       "i32": 41003
+      },
+      {
+       "off": 100,
+       "i32": 705
+      },
+      {
+       "off": 104,
+       "i32": 706
+      }
+     ]
+    }
+   ],
+   "expect_out_unchanged": [
+    1
+   ],
+   "expect_sql_none": true
+  },
+  {
+   "id": "self-logitempostrecord-nonul",
+   "dll": "Database",
+   "export": "LogITEMPostRecord",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 0
+   },
+   "note": "CharName field of 24 bytes without a NUL: 0 before any SQL (PostRecord: before the GetGiveYouItem SELECT), no log line, no row; predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 100,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 100
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpNoNulnnnnnnnnnnnnnnnn"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 13
+      },
+      {
+       "off": 68,
+       "i32": 9011
+      },
+      {
+       "off": 88,
+       "i32": 22001
+      },
+      {
+       "off": 92,
+       "i32": 501
+      },
+      {
+       "off": 96,
+       "i32": 502
+      }
+     ]
+    }
+   ],
+   "expect_out_unchanged": [
+    1
+   ],
+   "expect_sql_none": true
+  },
+  {
+   "id": "self-clanusertickets-quote31",
+   "dll": "Clan",
+   "export": "ClanUserTicKets",
+   "expect_return": 1,
+   "expect_rows": {
+    "ClanDB.CT": 1
+   },
+   "expect_sql_contains": [
+    "'Cm''tttttttttttttttttttttttttttt'"
+   ],
+   "expect_log": [
+    "<HHMMSS>\\|ClanUserTicKets:\\ name\\ too\\ long\\ to\\ rewrite\\ in\\ place,\\ buffer\\ left\\ unchanged"
+   ],
+   "note": "ChName of 31 characters with a quote after index 0 (doubled: 32, no room in CLAN_CHNAME_LEN 32): log line, buffer left as received (not assertable), INSERT INTO CT with the escaped name, no member row so no UPDATE, return 1; predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpbtk1"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "Cm'tttttttttttttttttttttttttttt"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 81
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 3
+    },
+    {
+     "type": "int",
+     "value": 40
+    }
+   ],
+   "expect_out_unchanged": [
+    1
+   ]
+  },
+  {
+   "id": "self-clanusertickets-name32",
+   "dll": "Clan",
+   "export": "ClanUserTicKets",
+   "main_path": true,
+   "no_sql": "refused before any query",
+   "expect_return": -1,
+   "expect_log": [
+    "<HHMMSS>\\|ClanUserTicKets:\\ name\\ rejected\\ \\(too\\ long\\ or\\ NULL\\)"
+   ],
+   "note": "ChName of 32 characters: -1, log line, no SQL; predicted for 009-S3c before run (added for tool round 3; claim from step3c-behaviour.md before the 3c run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpbtk1"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "CmpTicketkkkkkkkkkkkkkkkkkkkkkkk"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 81
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 3
+    },
+    {
+     "type": "int",
+     "value": 40
+    }
+   ],
+   "expect_sql_none": true
+  }
+ ]
+}

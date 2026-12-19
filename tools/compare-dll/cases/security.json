@@ -1,0 +1,6226 @@
+{
+ "comment": [
+  "Phase 009 Step 2 verification: SQL injection against every export whose string argument reaches SQL (build/sql-inventory/inventory.json, status escaped, export-parameter source), DBCS lead bytes, a table name outside the allow-list and an overlong value.",
+  "Run: bash tools/compare-dll/run.sh tools/compare-dll/cases/security.json --a original --b rebuilt (then --a baseline-006). Every case is an intended difference (fix 009-S2) asserted absolutely on the rebuilt side.",
+  "Payload kinds: OR redirect of a SELECT to a fixture row, stacked INSERT into <db>.dbo.CmpInj after an Execute statement, OR in a DELETE, VALUES closed early with a stacked INSERT or a second row, and a well-formed split ('+') where an export has no cheap visible effect (only the SQL text differs).",
+  "setup_sql runs on the comparison instance only (instance.py fixture). Keys are new (cmps*, 96xx, 86xx, 61x); IPs are documentation ranges; fixture passwords are public test values.",
+  "DBCS: the machine ACP is 1252, so byte 0x82 is passed raw (\\u0082 in this file) and reaches the server as U+201A; a lead byte cannot swallow a quote here on either side. The SQL literal is asserted with that character."
+ ],
+ "config": {
+  "server_name": "CmpServer"
+ },
+ "setup_sql": [
+  "CREATE TABLE AccountDB.dbo.CmpInj (n int NULL)",
+  "CREATE TABLE BillingDB.dbo.CmpInj (n int NULL)",
+  "CREATE TABLE BillingLogDB.dbo.CmpInj (n int NULL)",
+  "CREATE TABLE ClanDB.dbo.CmpInj (n int NULL)",
+  "CREATE TABLE GameLogDB.dbo.CmpInj (n int NULL)",
+  "CREATE TABLE PCRoom.dbo.CmpInj (n int NULL)",
+  "CREATE TABLE PCRoomLog.dbo.CmpInj (n int NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel, MXLevel, MXExp) VALUES ('cmpsblk', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '1', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL, NULL, NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel, MXLevel, MXExp) VALUES ('cmpsidbad', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2020-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', 'Excite;DROP', NULL, NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel, MXLevel, MXExp) VALUES ('cmpsuid1', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '1', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL, NULL, NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel, MXLevel, MXExp) VALUES ('cmpsrno', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, 77, '0', NULL, NULL, NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel, MXLevel, MXExp) VALUES ('cmpsuut', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2037-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL, NULL, NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel, MXLevel, MXExp) VALUES ('cmpsdis1', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, NULL, NULL, NULL, '0', NULL, NULL, NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel, MXLevel, MXExp) VALUES ('cmpssle1', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', NULL, NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2025-03-01 09:30:00', '2026-10-01 00:00:00', '2026-01-01 00:00:00', NULL, '0', NULL, NULL, NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel, MXLevel, MXExp) VALUES ('cmpsmx1', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', NULL, NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, NULL, NULL, NULL, '0', NULL, 50, 100000)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel, MXLevel, MXExp) VALUES ('cmpsutr', 'Cmp7Fixture', 'PT', 'PTP-RTD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', 3600, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, NULL, NULL, NULL, '0', NULL, NULL, NULL)",
+  "INSERT INTO BillingDB.dbo.CCHANNEL (PRISTONTALE_ID, TABLE_NAME, INSERT_DATE) VALUES ('cmpssc1', 'Excite', '2026-01-01 00:00:00')",
+  "CREATE TABLE BillingDB.dbo.Gamer{YYMM} (GameID varchar(50) NULL, Active int NULL, PortalID varchar(50) NULL, StartDay datetime NULL, EndDay datetime NULL)",
+  "ALTER TABLE PCRoom.dbo.IPList ALTER COLUMN INo int NULL",
+  "ALTER TABLE PCRoom.dbo.RegIPAddress ADD MinNum varchar(20) NULL, IPAddress1 varchar(20) NULL, IPAddress2 varchar(20) NULL, IPAddress3 varchar(20) NULL, Idx int NULL, PPMNo varchar(20) NULL, Pid varchar(20) NULL, Flag varchar(10) NULL",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo) VALUES (612, 'cmps12', 'PTP-RUD001', 1, 0, '2026-01-01', '2030-01-01', 5, '1', 9201), (613, 'cmps13', 'PTP-RUD001', 1, 0, '2026-01-01', '2030-01-01', 100, '1', 9201), (615, 'cmps15', 'PTP-RUD030', 1, 0, '2026-01-01', '2030-01-01', 3600, '1', 9201), (616, 'cmpsdel', 'PTP-RUD001', 1, 0, '2026-01-01', '2030-01-01', 100, '1', 9201)",
+  "INSERT INTO PCRoom.dbo.IPList (INo, PMNo, RNo, IP) VALUES (9601, 9601, 601, '192.0.2.61'), (9602, 9602, 602, '192.0.2.62'), (9612, 9201, 612, '198.51.100.62'), (9613, 9201, 613, '192.0.2.63'), (9614, 9201, 614, '192.0.2.64'), (9615, 9201, 615, '192.0.2.65')",
+  "CREATE TABLE PCRoom.dbo.Event (ENo int NULL, EventCode varchar(20) NULL, AppCode varchar(20) NULL, AccMethod varchar(20) NULL, PGCode varchar(20) NULL, UserGubun varchar(10) NULL, PayGubun varchar(10) NULL, UsePeriod int NULL, PeriodUnit varchar(10) NULL, StartDay datetime NULL, EndDay datetime NULL, IP varchar(15) NULL, Active char(1) NULL)",
+  "INSERT INTO PCRoom.dbo.Event (ENo, EventCode, AppCode, AccMethod, PGCode, UserGubun, PayGubun, UsePeriod, PeriodUnit, StartDay, EndDay, IP, Active) VALUES (61, 'EV61', 'AP1', 'M1', 'PG1', 'U1', 'P1', 30, 'D', '2026-01-01', '2030-01-01', '203.0.113.61', '1')",
+  "SET IDENTITY_INSERT GameLogDB.dbo.GiveYouItem ON; INSERT INTO GameLogDB.dbo.GiveYouItem (GNo, UserID, CharName, Server, Item, ItemCode, JobCode, Reason, Flag, RegistDay) VALUES (9601, 'cmpsgy1', 'CmpChar', '1', 'CmpItem', 12345, 0, 'cmp', '1', '2026-01-01'); SET IDENTITY_INSERT GameLogDB.dbo.GiveYouItem OFF",
+  "CREATE TABLE BillingDB.dbo.UserDetail (UNo int NOT NULL, userid varchar(32) NOT NULL, GPCode varchar(10) NULL, Active char(1) NOT NULL)",
+  "INSERT INTO BillingDB.dbo.UserDetail (UNo, userid, GPCode, Active) VALUES (9601, 'cmpsud1', 'PTP-RUD002', '1')",
+  "INSERT INTO BillingDB.dbo.NTTBilling (NUM, EXTERNAL_ID, PRISTONTALE_ID, GOODS_TYPE, CHARGE_TYPE, CHARGE_FORM, AMOUNT, START_DAY, END_DAY, LEFT_TIME, CHARGE_DAY, UPDATE_CHECK) VALUES (601, 'cmpsext1', 'cmpsbn1', 'D030', 'cmp', '1', 100, '2026-03-01 10:20:30', '2026-04-01 10:20:30', 0, '2026-01-01', 'U')",
+  "CREATE TABLE GameLogDB.dbo.TCode2612 (TCode int IDENTITY(1,1) NOT NULL, CharName varchar(50) NULL, TCharName varchar(50) NULL, ServerName varchar(50) NULL, RegistDay datetime NULL)",
+  "CREATE TABLE PCRoom.dbo.Country_KR (IP varchar(15) NULL, Code varchar(10) NULL)",
+  "INSERT INTO PCRoom.dbo.Country_KR (IP, Code) VALUES ('192.0.2', 'JP')",
+  "SET IDENTITY_INSERT ClanDB.dbo.CL ON; INSERT INTO ClanDB.dbo.CL (IDX, ClanName, Note, NoteCnt, UserID, ClanZang, Flag, MemCnt, MIconCnt, RegiDate, LimitDate, DelActive, PFlag, KFlag, Cpoint, ClanMoney) VALUES (9611, 'CmpSClan1', '', 0, 'cmpsc1', 'CmpSZang1', 0, 1, 3, '2026-01-01', '2030-01-01', '0', 0, 0, 10, 0); SET IDENTITY_INSERT ClanDB.dbo.CL OFF",
+  "SET IDENTITY_INSERT ClanDB.dbo.UL ON; INSERT INTO ClanDB.dbo.UL (IDX, MIDX, userid, ChName, ChType, ChLv, ClanName, Permi, JoinDate, DelActive, PFlag, KFlag, MIconCnt) VALUES (8611, 9611, 'cmpsc1', 'CmpSChar1', 1, 10, 'CmpSClan1', '0', '2026-01-01', '0', 0, 0, 3); SET IDENTITY_INSERT ClanDB.dbo.UL OFF",
+  "INSERT INTO ClanDB.dbo.CT (SNo, ServerName, UserID, ChName, IP) VALUES (61, 'CmpServer', 'cmpsct1', 'CmpSChar7', '127.0.0.1')",
+  "DROP TABLE BillingLogDB.dbo.ChannelLog",
+  "CREATE TABLE BillingLogDB.dbo.ChannelLog (NUM int IDENTITY(1,1) NOT NULL, BNum int NOT NULL, ChannelName varchar(50) NOT NULL, UserID varchar(30) NOT NULL, Operater varchar(50) NOT NULL, OperCode char(2) NOT NULL, Note varchar(100) NULL, RegistDay datetime NULL)",
+  "CREATE TABLE BillingLogDB.dbo.GameUserLog (NUM int IDENTITY(1,1) NOT NULL, BNum int NOT NULL, ChannelName varchar(50) NOT NULL, UserID varchar(30) NOT NULL, Operator varchar(50) NOT NULL, OperCode char(2) NOT NULL, Note varchar(100) NULL, RegistDay datetime NULL)",
+  "CREATE TABLE GameLogDB.dbo.HackLog{YYMM} (HNo int IDENTITY(1,1) NOT NULL, UserID varchar(25) NOT NULL, CharType int NULL, GameLogonId varchar(25) NULL, GPCode varchar(20) NULL, HCode int NULL, ServerName varchar(25) NULL, IP varchar(100) NULL, RegistDay datetime NULL, Active char(1) NULL)",
+  "CREATE TABLE GameLogDB.dbo.UserUseTimeLog{YYMM} (IDX int IDENTITY(1,1) NOT NULL, UserID varchar(25) NULL, GameLogonID varchar(50) NULL, GPCode varchar(20) NULL, ServerName varchar(50) NULL, UsePeriod int NULL, IP varchar(100) NULL, RegistDay datetime NULL)",
+  "CREATE TABLE PCRoomLog.dbo.PCUseTimeLog{YYMM} (IDX int IDENTITY(1,1) NOT NULL, SNo varchar(100) NULL, UserID varchar(25) NULL, GPCode varchar(20) NULL, ServerName varchar(50) NULL, GameLogonID varchar(50) NULL, RegistDay datetime NULL DEFAULT getdate(), UsePeriod int NULL, IP varchar(20) NULL, RNo int NULL, UNo int NULL)",
+  "CREATE TABLE PCRoom.dbo.PCUseCountLog{YYMM} (RNo int NULL, UserID varchar(25) NULL, GameLogonID varchar(50) NULL, GPCode varchar(20) NULL, ServerName varchar(50) NULL, UsePeriod int NULL, IP varchar(100) NULL, RegistDay datetime NULL, DisuseDay datetime NULL)",
+  "CREATE TABLE GameLogDB.dbo.LogonLog{YYMM} (SNo varchar(50) NULL, GameLogonID varchar(32) NULL, GPCode varchar(32) NULL, UserID varchar(32) NULL, CharType int NULL, LogonTime datetime NULL, ServerName varchar(32) NULL, IP varchar(100) NULL)",
+  "CREATE TABLE GameLogDB.dbo.LogoutLog{YYMM} (SNo varchar(50) NULL, LogoutTime datetime NULL, SPacket int NULL, CPacket int NULL)",
+  "CREATE TABLE GameLogDB.dbo.LogonLog2603 (SNo varchar(50) NULL, GameLogonID varchar(32) NULL, GPCode varchar(32) NULL, UserID varchar(32) NULL, CharType int NULL, LogonTime datetime NULL, ServerName varchar(32) NULL, IP varchar(100) NULL)",
+  "CREATE TABLE GameLogDB.dbo.LogoutLog2603 (SNo varchar(50) NULL, LogoutTime datetime NULL, SPacket int NULL, CPacket int NULL)",
+  "DROP TABLE PCRoom.dbo.IPChangeLog",
+  "CREATE TABLE PCRoom.dbo.IPChangeLog (INo int IDENTITY(1, 1) NOT NULL, userid varchar(20) NULL, MinNum varchar(20) NULL, GPCode char(10) NULL, IPAddress1 varchar(20) NULL, IPAddress2 varchar(20) NULL, IPAddress3 varchar(20) NULL, BonusIP varchar(200) NULL, IPCount int NULL, AddIPCount int NULL, RegistDay datetime NULL, DisuseDay datetime NULL, UsePeriod int NULL, Idx int NULL, EditDate datetime NULL, RNo int NULL, PMNo varchar(20) NULL, PPMNo varchar(20) NULL, Pid varchar(20) NULL, Flag varchar(10) NULL, Note varchar(500) NULL)",
+  "ALTER TABLE AccountDB.dbo.PCBangMember ADD BAddress1 varchar(150) NULL",
+  "SELECT * INTO SoD2DB.dbo.SODRecord{YYMM} FROM SoD2DB.dbo.SOD2RecBySandurr WHERE 1 = 0",
+  "DROP TABLE ClanDB.dbo.ClanMoneyLog",
+  "CREATE TABLE ClanDB.dbo.ClanMoneyLog (IDX int IDENTITY(1, 1) NOT NULL, CIDX int NULL, UserID varchar(50) NULL, chName varchar(50) NULL, ServerName varchar(50) NULL, Operator varchar(50) NULL, OperCode char(10) NULL, ClanMoney bigint NULL, RegistDay datetime NULL, Note varchar(50) NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel, MXLevel, MXExp) VALUES ('cmpspc1', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', '2037-01-01 00:00:00', NULL, '0', NULL, NULL, NULL)"
+ ],
+ "cases": [
+  {
+   "id": "sec-logon-or",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in the user id: the original's SELECT matches fixture user cmpsblk (BlockChk 1) and returns -3; the rebuilt looks up the literal id, finds nothing and returns 0 (out buffers and log are the same on both paths) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -3
+    },
+    "baseline-006": {
+     "expect_return": -3
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ userid,\\ Passwd,\\ GameCode,\\ GPCode,\\ RegistDay,\\ DisuseDay,\\ \\ UsePeriod,\\ Credit,\\ SelectChk,\\ EventChk,\\ BlockChk,\\ inuse,\\ DelChk,\\ ServerName,\\ EditDay,\\ RNo,\\ SNo,\\ Channel,\\ BNum\\ FROM\\ CGameUser\\ WHERE\\ userid\\ =\\ ''cmpsz''\\ OR\\ userid\\ =\\ ''cmpsblk''\\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ userid,\\ Passwd,\\ GameCode,\\ GPCode,\\ RegistDay,\\ DisuseDay,\\ \\ UsePeriod,\\ Credit,\\ SelectChk,\\ EventChk,\\ BlockChk,\\ inuse,\\ DelChk,\\ ServerName,\\ EditDay,\\ RNo,\\ SNo,\\ Channel,\\ BNum\\ FROM\\ CGameUser\\ WHERE\\ userid\\ =\\ 'cmpsz''\\ OR\\ userid\\ =\\ ''cmpsblk'\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsz' OR userid = 'cmpsblk"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "sec-logon-comment",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "comment injection ('--) in the user id: the original's SELECT ends at cmpsblk and returns -3 (blocked); the rebuilt looks up the literal id and returns 0 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -3
+    },
+    "baseline-006": {
+     "expect_return": -3
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ userid,\\ Passwd,\\ GameCode,\\ GPCode,\\ RegistDay,\\ DisuseDay,\\ \\ UsePeriod,\\ Credit,\\ SelectChk,\\ EventChk,\\ BlockChk,\\ inuse,\\ DelChk,\\ ServerName,\\ EditDay,\\ RNo,\\ SNo,\\ Channel,\\ BNum\\ FROM\\ CGameUser\\ WHERE\\ userid\\ =\\ ''cmpsblk''\\-\\-''\\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ userid,\\ Passwd,\\ GameCode,\\ GPCode,\\ RegistDay,\\ DisuseDay,\\ \\ UsePeriod,\\ Credit,\\ SelectChk,\\ EventChk,\\ BlockChk,\\ inuse,\\ DelChk,\\ ServerName,\\ EditDay,\\ RNo,\\ SNo,\\ Channel,\\ BNum\\ FROM\\ CGameUser\\ WHERE\\ userid\\ =\\ 'cmpsblk''\\-\\-'\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsblk'--"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "sec-ident-channel",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "table name outside the allow-list: fixture user cmpsidbad (expired) has Channel 'Excite;DROP', which SQLLogon passes to GetBillingNum as a table name. The original sends SELECT ... FROM Excite;DROP (syntax error, BillingDBError lines); the rebuilt's SqlIdent rejects it, sends no billing SELECT and logs nothing for it. Both return -5 with the same SQLLogon===== line (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -5
+    },
+    "baseline-006": {
+     "expect_return": -5
+    },
+    "rebuilt": {
+     "expect_return": -5,
+     "expect_sql_absent": [
+      "Excite;DROP",
+      "SELECT\\ TOP\\ 1\\ Num,\\ EXTERNAL_ID,\\ GOODS_TYPE,\\ START_DAY,\\ END_DAY,\\ LEFT_TIME,\\ CHARGE_FORM\\ FROM\\ \\ Excite;DROP\\ \\ WHERE\\ \\(PRISTONTALE_ID\\ =\\ 'cmpsidbad'\\)\\ AND\\ \\(\\ DATEADD\\(\\ mi\\ ,\\ 10,\\ getdate\\(\\)\\)\\ BETWEEN\\ START_DAY\\ AND\\ END_DAY\\)\\ AND\\ UPDATE_CHECK='N'\\ \\ ORDER\\ BY\\ NUM\\ DESC"
+     ],
+     "expect_log_absent": [
+      "FROM  Excite;DROP  WHERE \\(PRISTONTALE_ID = 'cmpsidbad'\\) AND UPDATE_CHECK='U'",
+      "FROM  Excite;DROP  WHERE \\(PRISTONTALE_ID = 'cmpsidbad'\\) AND \\( DATEADD"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsidbad"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ],
+   "note": "tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order; expect_log entries are literal lines, one added line each, in the rebuilt's order; the SQLLogon===== line is the same on both sides (kept by equality), so no expect_log"
+  },
+  {
+   "id": "sec-getuseid",
+   "dll": "Database",
+   "export": "GetUseID",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in a string argument redirects the original's SELECT to fixture user cmpsuid1 (inuse 1) (returns 1); the rebuilt looks up the literal value, finds no row and returns 0 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1
+    },
+    "baseline-006": {
+     "expect_return": 1
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "select\\ inuse\\ from\\ CGameUser\\ where\\ userid=''cmpsz''\\ OR\\ userid=''cmpsuid1''\\ "
+     ],
+     "expect_sql_contains": [
+      "select\\ inuse\\ from\\ CGameUser\\ where\\ userid='cmpsz''\\ OR\\ userid=''cmpsuid1'\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsz' OR userid='cmpsuid1"
+    }
+   ]
+  },
+  {
+   "id": "sec-getuserusetime",
+   "dll": "Database",
+   "export": "GetUserUseTime",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in a string argument redirects the original's SELECT to fixture user cmpsuut (StartDay 2037) (returns 0); the rebuilt looks up the literal value, finds no row and returns -1 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_return": -1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ UsePeriod,\\ StartDay\\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ ''cmpsz''\\ OR\\ userid=''cmpsuut''\\ AND\\ ServerName\\ =\\ ''CmpServer''\\ AND\\ GPCode\\ =\\ ''PTP\\-RUD001''\\ \\ "
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ UsePeriod,\\ StartDay\\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmpsz''\\ OR\\ userid=''cmpsuut'\\ AND\\ ServerName\\ =\\ 'CmpServer'\\ AND\\ GPCode\\ =\\ 'PTP\\-RUD001'\\ \\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsz' OR userid='cmpsuut"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    }
+   ]
+  },
+  {
+   "id": "sec-getgameuserrno",
+   "dll": "Database",
+   "export": "GetGameUserRNo",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in a string argument redirects the original's SELECT to fixture user cmpsrno (RNo 77) (returns 77); the rebuilt looks up the literal value, finds no row and returns 0 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 77
+    },
+    "baseline-006": {
+     "expect_return": 77
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ RNo\\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ ''cmpsz''\\ OR\\ userid=''cmpsrno''\\ "
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ RNo\\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmpsz''\\ OR\\ userid=''cmpsrno'\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsz' OR userid='cmpsrno"
+    }
+   ]
+  },
+  {
+   "id": "sec-getgameuserinfo",
+   "dll": "Database",
+   "export": "GetGameUserInfo",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in a string argument redirects the original's SELECT to fixture user cmpsrno (RNo 77) (returns 77); the rebuilt looks up the literal value, finds no row and returns 0 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 77
+    },
+    "baseline-006": {
+     "expect_return": 77
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ RNo\\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ ''cmpsz''\\ OR\\ userid=''cmpsrno''\\ "
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ RNo\\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmpsz''\\ OR\\ userid=''cmpsrno'\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsz' OR userid='cmpsrno"
+    }
+   ]
+  },
+  {
+   "id": "sec-searchchannel",
+   "dll": "Database",
+   "export": "SearchChannelDetail",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "out",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in a string argument redirects the original's SELECT to fixture CCHANNEL row cmpssc1 (out 'Excite') (returns 1); the rebuilt looks up the literal value, finds no row and returns 0 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1
+    },
+    "baseline-006": {
+     "expect_return": 1
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_buffers": {
+      "1": {
+       "text": "0"
+      }
+     },
+     "expect_sql_absent": [
+      "\\ SELECT\\ TOP\\ 1\\ PRISTONTALE_ID,\\ TABLE_NAME\\ FROM\\ CChannel\\ \\ WHERE\\ PRISTONTALE_ID\\ =\\ ''cmpsz''\\ OR\\ PRISTONTALE_ID=''cmpssc1''\\ \\ ORDER\\ BY\\ INSERT_DATE\\ "
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ TOP\\ 1\\ PRISTONTALE_ID,\\ TABLE_NAME\\ FROM\\ CChannel\\ \\ WHERE\\ PRISTONTALE_ID\\ =\\ 'cmpsz''\\ OR\\ PRISTONTALE_ID=''cmpssc1'\\ \\ ORDER\\ BY\\ INSERT_DATE\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsz' OR PRISTONTALE_ID='cmpssc1"
+    },
+    {
+     "type": "out",
+     "size": 32
+    }
+   ]
+  },
+  {
+   "id": "sec-getuserdisuse",
+   "dll": "Database",
+   "export": "GetUserDisuseDayTime",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in a string argument redirects the original's SELECT to fixture user cmpsdis1 (DisuseDay 2030-01-01) (returns 1893430800); the rebuilt looks up the literal value, finds no row and returns -1 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1893430800
+    },
+    "baseline-006": {
+     "expect_return": 1893430800
+    },
+    "rebuilt": {
+     "expect_return": -1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ DisuseDay\\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ ''cmpsz''\\ OR\\ userid=''cmpsdis1''\\ "
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ DisuseDay\\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmpsz''\\ OR\\ userid=''cmpsdis1'\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsz' OR userid='cmpsdis1"
+    }
+   ]
+  },
+  {
+   "id": "sec-getstartlastedit",
+   "dll": "Database",
+   "export": "GetStartLastEditDayTime",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in a string argument redirects the original's SELECT to fixture user cmpssle1 (LastDay 2026-10-01) (returns 1790787600); the rebuilt looks up the literal value, finds no row and returns -1 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1790787600
+    },
+    "baseline-006": {
+     "expect_return": 1790787600
+    },
+    "rebuilt": {
+     "expect_return": -1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ StartDay,\\ LastDay,\\ EditDay\\ \\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ ''cmpsz''\\ OR\\ userid=''cmpssle1''\\ \\ "
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ StartDay,\\ LastDay,\\ EditDay\\ \\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmpsz''\\ OR\\ userid=''cmpssle1'\\ \\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsz' OR userid='cmpssle1"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "sec-getgameusermx",
+   "dll": "Database",
+   "export": "GetGameUserMX",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in the user id redirects the original's SELECT to fixture cmpsmx1: DB MXLevel 50 > 40, returns 0; the rebuilt finds no row, compares with level 0 / exp 0, and exp 1 > 0 returns 1 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ MXLevel,\\ MXExp\\ FROM\\ \\ CGameUser\\ WHERE\\ userid\\ =\\ ''cmpsz''\\ OR\\ userid=''cmpsmx1''\\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ MXLevel,\\ MXExp\\ FROM\\ \\ CGameUser\\ WHERE\\ userid\\ =\\ 'cmpsz''\\ OR\\ userid=''cmpsmx1'\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsz' OR userid='cmpsmx1"
+    },
+    {
+     "type": "int",
+     "value": 40
+    },
+    {
+     "type": "i64",
+     "value": 1
+    }
+   ],
+   "note": "corrected after run 009-S2: with the base arguments (50, 200000) the not-found path also returns 1 (200000 > exp 0), so both sides returned 1; arguments (40, 1) make found -> 0, not found -> 1"
+  },
+  {
+   "id": "sec-getpcusetime",
+   "dll": "Database",
+   "export": "GetPCUseTime",
+   "expect_diff": {
+    "fields": [
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "split string in the user id: the original's SQL reads 'cmpsp'+'c1' = cmpspc1, a fixture with EditDay 2037, and returns 0; the rebuilt looks up the literal and finds no row. Until 009-S4-3 its no-row return was the current time; since 009-S4-3 it is 0, so the return no longer differs (re-declared before the 009-S4 run) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ StartDay,\\ EditDay\\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ ''cmpsp''\\+''c1''\\ AND\\ ServerName\\ =\\ ''CmpServer''\\ \\ "
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ StartDay,\\ EditDay\\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmpsp''\\+''c1'\\ AND\\ ServerName\\ =\\ 'CmpServer'\\ \\ "
+     ]
+    }
+   },
+   "note": "corrected after run 009-S2: the first version split to a user that exists on neither side, and GetPCUseTime's not-found return is the current time, so the return differed by the seconds between the two sides; now the original finds a fixture (0) and the rebuilt finds no row. Re-declared for 009-S4-3: the rebuilt's no-row return is 0 (was the current time), the same as the original's here",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsp'+'c1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    }
+   ]
+  },
+  {
+   "id": "sec-countryip",
+   "dll": "Database",
+   "export": "GetCountryIP",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in a string argument redirects the original's SELECT to fixture Country_KR row ('192.0.2', 'JP') through the country code (returns 1); the rebuilt looks up the literal value, finds no row and returns 0 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1
+    },
+    "baseline-006": {
+     "expect_return": 1
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 1
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ Code\\ FROM\\ Country_KR\\ where\\ IP=''192\\.0\\.2''\\ AND\\ Code=''ZZ''\\ OR\\ Code=''JP''\\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ Code\\ FROM\\ Country_KR\\ where\\ IP='192\\.0\\.2'\\ AND\\ Code='ZZ''\\ OR\\ Code=''JP'\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.15"
+    },
+    {
+     "type": "str",
+     "value": "ZZ' OR Code='JP"
+    }
+   ]
+  },
+  {
+   "id": "sec-uutresult",
+   "dll": "Database",
+   "export": "UserUseTimeResult",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in a string argument redirects the original's SELECT to fixture user cmpsutr (UsePeriod 3600) (returns 3600); the rebuilt looks up the literal value, finds no row and returns 0 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 3600
+    },
+    "baseline-006": {
+     "expect_return": 3600
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ UsePeriod\\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ ''cmpsz''\\ OR\\ userid=''cmpsutr''\\ AND\\ ServerName\\ =\\ ''CmpServer''\\ AND\\ GPCode\\ =\\ ''PTP\\-RTD001''\\ \\ "
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ UsePeriod\\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmpsz''\\ OR\\ userid=''cmpsutr'\\ AND\\ ServerName\\ =\\ 'CmpServer'\\ AND\\ GPCode\\ =\\ 'PTP\\-RTD001'\\ \\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsz' OR userid='cmpsutr"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RTD001"
+    },
+    {
+     "type": "str",
+     "value": "flagA"
+    }
+   ]
+  },
+  {
+   "id": "sec-ippmno",
+   "dll": "Database",
+   "export": "CurrentIPSearchPMNo",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in a string argument redirects the original's SELECT to fixture IPList row 192.0.2.61 (PMNo 9601) (returns 9601); the rebuilt looks up the literal value, finds no row and returns 0 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 9601
+    },
+    "baseline-006": {
+     "expect_return": 9601
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ Top\\ 1\\ PMNo\\ FROM\\ IPList\\ where\\ IP=''192\\.0\\.2\\.250''\\ OR\\ IP=''192\\.0\\.2\\.61''\\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ Top\\ 1\\ PMNo\\ FROM\\ IPList\\ where\\ IP='192\\.0\\.2\\.250''\\ OR\\ IP=''192\\.0\\.2\\.61'\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.250' OR IP='192.0.2.61"
+    }
+   ]
+  },
+  {
+   "id": "sec-iprno",
+   "dll": "Database",
+   "export": "CurrentIPSearchRNo",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in a string argument redirects the original's SELECT to fixture IPList row 192.0.2.62 (RNo 602) (returns 602); the rebuilt looks up the literal value, finds no row and returns 0 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 602
+    },
+    "baseline-006": {
+     "expect_return": 602
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ Top\\ 1\\ RNo\\ FROM\\ IPList\\ where\\ IP=''192\\.0\\.2\\.250''\\ OR\\ IP=''192\\.0\\.2\\.62''\\ ORDER\\ BY\\ INO\\ DESC\\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ Top\\ 1\\ RNo\\ FROM\\ IPList\\ where\\ IP='192\\.0\\.2\\.250''\\ OR\\ IP=''192\\.0\\.2\\.62'\\ ORDER\\ BY\\ INO\\ DESC\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.250' OR IP='192.0.2.62"
+    }
+   ]
+  },
+  {
+   "id": "sec-pcdissearch",
+   "dll": "Database",
+   "export": "PCDisSearch",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in a string argument redirects the original's SELECT to fixture RegIPAddress 612 (UsePeriod 5 < 50) through IPList 198.51.100.62 (returns 612); the rebuilt looks up the literal value, finds no row and returns 0 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 612
+    },
+    "baseline-006": {
+     "expect_return": 612
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 2
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ RNo\\ FROM\\ RegIPAddress\\ \\ WHERE\\ \\ \\ \\(\\(DATEDIFF\\(\\[day\\],\\ GETDATE\\(\\),\\ DisuseDay\\)\\ =\\ 99\\)\\ OR\\ \\ \\(UsePeriod\\ <\\ 50\\ \\)\\)\\ \\ AND\\ RNo\\ in\\ \\(SELECT\\ RNo\\ FROM\\ IPList\\ \\ WHERE\\ \\ \\ IP\\ =\\ ''198\\.51\\.100\\.250''\\ OR\\ IP=''198\\.51\\.100\\.62''\\)"
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ RNo\\ FROM\\ RegIPAddress\\ \\ WHERE\\ \\ \\ \\(\\(DATEDIFF\\(\\[day\\],\\ GETDATE\\(\\),\\ DisuseDay\\)\\ =\\ 99\\)\\ OR\\ \\ \\(UsePeriod\\ <\\ 50\\ \\)\\)\\ \\ AND\\ RNo\\ in\\ \\(SELECT\\ RNo\\ FROM\\ IPList\\ \\ WHERE\\ \\ \\ IP\\ =\\ '198\\.51\\.100\\.250''\\ OR\\ IP=''198\\.51\\.100\\.62'\\)"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "int",
+     "value": 99
+    },
+    {
+     "type": "int",
+     "value": 50
+    },
+    {
+     "type": "str",
+     "value": "198.51.100.250' OR IP='198.51.100.62"
+    }
+   ]
+  },
+  {
+   "id": "sec-pcsearchip",
+   "dll": "Database",
+   "export": "PCSearchIP",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "out",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in a string argument redirects the original's SELECT to fixture RegIPAddress 613 through IPList 192.0.2.63 (outs RNo / user / GPCode / dates) (returns 1); the rebuilt looks up the literal value, finds no row and returns 0 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1
+    },
+    "baseline-006": {
+     "expect_return": 1
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_buffers": {
+      "3": {
+       "text": "0"
+      },
+      "4": {
+       "text": "0"
+      },
+      "5": {
+       "text": "0"
+      }
+     },
+     "expect_sql_absent": [
+      "\\ SELECT\\ TOP\\ 1\\ RNo,\\ userid,\\ GPCode,\\ UsePeriod,\\ RegistDay,\\ DisuseDay\\ FROM\\ RegIPAddress\\ \\ WHERE\\ \\(RNo\\ IN\\ \\ \\(SELECT\\ \\ \\ RNo\\ \\ FROM\\ \\ IPList\\ \\ WHERE\\ IP\\ =\\ ''192\\.0\\.2\\.250''\\ OR\\ IP=''192\\.0\\.2\\.63''\\ \\)\\)\\ AND\\ Active\\ =''1''\\ "
+     ],
+     "expect_out_unchanged": [
+      1,
+      2
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ TOP\\ 1\\ RNo,\\ userid,\\ GPCode,\\ UsePeriod,\\ RegistDay,\\ DisuseDay\\ FROM\\ RegIPAddress\\ \\ WHERE\\ \\(RNo\\ IN\\ \\ \\(SELECT\\ \\ \\ RNo\\ \\ FROM\\ \\ IPList\\ \\ WHERE\\ IP\\ =\\ '192\\.0\\.2\\.250''\\ OR\\ IP=''192\\.0\\.2\\.63'\\ \\)\\)\\ AND\\ Active\\ ='1'\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.250' OR IP='192.0.2.63"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "sec-pcsearchiprno",
+   "dll": "Database",
+   "export": "PCSearchIPRNo",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in a string argument redirects the original's SELECT to fixture IPList row 192.0.2.64 (RNo 614) (returns 614); the rebuilt looks up the literal value, finds no row and returns 0 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 614
+    },
+    "baseline-006": {
+     "expect_return": 614
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ RNo\\ FROM\\ IPList\\ WHERE\\ IP\\ =\\ ''192\\.0\\.2\\.250''\\ OR\\ IP=''192\\.0\\.2\\.64''\\ "
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ RNo\\ FROM\\ IPList\\ WHERE\\ IP\\ =\\ '192\\.0\\.2\\.250''\\ OR\\ IP=''192\\.0\\.2\\.64'\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.250' OR IP='192.0.2.64"
+    }
+   ]
+  },
+  {
+   "id": "sec-searchevent",
+   "dll": "Database",
+   "export": "SearchEvent",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in a string argument redirects the original's SELECT to fixture Event 61 (203.0.113.61, active) (returns 61); the rebuilt looks up the literal value, finds no row and returns 0 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 61
+    },
+    "baseline-006": {
+     "expect_return": 61
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ ENo,\\ EventCode,\\ AppCode,\\ AccMethod,\\ PGCode,\\ UserGubun,\\ \\ PayGubun,\\ UsePeriod,\\ PeriodUnit,\\ StartDay,\\ EndDay\\ FROM\\ \\ Event\\ \\ WHERE\\ IP\\ =\\ ''203\\.0\\.113\\.250''\\ OR\\ IP=''203\\.0\\.113\\.61''\\ AND\\ Active=''1''\\ "
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ ENo,\\ EventCode,\\ AppCode,\\ AccMethod,\\ PGCode,\\ UserGubun,\\ \\ PayGubun,\\ UsePeriod,\\ PeriodUnit,\\ StartDay,\\ EndDay\\ FROM\\ \\ Event\\ \\ WHERE\\ IP\\ =\\ '203\\.0\\.113\\.250''\\ OR\\ IP=''203\\.0\\.113\\.61'\\ AND\\ Active='1'\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "203.0.113.250' OR IP='203.0.113.61"
+    }
+   ]
+  },
+  {
+   "id": "sec-pcsearchiptime",
+   "dll": "Database",
+   "export": "PCSearchIPTime",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in a string argument redirects the original's SELECT to fixture RegIPAddress 615 (UsePeriod 3600) through IPList 192.0.2.65 (returns 3600); the rebuilt looks up the literal value, finds no row and returns -1 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 3600
+    },
+    "baseline-006": {
+     "expect_return": 3600
+    },
+    "rebuilt": {
+     "expect_return": -1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ UsePeriod\\ FROM\\ RegIPAddress\\ \\ WHERE\\ \\(RNo\\ IN\\ \\ \\(SELECT\\ \\ \\ RNo\\ \\ FROM\\ \\ IPList\\ \\ WHERE\\ IP\\ =\\ ''192\\.0\\.2\\.250''\\ OR\\ IP=''192\\.0\\.2\\.65''\\ \\)\\)\\ AND\\ Active\\ =''1''\\ "
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ UsePeriod\\ FROM\\ RegIPAddress\\ \\ WHERE\\ \\(RNo\\ IN\\ \\ \\(SELECT\\ \\ \\ RNo\\ \\ FROM\\ \\ IPList\\ \\ WHERE\\ IP\\ =\\ '192\\.0\\.2\\.250''\\ OR\\ IP=''192\\.0\\.2\\.65'\\ \\)\\)\\ AND\\ Active\\ ='1'\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.250' OR IP='192.0.2.65"
+    }
+   ]
+  },
+  {
+   "id": "sec-givyouitem-get",
+   "dll": "Database",
+   "export": "GetGiveYouItem",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "out",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in the user id redirects the original's SELECT to gift 9601 of cmpsgy1 (returns 1, out ItemCode 12345); the rebuilt finds no gift: returns -1, out '-1' and logs its 'error ' line (as ggi-other-server) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1
+    },
+    "baseline-006": {
+     "expect_return": 1
+    },
+    "rebuilt": {
+     "expect_return": -1,
+     "expect_buffers": {
+      "3": {
+       "text": "-1"
+      }
+     },
+     "expect_log": "<HHMMSS>\\|error ",
+     "expect_sql_literal": [
+      {
+       "arg": 1
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ ItemCode\\ FROM\\ GiveYouItem\\ WHERE\\ GNo=9601\\ AND\\ userid\\ =\\ ''cmpsz''\\ OR\\ userid=''cmpsgy1''\\ AND\\ Server=''1''\\ AND\\ Flag=''1''\\ \\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ ItemCode\\ FROM\\ GiveYouItem\\ WHERE\\ GNo=9601\\ AND\\ userid\\ =\\ 'cmpsz''\\ OR\\ userid=''cmpsgy1'\\ AND\\ Server='1'\\ AND\\ Flag='1'\\ \\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "int",
+     "value": 9601
+    },
+    {
+     "type": "str",
+     "value": "cmpsz' OR userid='cmpsgy1"
+    },
+    {
+     "type": "str",
+     "value": "1"
+    },
+    {
+     "type": "out",
+     "size": 16
+    }
+   ]
+  },
+  {
+   "id": "sec-getuserdetail",
+   "dll": "Database",
+   "export": "GetUserDetail",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "out",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in a string argument redirects the original's SELECT to fixture UserDetail 9601 of cmpsud1 (out 'PTP-RUD002') (returns 9601); the rebuilt looks up the literal value, finds no row and returns -1 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 9601
+    },
+    "baseline-006": {
+     "expect_return": 9601
+    },
+    "rebuilt": {
+     "expect_return": -1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_buffers": {
+      "1": {
+       "text": "-1"
+      }
+     },
+     "expect_sql_absent": [
+      "\\ SELECT\\ TOP\\ 1\\ UNo,\\ GPCode\\ FROM\\ \\ UserDetail\\ \\ WHERE\\ userid\\ =\\ ''cmpsz''\\ OR\\ userid=''cmpsud1''\\ AND\\ Active=''1''\\ \\ ORDER\\ BY\\ UNo\\ DESC"
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ TOP\\ 1\\ UNo,\\ GPCode\\ FROM\\ \\ UserDetail\\ \\ WHERE\\ userid\\ =\\ 'cmpsz''\\ OR\\ userid=''cmpsud1'\\ AND\\ Active='1'\\ \\ ORDER\\ BY\\ UNo\\ DESC"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsz' OR userid='cmpsud1"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "untouched"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "sec-getbillingnum",
+   "dll": "Database",
+   "export": "GetBillingNum",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "out",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in a string argument redirects the original's SELECT to fixture NTTBilling 601 of cmpsbn1 (outs GPCode / dates / PMNo) (returns 601); the rebuilt looks up the literal value, finds no row and returns 0 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 601
+    },
+    "baseline-006": {
+     "expect_return": 601
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_buffers": {
+      "3": {
+       "text": "0"
+      },
+      "7": {
+       "text": "0"
+      },
+      "8": {
+       "text": "0"
+      }
+     },
+     "expect_sql_absent": [
+      "SELECT\\ TOP\\ 1\\ Num,\\ EXTERNAL_ID,\\ GOODS_TYPE,\\ START_DAY,\\ END_DAY,\\ LEFT_TIME,\\ CHARGE_FORM\\ FROM\\ \\ NTTBilling\\ \\ WHERE\\ \\(PRISTONTALE_ID\\ =\\ ''cmpsz''\\)\\ OR\\ \\(PRISTONTALE_ID=''cmpsbn1''\\)\\ AND\\ UPDATE_CHECK=''U''\\ \\ ORDER\\ BY\\ NUM\\ DESC"
+     ],
+     "expect_out_unchanged": [
+      4,
+      5
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ TOP\\ 1\\ Num,\\ EXTERNAL_ID,\\ GOODS_TYPE,\\ START_DAY,\\ END_DAY,\\ LEFT_TIME,\\ CHARGE_FORM\\ FROM\\ \\ NTTBilling\\ \\ WHERE\\ \\(PRISTONTALE_ID\\ =\\ 'cmpsz''\\)\\ OR\\ \\(PRISTONTALE_ID=''cmpsbn1'\\)\\ AND\\ UPDATE_CHECK='U'\\ \\ ORDER\\ BY\\ NUM\\ DESC"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsz') OR (PRISTONTALE_ID='cmpsbn1"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 160
+    }
+   ]
+  },
+  {
+   "id": "sec-setstartdaytime2",
+   "dll": "Database",
+   "export": "SetStartDayTime2",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "stacked statement after the WHERE value: the original runs its statement on no row and then the injected INSERT into AccountDB.CmpInj (+1 row); the rebuilt compares the whole literal and runs nothing else (same return 0) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "AccountDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 0,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_rows": {
+      "AccountDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "update\\ CGameUser\\ set\\ StartDay\\ =\\ '12\\-31\\-2025\\ 22:00:00',\\ EditDay\\ ='12\\-31\\-2025\\ 22:00:00',\\ RNo=NULL,\\ ServerName\\ ='CmpServer',\\ inuse='1',\\ SNo='0'\\ where\\ userid\\ =\\ 'cmpz';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ],
+     "expect_sql_contains": [
+      "update\\ CGameUser\\ set\\ StartDay\\ =\\ '12\\-31\\-2025\\ 22:00:00',\\ EditDay\\ ='12\\-31\\-2025\\ 22:00:00',\\ RNo=NULL,\\ ServerName\\ ='CmpServer',\\ inuse='1',\\ SNo='0'\\ where\\ userid\\ =\\ 'cmpz'';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz';INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "time32",
+     "value": 1767193200
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "0"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    }
+   ]
+  },
+  {
+   "id": "sec-setgameractive",
+   "dll": "Database",
+   "export": "SetGamerActive",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "stacked statement after the WHERE value: the original runs its statement on no row and then the injected INSERT into BillingDB.CmpInj (+1 row); the rebuilt compares the whole literal and runs nothing else (same return 1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "BillingDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "BillingDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "BillingDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_rows": {
+      "BillingDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "\\ UPDATE\\ Gamer2612\\ SET\\ Active=0\\ \\ WHERE\\ GameID\\ =\\ 'cmpz';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ],
+     "expect_sql_contains": [
+      "\\ UPDATE\\ Gamer2612\\ SET\\ Active=0\\ \\ WHERE\\ GameID\\ =\\ 'cmpz'';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz';INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "Excite2"
+    }
+   ]
+  },
+  {
+   "id": "sec-pcupdateregip",
+   "dll": "Database",
+   "export": "PCUPDateRegIP",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "stacked statement after the WHERE value: the original runs its statement on no row and then the injected INSERT into PCRoom.CmpInj (+1 row); the rebuilt compares the whole literal and runs nothing else (same return 1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "PCRoom.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "PCRoom.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "PCRoom.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_rows": {
+      "PCRoom.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "UPDATE\\ RegIPAddress\\ \\ SET\\ Active='1'\\ WHERE\\ userid='cmpz';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\ \\ AND\\ RNo\\ =708"
+     ],
+     "expect_sql_contains": [
+      "UPDATE\\ RegIPAddress\\ \\ SET\\ Active='1'\\ WHERE\\ userid='cmpz'';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\ \\ AND\\ RNo\\ =708\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz';INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "int",
+     "value": 708
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "sec-setgameuser",
+   "dll": "Database",
+   "export": "SetGameUser",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "stacked statement after the WHERE value: the original runs its statement on no row and then the injected INSERT into AccountDB.CmpInj (+1 row); the rebuilt compares the whole literal and runs nothing else (same return 1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "AccountDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_rows": {
+      "AccountDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "update\\ CGameUser\\ set\\ inuse\\ =\\ '1',\\ ServerName\\ =\\ 'CmpServer'\\ where\\ userid\\ =\\ 'cmpz';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ],
+     "expect_sql_contains": [
+      "update\\ CGameUser\\ set\\ inuse\\ =\\ '1',\\ ServerName\\ =\\ 'CmpServer'\\ where\\ userid\\ =\\ 'cmpz'';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz';INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": "sec-setgameuser2",
+   "dll": "Database",
+   "export": "SetGameUser2",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "stacked statement after the WHERE value: the original runs its statement on no row and then the injected INSERT into AccountDB.CmpInj (+1 row); the rebuilt compares the whole literal and runs nothing else (same return 1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "AccountDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_rows": {
+      "AccountDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "update\\ CGameUser\\ set\\ inuse\\ =\\ '0',\\ ServerName\\ =\\ '2026\\-01\\-01\\ 00:00:00',\\ StartDay\\ =\\ '2026\\-01\\-01\\ 00:00:00',\\ EditDay\\ =\\ '01\\-01\\-2026\\ 07:00:00',\\ RNo=9101\\ where\\ userid\\ =\\ 'cmpz';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ],
+     "expect_sql_contains": [
+      "update\\ CGameUser\\ set\\ inuse\\ =\\ '0',\\ ServerName\\ =\\ '2026\\-01\\-01\\ 00:00:00',\\ StartDay\\ =\\ '01\\-01\\-2026\\ 07:00:00',\\ EditDay\\ =\\ '01\\-01\\-2026\\ 07:00:00',\\ RNo=9101\\ where\\ userid\\ =\\ 'cmpz'';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ]
+    }
+   },
+   "note": "re-declared before the 009-S4 run: since 009-S4-7 the rebuilt writes the formatted tTime to StartDay (as EditDay) instead of the server name argument; only its expect_sql_contains changed",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz';INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "str",
+     "value": "2026-01-01 00:00:00"
+    },
+    {
+     "type": "str",
+     "value": "0"
+    },
+    {
+     "type": "int",
+     "value": 9101
+    },
+    {
+     "type": "time32",
+     "value": 1767225600
+    }
+   ]
+  },
+  {
+   "id": "sec-givyouitem-set",
+   "dll": "Database",
+   "export": "SetGiveYouItem",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "stacked statement after the WHERE value: the original runs its statement on no row and then the injected INSERT into GameLogDB.CmpInj (+1 row); the rebuilt compares the whole literal and runs nothing else (same return 0) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "GameLogDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0,
+     "expect_rows": {
+      "GameLogDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 0,
+     "expect_rows": {
+      "GameLogDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 1
+      }
+     ],
+     "expect_rows": {
+      "GameLogDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "UPDATE\\ GiveYouItem\\ SET\\ Flag='2'\\ ,\\ EditDay='<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ WHERE\\ GNo=9999\\ AND\\ userid\\ =\\ 'cmpz';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\ AND\\ Server='1'"
+     ],
+     "expect_sql_contains": [
+      "UPDATE\\ GiveYouItem\\ SET\\ Flag='2'\\ ,\\ EditDay='<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ WHERE\\ GNo=9999\\ AND\\ userid\\ =\\ 'cmpz'';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\ AND\\ Server='1'\\ \\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "int",
+     "value": 9999
+    },
+    {
+     "type": "str",
+     "value": "cmpz';INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": "sec-setgpcode",
+   "dll": "Database",
+   "export": "SetGameUserGPCode",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql",
+     "log"
+    ],
+    "fix": "009-S2",
+    "reason": "stacked statement after the WHERE value: the original runs its statement on no row and then the injected INSERT into AccountDB.CmpInj (+1 row); the rebuilt compares the whole literal and runs nothing else (same return 1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "AccountDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_log_absent": [
+      "where userid = 'cmpz';INSERT CmpInj"
+     ],
+     "expect_rows": {
+      "AccountDB.CmpInj": 0
+     },
+     "expect_log": [
+      "<HHMMSS>\\|SetGameUserGPCode\\ update\\ CGameUser\\ set\\ GPCode\\ =\\ 'PTP\\-RTH024',\\ RegistDay\\ =\\ '01\\-01\\-2026\\ 07:00:00',\\ EditDay\\ ='01\\-01\\-2026\\ 07:00:00',\\ \\ DisuseDay\\ =\\ NULL,\\ UsePeriod\\ =\\ 86400,\\ Channel='NTTBilling',\\ BNum=501\\ where\\ userid\\ =\\ 'cmpz'';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\ "
+     ],
+     "expect_sql_absent": [
+      "update\\ CGameUser\\ set\\ GPCode\\ =\\ 'PTP\\-RTH024',\\ RegistDay\\ =\\ '01\\-01\\-2026\\ 07:00:00',\\ EditDay\\ ='01\\-01\\-2026\\ 07:00:00',\\ \\ DisuseDay\\ =\\ NULL,\\ UsePeriod\\ =\\ 86400,\\ Channel='NTTBilling',\\ BNum=501\\ where\\ userid\\ =\\ 'cmpz';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ],
+     "expect_sql_contains": [
+      "update\\ CGameUser\\ set\\ GPCode\\ =\\ 'PTP\\-RTH024',\\ RegistDay\\ =\\ '01\\-01\\-2026\\ 07:00:00',\\ EditDay\\ ='01\\-01\\-2026\\ 07:00:00',\\ \\ DisuseDay\\ =\\ NULL,\\ UsePeriod\\ =\\ 86400,\\ Channel='NTTBilling',\\ BNum=501\\ where\\ userid\\ =\\ 'cmpz'';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz';INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 501
+    },
+    {
+     "type": "str",
+     "value": "PTP-RTH024"
+    },
+    {
+     "type": "time32",
+     "value": 1767225600
+    },
+    {
+     "type": "time32",
+     "value": 1769817600
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ],
+   "note": "tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order; expect_log entries are literal lines, one added line each, in the rebuilt's order"
+  },
+  {
+   "id": "sec-setpersonalmember",
+   "dll": "Database",
+   "export": "SetPersonalMember",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql",
+     "log"
+    ],
+    "fix": "009-S2",
+    "reason": "stacked statement after the WHERE value: the original runs its statement on no row and then the injected INSERT into AccountDB.CmpInj (+1 row); the rebuilt compares the whole literal and runs nothing else (same return 1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "AccountDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_log_absent": [
+      "where userid = 'cmpz';INSERT CmpInj"
+     ],
+     "expect_rows": {
+      "AccountDB.CmpInj": 0
+     },
+     "expect_log": [
+      "<HHMMSS>\\|SetPersonalMember\\ update\\ CPersonalMember\\ set\\ EXTERNAL_ID\\ =\\ 'cmpext9',\\ Channel='NTTBilling',\\ BNum=603\\ where\\ userid\\ =\\ 'cmpz'';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ],
+     "expect_sql_absent": [
+      "update\\ CPersonalMember\\ set\\ EXTERNAL_ID\\ =\\ 'cmpext9',\\ Channel='NTTBilling',\\ BNum=603\\ where\\ userid\\ =\\ 'cmpz';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ],
+     "expect_sql_contains": [
+      "update\\ CPersonalMember\\ set\\ EXTERNAL_ID\\ =\\ 'cmpext9',\\ Channel='NTTBilling',\\ BNum=603\\ where\\ userid\\ =\\ 'cmpz'';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz';INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 603
+    },
+    {
+     "type": "str",
+     "value": "cmpext9"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ],
+   "note": "tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order; expect_log entries are literal lines, one added line each, in the rebuilt's order"
+  },
+  {
+   "id": "sec-setbilling",
+   "dll": "Database",
+   "export": "SetBilling",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql",
+     "log"
+    ],
+    "fix": "009-S2",
+    "reason": "stacked statement after the WHERE value: the original runs its statement on no row and then the injected INSERT into BillingDB.CmpInj (+1 row); the rebuilt compares the whole literal and runs nothing else (same return 1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "BillingDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "BillingDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "BillingDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_log_absent": [
+      "PRISTONTALE_ID = 'cmpz';INSERT CmpInj"
+     ],
+     "expect_rows": {
+      "BillingDB.CmpInj": 0
+     },
+     "expect_log": [
+      "<HHMMSS>\\|SetBilling\\ DB\\ update\\ Excite\\ set\\ UPDATE_CHECK\\ =\\ 'U'\\ \\ where\\ PRISTONTALE_ID\\ =\\ 'cmpz'';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\ and\\ \\ NUM\\ =\\ 901\\ and\\ UPDATE_CHECK='N'\\ "
+     ],
+     "expect_sql_absent": [
+      "update\\ Excite\\ set\\ UPDATE_CHECK\\ =\\ 'U'\\ \\ where\\ PRISTONTALE_ID\\ =\\ 'cmpz';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\ and\\ \\ NUM\\ =\\ 901\\ and\\ UPDATE_CHECK='N'"
+     ],
+     "expect_sql_contains": [
+      "update\\ Excite\\ set\\ UPDATE_CHECK\\ =\\ 'U'\\ \\ where\\ PRISTONTALE_ID\\ =\\ 'cmpz'';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\ and\\ \\ NUM\\ =\\ 901\\ and\\ UPDATE_CHECK='N'\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz';INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "str",
+     "value": "Excite"
+    },
+    {
+     "type": "int",
+     "value": 901
+    },
+    {
+     "type": "str",
+     "value": "D001"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ],
+   "note": "tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order; expect_log entries are literal lines, one added line each, in the rebuilt's order"
+  },
+  {
+   "id": "sec-setstartday",
+   "dll": "Database",
+   "export": "SetStartDay",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "stacked statement after the WHERE value: the original runs its statement on no row and then the injected INSERT into AccountDB.CmpInj (+1 row); the rebuilt compares the whole literal and runs nothing else (same return 1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "AccountDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_rows": {
+      "AccountDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "update\\ CGameUser\\ set\\ StartDay\\ =\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ where\\ userid\\ =\\ 'cmpz';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ],
+     "expect_sql_contains": [
+      "update\\ CGameUser\\ set\\ StartDay\\ =\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ where\\ userid\\ =\\ 'cmpz'';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz';INSERT CmpInj VALUES(1)--"
+    }
+   ]
+  },
+  {
+   "id": "sec-setlastdayinuse",
+   "dll": "Database",
+   "export": "SetLastDayInuse",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "stacked statement after the WHERE value: the original runs its statement on no row and then the injected INSERT into AccountDB.CmpInj (+1 row); the rebuilt compares the whole literal and runs nothing else (same return 1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "AccountDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_rows": {
+      "AccountDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "UPDATE\\ CGameUser\\ SET\\ LastDay\\ =\\ '10\\-01\\-2026\\ 00:00:00',\\ inuse='0',\\ RNo=NULL,\\ SNo=NULL\\ \\ WHERE\\ userid\\ =\\ 'cmpz';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\ and\\ ServerName='CmpServer'"
+     ],
+     "expect_sql_contains": [
+      "UPDATE\\ CGameUser\\ SET\\ LastDay\\ =\\ '10\\-01\\-2026\\ 00:00:00',\\ inuse='0',\\ RNo=NULL,\\ SNo=NULL\\ \\ WHERE\\ userid\\ =\\ 'cmpz'';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\ and\\ ServerName='CmpServer'\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz';INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "time32",
+     "value": 1790787600
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    }
+   ]
+  },
+  {
+   "id": "sec-seteditdaypc",
+   "dll": "Database",
+   "export": "SetEditDayPC",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "stacked statement after the WHERE value: the original runs its statement on no row and then the injected INSERT into AccountDB.CmpInj (+1 row); the rebuilt compares the whole literal and runs nothing else (same return 1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "AccountDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_rows": {
+      "AccountDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "update\\ CGameUser\\ set\\ EditDay\\ =\\ '11\\-20\\-2026\\ 08:00:00'\\ where\\ userid\\ =\\ 'cmpz';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ],
+     "expect_sql_contains": [
+      "update\\ CGameUser\\ set\\ EditDay\\ =\\ '11\\-20\\-2026\\ 08:00:00'\\ where\\ userid\\ =\\ 'cmpz'';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz';INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "time32",
+     "value": 1795136400
+    }
+   ]
+  },
+  {
+   "id": "sec-seteditdayrnopc",
+   "dll": "Database",
+   "export": "SetEditDayRNoPC",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "stacked statement after the WHERE value: the original runs its statement on no row and then the injected INSERT into AccountDB.CmpInj (+1 row); the rebuilt compares the whole literal and runs nothing else (same return 1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "AccountDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_rows": {
+      "AccountDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "update\\ CGameUser\\ set\\ EditDay\\ =\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ RNo=77\\ where\\ userid\\ =\\ 'cmpz';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ],
+     "expect_sql_contains": [
+      "update\\ CGameUser\\ set\\ EditDay\\ =\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ RNo=77\\ where\\ userid\\ =\\ 'cmpz'';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz';INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "int",
+     "value": 77
+    }
+   ]
+  },
+  {
+   "id": "sec-seteditdayrnopctime",
+   "dll": "Database",
+   "export": "SetEditDayRNoPCTime",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "stacked statement after the WHERE value: the original runs its statement on no row and then the injected INSERT into AccountDB.CmpInj (+1 row); the rebuilt compares the whole literal and runs nothing else (same return 1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "AccountDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_rows": {
+      "AccountDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "update\\ CGameUser\\ set\\ EditDay\\ =\\ '12\\-05\\-2026\\ 10:20:30',\\ RNo=78\\ where\\ userid\\ =\\ 'cmpz';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ],
+     "expect_sql_contains": [
+      "update\\ CGameUser\\ set\\ EditDay\\ =\\ '12\\-05\\-2026\\ 10:20:30',\\ RNo=78\\ where\\ userid\\ =\\ 'cmpz'';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz';INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "int",
+     "value": 78
+    },
+    {
+     "type": "time32",
+     "value": 1796440830
+    }
+   ]
+  },
+  {
+   "id": "sec-setlastday",
+   "dll": "Database",
+   "export": "SetLastDay",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "stacked statement after the WHERE value: the original runs its statement on no row and then the injected INSERT into AccountDB.CmpInj (+1 row); the rebuilt compares the whole literal and runs nothing else (same return 1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "AccountDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_rows": {
+      "AccountDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "update\\ CGameUser\\ set\\ LastDay\\ =\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ RNo=NULL\\ where\\ userid\\ =\\ 'cmpz';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ],
+     "expect_sql_contains": [
+      "update\\ CGameUser\\ set\\ LastDay\\ =\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ RNo=NULL\\ where\\ userid\\ =\\ 'cmpz'';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz';INSERT CmpInj VALUES(1)--"
+    }
+   ]
+  },
+  {
+   "id": "sec-getgameuser",
+   "dll": "Database",
+   "export": "GetGameUser",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "stacked statement after the WHERE value: the original runs its statement on no row and then the injected INSERT into AccountDB.CmpInj (+1 row); the rebuilt compares the whole literal and runs nothing else (same return 1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "AccountDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_rows": {
+      "AccountDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "update\\ CGameUser\\ set\\ inuse\\ =\\ '1',\\ ServerName\\ =\\ 'CmpServer'\\ where\\ userid\\ =\\ 'cmpz';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ],
+     "expect_sql_contains": [
+      "update\\ CGameUser\\ set\\ inuse\\ =\\ '1',\\ ServerName\\ =\\ 'CmpServer'\\ where\\ userid\\ =\\ 'cmpz'';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz';INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": "sec-setgameusermx",
+   "dll": "Database",
+   "export": "SetGameUserMX",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "stacked statement after the WHERE value: the original runs its statement on no row and then the injected INSERT into AccountDB.CmpInj (+1 row); the rebuilt compares the whole literal and runs nothing else (same return 1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "AccountDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "AccountDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_rows": {
+      "AccountDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "UPDATE\\ CGameUser\\ SET\\ MXServer\\ =\\ 'CmpServer',\\ MXChar\\ =\\ 'CmpChar',\\ MXLevel=60,\\ MXType=2,\\ MXExp=7000000000\\ \\ WHERE\\ userid\\ =\\ 'cmpz';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ],
+     "expect_sql_contains": [
+      "UPDATE\\ CGameUser\\ SET\\ MXServer\\ =\\ 'CmpServer',\\ MXChar\\ =\\ 'CmpChar',\\ MXLevel=60,\\ MXType=2,\\ MXExp=7000000000\\ \\ WHERE\\ userid\\ =\\ 'cmpz'';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz';INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "int",
+     "value": 60
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "i64",
+     "value": 7000000000
+    }
+   ]
+  },
+  {
+   "id": "sec-pcdelregip",
+   "dll": "Database",
+   "export": "PCDelRegIP",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in the user id of the DELETE: the original deletes fixture RegIPAddress 616 of cmpsdel (-1 row); the rebuilt compares the literal id and deletes nothing (both return 1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "PCRoom.RegIPAddress": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "PCRoom.RegIPAddress": -1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "PCRoom.RegIPAddress": -1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_rows": {
+      "PCRoom.RegIPAddress": 0
+     },
+     "expect_sql_absent": [
+      "DELETE\\ FROM\\ RegIPAddress\\ \\ WHERE\\ userid='cmpz'\\ OR\\ userid='cmpsdel'\\ AND\\ RNo\\ =616"
+     ],
+     "expect_sql_contains": [
+      "DELETE\\ FROM\\ RegIPAddress\\ \\ WHERE\\ userid='cmpz''\\ OR\\ userid=''cmpsdel'\\ AND\\ RNo\\ =616\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz' OR userid='cmpsdel"
+    },
+    {
+     "type": "int",
+     "value": 616
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "sec-uutlog",
+   "dll": "Database",
+   "export": "UserUseTimeLog",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "the value closes the VALUES list (remaining columns as constants) and stacks INSERT GameLogDB.CmpInj: the original inserts its row and the extra CmpInj row; the rebuilt inserts one row holding the whole payload as data (column wide enough), no CmpInj row (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "GameLogDB.UserUseTimeLog{YYMM}": null,
+    "GameLogDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "GameLogDB.UserUseTimeLog{YYMM}": 1,
+      "GameLogDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "GameLogDB.UserUseTimeLog{YYMM}": 1,
+      "GameLogDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 2
+      }
+     ],
+     "expect_rows": {
+      "GameLogDB.UserUseTimeLog{YYMM}": 1,
+      "GameLogDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "insert\\ into\\ UserUseTimeLog2612\\ \\(UserID,\\ GameLogonID,GPCode,\\ ServerName,\\ UsePeriod,\\ IP\\ \\)\\ values\\('cmpb1','CmpChar','PTP\\-RTD001','CmpServer',\\ 60,\\ '127\\.0\\.0\\.1'\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ UserUseTimeLog2612\\ \\(UserID,\\ GameLogonID,GPCode,\\ ServerName,\\ UsePeriod,\\ IP\\ \\)\\ values\\('cmpb1','CmpChar','PTP\\-RTD001','CmpServer',\\ 60,\\ '127\\.0\\.0\\.1''\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\)"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpb1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1');INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RTD001"
+    },
+    {
+     "type": "int",
+     "value": 60
+    },
+    {
+     "type": "str",
+     "value": "flagA"
+    }
+   ]
+  },
+  {
+   "id": "sec-pcusetimelog",
+   "dll": "Database",
+   "export": "PCUseTimeLog",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "the value closes the VALUES list (remaining columns as constants) and stacks INSERT PCRoomLog.CmpInj: the original inserts its row and the extra CmpInj row; the rebuilt inserts one row holding the whole payload as data (column wide enough), no CmpInj row (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "PCRoomLog.PCUseTimeLog{YYMM}": null,
+    "PCRoomLog.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "PCRoomLog.PCUseTimeLog{YYMM}": 1,
+      "PCRoomLog.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "PCRoomLog.PCUseTimeLog{YYMM}": 1,
+      "PCRoomLog.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 6
+      }
+     ],
+     "expect_rows": {
+      "PCRoomLog.PCUseTimeLog{YYMM}": 1,
+      "PCRoomLog.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "insert\\ into\\ PCUseTimeLog2612\\(RNo,\\ UserID,GPCode,\\ ServerName,\\ UsePeriod,\\ IP,\\ SNo\\ \\)\\ values\\(501,\\ 'cmpb1','PTP\\-RUD001','CmpServer',\\ 60,\\ '192\\.0\\.2\\.21',\\ 'CmpSNo1'\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ PCUseTimeLog2612\\(RNo,\\ UserID,GPCode,\\ ServerName,\\ UsePeriod,\\ IP,\\ SNo\\ \\)\\ values\\(501,\\ 'cmpb1','PTP\\-RUD001','CmpServer',\\ 60,\\ '192\\.0\\.2\\.21',\\ 'CmpSNo1''\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\)"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "int",
+     "value": 501
+    },
+    {
+     "type": "str",
+     "value": "cmpb1"
+    },
+    {
+     "type": "str",
+     "value": "192.0.2.21"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "int",
+     "value": 60
+    },
+    {
+     "type": "str",
+     "value": "CmpSNo1');INSERT CmpInj VALUES(1)--"
+    }
+   ]
+  },
+  {
+   "id": "sec-pcusecountlog",
+   "dll": "Database",
+   "export": "PCUseCountLog",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "the value closes the VALUES list (remaining columns as constants) and stacks INSERT PCRoom.CmpInj: the original inserts its row and the extra CmpInj row; the rebuilt inserts one row holding the whole payload as data (column wide enough), no CmpInj row (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "PCRoom.PCUseCountLog{YYMM}": null,
+    "PCRoom.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "PCRoom.PCUseCountLog{YYMM}": 1,
+      "PCRoom.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "PCRoom.PCUseCountLog{YYMM}": 1,
+      "PCRoom.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 3
+      }
+     ],
+     "expect_rows": {
+      "PCRoom.PCUseCountLog{YYMM}": 1,
+      "PCRoom.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "insert\\ into\\ PCUseCountLog2612\\(RNo,\\ UserID,\\ GameLogonID,GPCode,\\ ServerName,\\ UsePeriod,\\ IP\\ ,RegistDay\\)\\ values\\(9101,\\ 'cmpc1','CmpChar','PTP\\-RUD030','CmpServer',\\ 3600,\\ '127\\.0\\.0\\.1',getdate\\(\\)\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-',\\ getdate\\(\\)\\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ PCUseCountLog2612\\(RNo,\\ UserID,\\ GameLogonID,GPCode,\\ ServerName,\\ UsePeriod,\\ IP\\ ,RegistDay\\)\\ values\\(9101,\\ 'cmpc1','CmpChar','PTP\\-RUD030','CmpServer',\\ 3600,\\ '127\\.0\\.0\\.1'',getdate\\(\\)\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-',\\ getdate\\(\\)\\)"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "int",
+     "value": 9101
+    },
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1',getdate());INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD030"
+    },
+    {
+     "type": "int",
+     "value": 3600
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "sec-hacklog",
+   "dll": "Database",
+   "export": "Hacklog",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "the value closes the VALUES list (remaining columns as constants) and stacks INSERT GameLogDB.CmpInj: the original inserts its row and the extra CmpInj row; the rebuilt inserts one row holding the whole payload as data (column wide enough), no CmpInj row (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "GameLogDB.HackLog{YYMM}": null,
+    "GameLogDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "GameLogDB.HackLog{YYMM}": 1,
+      "GameLogDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "GameLogDB.HackLog{YYMM}": 1,
+      "GameLogDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 6
+      }
+     ],
+     "expect_rows": {
+      "GameLogDB.HackLog{YYMM}": 1,
+      "GameLogDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "insert\\ into\\ HackLog2612\\(UserID,\\ CharType,\\ GameLogonId,GPCode,\\ HCode,\\ ServerName,\\ IP,\\ RegistDay\\ \\)\\ values\\('cmphack1',2,\\ 'CmpChar',\\ 'PTP\\-RUD001',42,'CmpServer','127\\.0\\.0\\.1',NULL\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-','<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ HackLog2612\\(UserID,\\ CharType,\\ GameLogonId,GPCode,\\ HCode,\\ ServerName,\\ IP,\\ RegistDay\\ \\)\\ values\\('cmphack1',2,\\ 'CmpChar',\\ 'PTP\\-RUD001',42,'CmpServer','127\\.0\\.0\\.1'',NULL\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-','<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\)"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmphack1"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "int",
+     "value": 42
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1',NULL);INSERT CmpInj VALUES(1)--"
+    }
+   ]
+  },
+  {
+   "id": "sec-gameonout",
+   "dll": "Database",
+   "export": "GameOnOut",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "the GUID value (SNo, first column) closes VALUES with 6 constants and stacks INSERT GameLogDB.CmpInj: the original inserts its GameOnRecord row and the CmpInj row; the rebuilt stores the 41-byte payload in SNo (varchar(43)), no CmpInj row (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": null,
+    "GameLogDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0,
+     "expect_rows": {
+      "GameLogDB.GameOnRecord": 1,
+      "GameLogDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 0,
+     "expect_rows": {
+      "GameLogDB.GameOnRecord": 1,
+      "GameLogDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 3
+      }
+     ],
+     "expect_rows": {
+      "GameLogDB.GameOnRecord": 1,
+      "GameLogDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "insert\\ into\\ GameOnRecord\\(SNo,\\ UserID,\\ GPCode,ServerName,\\ LogonTime,\\ IP,\\ RNo\\ \\)\\ values\\('g',1,1,1,1,1,1\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-','cmpgo1','PTP\\-RUD001','CmpServer',\\ '12\\-05\\-2026\\ 10:20:30','127\\.0\\.0\\.1',\\ 5\\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ GameOnRecord\\(SNo,\\ UserID,\\ GPCode,ServerName,\\ LogonTime,\\ IP,\\ RNo\\ \\)\\ values\\('g'',1,1,1,1,1,1\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-','cmpgo1','PTP\\-RUD001','CmpServer',\\ '12\\-05\\-2026\\ 10:20:30','127\\.0\\.0\\.1',\\ 5\\)"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpgo1"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "g',1,1,1,1,1,1);INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "time32",
+     "value": 1796440830
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 5
+    }
+   ]
+  },
+  {
+   "id": "sec-charrecordlog",
+   "dll": "Database",
+   "export": "CharRecordLog",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "the value closes the VALUES list (remaining columns as constants) and stacks INSERT GameLogDB.CmpInj: the original inserts its row and the extra CmpInj row; the rebuilt inserts one row holding the whole payload as data (column wide enough), no CmpInj row (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "GameLogDB.CharGameRecordLg": null,
+    "GameLogDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0,
+     "expect_rows": {
+      "GameLogDB.CharGameRecordLg": 1,
+      "GameLogDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 0,
+     "expect_rows": {
+      "GameLogDB.CharGameRecordLg": 1,
+      "GameLogDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 4
+      }
+     ],
+     "expect_rows": {
+      "GameLogDB.CharGameRecordLg": 1,
+      "GameLogDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "insert\\ into\\ CharGameRecordLg\\ \\(UserID,\\ CharType,\\ GameLogonID,GPCode,\\ ServerName,\\ IP,\\ GameLevel,\\ Exp,\\ GameMoney,\\ DisuseDay\\)\\ values\\('cmpscr1',2,\\ 'CmpChar','PTP\\-RUD001','CmpServer','127\\.0\\.0\\.1',1,1,1,NULL\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-',\\ 20,\\ 1000,\\ 777,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ CharGameRecordLg\\ \\(UserID,\\ CharType,\\ GameLogonID,GPCode,\\ ServerName,\\ IP,\\ GameLevel,\\ Exp,\\ GameMoney,\\ DisuseDay\\)\\ values\\('cmpscr1',2,\\ 'CmpChar','PTP\\-RUD001','CmpServer','127\\.0\\.0\\.1'',1,1,1,NULL\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-',\\ 20,\\ 1000,\\ 777,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\)"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpscr1"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1',1,1,1,NULL);INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "str",
+     "value": "CmpIgnored"
+    },
+    {
+     "type": "int",
+     "value": 20
+    },
+    {
+     "type": "i64",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 777
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "sec-charlog",
+   "dll": "Database",
+   "export": "CharLog",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "the value closes the VALUES list (remaining columns as constants) and stacks INSERT GameLogDB.CmpInj: the original inserts its row and the extra CmpInj row; the rebuilt inserts one row holding the whole payload as data (column wide enough), no CmpInj row (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "GameLogDB.CharGameRecordLg": null,
+    "GameLogDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0,
+     "expect_rows": {
+      "GameLogDB.CharGameRecordLg": 1,
+      "GameLogDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 0,
+     "expect_rows": {
+      "GameLogDB.CharGameRecordLg": 1,
+      "GameLogDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 4
+      }
+     ],
+     "expect_rows": {
+      "GameLogDB.CharGameRecordLg": 1,
+      "GameLogDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "insert\\ into\\ CharGameRecordLg\\ \\(UserID,\\ CharType,\\ GameLogonID,GPCode,\\ ServerName,\\ IP,\\ GameLevel,\\ Exp,\\ GameMoney,\\ DisuseDay\\)\\ values\\('cmpscl1',3,\\ 'CmpChar','PTP\\-RUD001','CmpServer','127\\.0\\.0\\.1',1,1,1,NULL\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-',\\ 12,\\ 3000,\\ 500,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ CharGameRecordLg\\ \\(UserID,\\ CharType,\\ GameLogonID,GPCode,\\ ServerName,\\ IP,\\ GameLevel,\\ Exp,\\ GameMoney,\\ DisuseDay\\)\\ values\\('cmpscl1',3,\\ 'CmpChar','PTP\\-RUD001','CmpServer','127\\.0\\.0\\.1'',1,1,1,NULL\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-',\\ 12,\\ 3000,\\ 500,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\)"
+     ]
+    }
+   },
+   "low32": [
+    "CharLog \\S+ (-?\\d+)"
+   ],
+   "reasons": {
+    "low32": "CharLog prints its 4-byte Exp with %I64d: in the original the high 32 bits are stack garbage; the rebuilt widens the value since 009-S4-2. Only the low 32 bits are compared"
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpscl1"
+    },
+    {
+     "type": "int",
+     "value": 3
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1',1,1,1,NULL);INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "int",
+     "value": 12
+    },
+    {
+     "type": "int",
+     "value": 3000
+    },
+    {
+     "type": "int",
+     "value": 500
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "sec-gamelog-old",
+   "dll": "Database",
+   "export": "GameLog_old",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "the value closes the VALUES list (remaining columns as constants) and stacks INSERT GameLogDB.CmpInj: the original inserts its row and the extra CmpInj row; the rebuilt inserts one row holding the whole payload as data (column wide enough), no CmpInj row (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "GameLogDB.LogonLog{YYMM}": null,
+    "GameLogDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0,
+     "expect_rows": {
+      "GameLogDB.LogonLog{YYMM}": 1,
+      "GameLogDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 0,
+     "expect_rows": {
+      "GameLogDB.LogonLog{YYMM}": 1,
+      "GameLogDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 4
+      }
+     ],
+     "expect_rows": {
+      "GameLogDB.LogonLog{YYMM}": 1,
+      "GameLogDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "insert\\ into\\ LogonLog2612\\(SNo,\\ GameLogonID,GPCode,\\ UserID,\\ CharType,\\ LogonTime,\\ ServerName,\\ IP\\ \\)\\ values\\('11111111\\-2222\\-3333\\-4444\\-555555555555','CmpChar','PTP\\-RUD001','cmpagl',\\ 2,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>','CmpServer','127\\.0\\.0\\.1'\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ LogonLog2612\\(SNo,\\ GameLogonID,GPCode,\\ UserID,\\ CharType,\\ LogonTime,\\ ServerName,\\ IP\\ \\)\\ values\\('11111111\\-2222\\-3333\\-4444\\-555555555555','CmpChar','PTP\\-RUD001','cmpagl',\\ 2,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>','CmpServer','127\\.0\\.0\\.1''\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\)"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagl"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1');INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "raw",
+     "dwords": [
+      286331153,
+      858989090,
+      1431651396,
+      1431655765
+     ]
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 2000
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "sec-gamelog",
+   "dll": "Database",
+   "export": "GameLog",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "the value closes the VALUES list (remaining columns as constants) and stacks INSERT GameLogDB.CmpInj: the original inserts its row and the extra CmpInj row; the rebuilt inserts one row holding the whole payload as data (column wide enough), no CmpInj row (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "GameLogDB.LogonLog{YYMM}": null,
+    "GameLogDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0,
+     "expect_rows": {
+      "GameLogDB.LogonLog{YYMM}": 1,
+      "GameLogDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 0,
+     "expect_rows": {
+      "GameLogDB.LogonLog{YYMM}": 1,
+      "GameLogDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 4
+      }
+     ],
+     "expect_rows": {
+      "GameLogDB.LogonLog{YYMM}": 1,
+      "GameLogDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "insert\\ into\\ LogonLog2612\\(SNo,\\ GameLogonID,GPCode,\\ UserID,\\ CharType,\\ LogonTime,\\ ServerName,\\ IP\\ \\)\\ values\\('11111111\\-2222\\-3333\\-4444\\-555555555555','CmpChar','PTP\\-RUD001','cmpagl',\\ 2,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>','CmpServer','127\\.0\\.0\\.1'\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ LogonLog2612\\(SNo,\\ GameLogonID,GPCode,\\ UserID,\\ CharType,\\ LogonTime,\\ ServerName,\\ IP\\ \\)\\ values\\('11111111\\-2222\\-3333\\-4444\\-555555555555','CmpChar','PTP\\-RUD001','cmpagl',\\ 2,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>','CmpServer','127\\.0\\.0\\.1''\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\)"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagl"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1');INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 2000
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "sec-gamelogtime-old",
+   "dll": "Database",
+   "export": "GameLogTime_old",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "the value closes the VALUES list (remaining columns as constants) and stacks INSERT GameLogDB.CmpInj: the original inserts its row and the extra CmpInj row; the rebuilt inserts one row holding the whole payload as data (column wide enough), no CmpInj row (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "GameLogDB.LogonLog2603": null,
+    "GameLogDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0,
+     "expect_rows": {
+      "GameLogDB.LogonLog2603": 1,
+      "GameLogDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 0,
+     "expect_rows": {
+      "GameLogDB.LogonLog2603": 1,
+      "GameLogDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 4
+      }
+     ],
+     "expect_rows": {
+      "GameLogDB.LogonLog2603": 1,
+      "GameLogDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "insert\\ into\\ LogonLog2603\\(SNo,\\ GameLogonID,GPCode,\\ UserID,\\ CharType,\\ LogonTime,\\ ServerName,\\ IP\\ \\)\\ values\\('11111111\\-2222\\-3333\\-4444\\-555555555555','CmpChar','PTP\\-RUD001','cmpagl',\\ 2,\\ '2026\\-03\\-15\\ 10:20:30','CmpServer','127\\.0\\.0\\.1'\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ LogonLog2603\\(SNo,\\ GameLogonID,GPCode,\\ UserID,\\ CharType,\\ LogonTime,\\ ServerName,\\ IP\\ \\)\\ values\\('11111111\\-2222\\-3333\\-4444\\-555555555555','CmpChar','PTP\\-RUD001','cmpagl',\\ 2,\\ '2026\\-03\\-15\\ 10:20:30','CmpServer','127\\.0\\.0\\.1''\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\)"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagl"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1');INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "raw",
+     "dwords": [
+      286331153,
+      858989090,
+      1431651396,
+      1431655765
+     ]
+    },
+    {
+     "type": "raw",
+     "dwords": [
+      198634,
+      983040,
+      1310730,
+      30
+     ]
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 2000
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "sec-gamelogtime",
+   "dll": "Database",
+   "export": "GameLogTime",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "the value closes the VALUES list (remaining columns as constants) and stacks INSERT GameLogDB.CmpInj: the original inserts its row and the extra CmpInj row; the rebuilt inserts one row holding the whole payload as data (column wide enough), no CmpInj row (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "GameLogDB.LogonLog2603": null,
+    "GameLogDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0,
+     "expect_rows": {
+      "GameLogDB.LogonLog2603": 1,
+      "GameLogDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 0,
+     "expect_rows": {
+      "GameLogDB.LogonLog2603": 1,
+      "GameLogDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 4
+      }
+     ],
+     "expect_rows": {
+      "GameLogDB.LogonLog2603": 1,
+      "GameLogDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "insert\\ into\\ LogonLog2603\\(SNo,\\ GameLogonID,GPCode,\\ UserID,\\ CharType,\\ LogonTime,\\ ServerName,\\ IP\\ \\)\\ values\\('11111111\\-2222\\-3333\\-4444\\-555555555555','CmpChar','PTP\\-RUD001','cmpagl',\\ 2,\\ '2026\\-03\\-15\\ 10:20:30','CmpServer','127\\.0\\.0\\.1'\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ LogonLog2603\\(SNo,\\ GameLogonID,GPCode,\\ UserID,\\ CharType,\\ LogonTime,\\ ServerName,\\ IP\\ \\)\\ values\\('11111111\\-2222\\-3333\\-4444\\-555555555555','CmpChar','PTP\\-RUD001','cmpagl',\\ 2,\\ '2026\\-03\\-15\\ 10:20:30','CmpServer','127\\.0\\.0\\.1''\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\)"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpagl"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1');INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "raw",
+     "dwords": [
+      198634,
+      983040,
+      1310730,
+      30
+     ]
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 2000
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "sec-setgpcodelog",
+   "dll": "Database",
+   "export": "SetGameUserGPCodeLog",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "the value closes the VALUES list (remaining columns as constants) and stacks INSERT BillingLogDB.CmpInj: the original inserts its row and the extra CmpInj row; the rebuilt inserts one row holding the whole payload as data (column wide enough), no CmpInj row (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "BillingLogDB.GameUserLog": null,
+    "BillingLogDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "BillingLogDB.GameUserLog": 1,
+      "BillingLogDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "BillingLogDB.GameUserLog": 1,
+      "BillingLogDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 5
+      }
+     ],
+     "expect_rows": {
+      "BillingLogDB.GameUserLog": 1,
+      "BillingLogDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "insert\\ into\\ GameUserLog\\ \\(BNum,\\ ChannelName,\\ UserID,\\ Operator,\\ OperCode,\\ Note\\ \\)\\ \\ values\\(902,\\ 'Excite','cmpbill2','CmpServer','G1','cmp\\ memo'\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ GameUserLog\\ \\(BNum,\\ ChannelName,\\ UserID,\\ Operator,\\ OperCode,\\ Note\\ \\)\\ \\ values\\(902,\\ 'Excite','cmpbill2','CmpServer','G1','cmp\\ memo''\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\)"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "int",
+     "value": 902
+    },
+    {
+     "type": "str",
+     "value": "Excite"
+    },
+    {
+     "type": "str",
+     "value": "cmpbill2"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "G1"
+    },
+    {
+     "type": "str",
+     "value": "cmp memo');INSERT CmpInj VALUES(1)--"
+    }
+   ]
+  },
+  {
+   "id": "sec-settcode",
+   "dll": "Database",
+   "export": "SetTCode",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "the server name closes VALUES with RegistDay NULL and stacks INSERT GameLogDB.CmpInj: the original inserts both rows, then its GetTCode (RegistDay = date) finds no row and returns 0; the rebuilt stores the payload as the server name with the date, and GetTCode returns the new TCode 1 (empty TCode2612 of this file; SetTCode names its table from the call's time argument 2026-12-05, not the run date, so the name is fixed, not {YYMM}); the SELECT TCode statement is the same text on both sides and differs only in the cursor's @p5 output (0 rows on the original, 1 on the rebuilt, because GetTCode now finds the row), so its expect_sql_absent / expect_sql_contains pin the whole sp_cursoropen call including @p5 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "GameLogDB.TCode2612": null,
+    "GameLogDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0,
+     "expect_rows": {
+      "GameLogDB.TCode2612": 1,
+      "GameLogDB.CmpInj": 1
+     },
+     "expect_sql_rows": [
+      {
+       "statement": "\\ SELECT\\ TCode\\ FROM\\ TCode2612\\ WHERE\\ \\(\\(CharName\\ =\\ 'CmpC'\\)\\ AND\\ \\(TCharName\\ =\\ 'CmpD'\\)\\ \\ OR\\ \\(CharName\\ =\\ 'CmpD'\\)\\ AND\\ \\(TCharName\\ =\\ 'CmpC'\\)\\)\\ \\ AND\\ RegistDay='12\\-05\\-2026\\ 10:20:30'\\\t",
+       "rows": 0
+      }
+     ]
+    },
+    "baseline-006": {
+     "expect_return": 0,
+     "expect_rows": {
+      "GameLogDB.TCode2612": 1,
+      "GameLogDB.CmpInj": 1
+     },
+     "expect_sql_rows": [
+      {
+       "statement": "\\ SELECT\\ TCode\\ FROM\\ TCode2612\\ WHERE\\ \\(\\(CharName\\ =\\ 'CmpC'\\)\\ AND\\ \\(TCharName\\ =\\ 'CmpD'\\)\\ \\ OR\\ \\(CharName\\ =\\ 'CmpD'\\)\\ AND\\ \\(TCharName\\ =\\ 'CmpC'\\)\\)\\ \\ AND\\ RegistDay='12\\-05\\-2026\\ 10:20:30'\\\t",
+       "rows": 0
+      }
+     ]
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 2
+      }
+     ],
+     "expect_rows": {
+      "GameLogDB.TCode2612": 1,
+      "GameLogDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "insert\\ into\\ TCode2612\\ \\(CharName,\\ TCharName,\\ ServerName,\\ RegistDay\\)\\ values\\('CmpC','CmpD','CmpServer',NULL\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-','12\\-05\\-2026\\ 10:20:30'\\)",
+      "declare\\ @p1\\ int\\\nset\\ @p1=<N>\\\ndeclare\\ @p3\\ int\\\nset\\ @p3=8\\\ndeclare\\ @p4\\ int\\\nset\\ @p4=1\\\ndeclare\\ @p5\\ int\\\nset\\ @p5=0\\\nexec\\ sp_cursoropen\\ @p1\\ output,N'\\ SELECT\\ TCode\\ FROM\\ TCode2612\\ WHERE\\ \\(\\(CharName\\ =\\ ''CmpC''\\)\\ AND\\ \\(TCharName\\ =\\ ''CmpD''\\)\\ \\ OR\\ \\(CharName\\ =\\ ''CmpD''\\)\\ AND\\ \\(TCharName\\ =\\ ''CmpC''\\)\\)\\ \\ AND\\ RegistDay=''12\\-05\\-2026\\ 10:20:30''\\\t',@p3\\ output,@p4\\ output,@p5\\ output\\\nselect\\ @p1,\\ @p3,\\ @p4,\\ @p5"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ TCode2612\\ \\(CharName,\\ TCharName,\\ ServerName,\\ RegistDay\\)\\ values\\('CmpC','CmpD','CmpServer'',NULL\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-','12\\-05\\-2026\\ 10:20:30'\\)"
+     ],
+     "expect_sql_rows": [
+      {
+       "statement": "\\ SELECT\\ TCode\\ FROM\\ TCode2612\\ WHERE\\ \\(\\(CharName\\ =\\ 'CmpC'\\)\\ AND\\ \\(TCharName\\ =\\ 'CmpD'\\)\\ \\ OR\\ \\(CharName\\ =\\ 'CmpD'\\)\\ AND\\ \\(TCharName\\ =\\ 'CmpC'\\)\\)\\ \\ AND\\ RegistDay='12\\-05\\-2026\\ 10:20:30'\\\t",
+       "rows": 1
+      }
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "CmpC"
+    },
+    {
+     "type": "str",
+     "value": "CmpD"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer',NULL);INSERT CmpInj VALUES(1)--"
+    },
+    {
+     "type": "time32",
+     "value": 1796440830
+    }
+   ]
+  },
+  {
+   "id": "sec-logitemrecord",
+   "dll": "Database",
+   "export": "LogITEMRecord",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "UserID (no NUL in its 32-byte field, so it runs into CharName, which reads '5,6,7,8)--') closes the VALUES row and adds a second one: the original inserts 2 IL rows for its one item; the rebuilt inserts 1 row with the 43-byte id as data (IL.UserID varchar(50)) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "ItemLogDB.IL": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0,
+     "expect_rows": {
+      "ItemLogDB.IL": 2
+     }
+    },
+    "baseline-006": {
+     "expect_return": 0,
+     "expect_rows": {
+      "ItemLogDB.IL": 2
+     }
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "text": "x',1,2,3,4,5,6,7,8),('y',1,2,3,4,5,6,7,8)--"
+      }
+     ],
+     "expect_rows": {
+      "ItemLogDB.IL": 1
+     },
+     "expect_sql_absent": [
+      "INSERT\\ INTO\\ \\ IL\\(UserId,CharName,IP,\\ Flag,\\ ItemCount,\\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ \\ VALUES\\ \\('x',1,2,3,4,5,6,7,8\\),\\('y',1,2,3,4,5,6,7,8\\)\\-\\-',\\ ',5,6,7,8\\)\\-\\-',\\ '127\\.0\\.0\\.1',\\ 1,\\ 1,\\ 41001,\\ 701,\\ 702,'<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\)"
+     ],
+     "expect_sql_contains": [
+      "INSERT\\ INTO\\ \\ IL\\(UserId,CharName,IP,\\ Flag,\\ ItemCount,\\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ \\ VALUES\\ \\('x'',1,2,3,4,5,6,7,8\\),\\(''y'',1,2,3,4,5,6,7,8\\)\\-\\-',\\ ',5,6,7,8\\)\\-\\-',\\ '127\\.0\\.0\\.1',\\ 1,\\ 1,\\ 41001,\\ 701,\\ 702,'<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\)"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpslir"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "x',1,2,3,4,5,6,7,8),('y',1,2,3,4,5,6,7,8)--"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "i32": 1
+      },
+      {
+       "off": 72,
+       "i32": 41001
+      },
+      {
+       "off": 76,
+       "i32": 701
+      },
+      {
+       "off": 80,
+       "i32": 702
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sec-dbcs-lead-quote",
+   "dll": "Database",
+   "export": "SetBillingLog",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "DBCS: Shift-JIS lead byte 0x82 right before the quote in the memo. The original closes the literal and runs the stacked INSERT BillingLogDB.CmpInj; the rebuilt doubles the quote byte-wise, so the memo stays one literal (on this ACP 1252 machine 0x82 reaches the server as U+201A) and no extra statement runs (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "BillingLogDB.ChannelLog": null,
+    "BillingLogDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "BillingLogDB.ChannelLog": 1,
+      "BillingLogDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "BillingLogDB.ChannelLog": 1,
+      "BillingLogDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "text": "cmp‚');INSERT CmpInj VALUES(1)--"
+      }
+     ],
+     "expect_rows": {
+      "BillingLogDB.ChannelLog": 1,
+      "BillingLogDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "insert\\ into\\ ChannelLog\\ \\(BNum,\\ ChannelName,\\ UserID,\\ Operater,\\ OperCode,\\ Note\\ \\)\\ \\ values\\(901,\\ 'Excite','cmpbill1','CmpServer','U1','cmp‚'\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ ChannelLog\\ \\(BNum,\\ ChannelName,\\ UserID,\\ Operater,\\ OperCode,\\ Note\\ \\)\\ \\ values\\(901,\\ 'Excite','cmpbill1','CmpServer','U1','cmp‚''\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\)"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "int",
+     "value": 901
+    },
+    {
+     "type": "str",
+     "value": "Excite"
+    },
+    {
+     "type": "str",
+     "value": "cmpbill1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "U1"
+    },
+    {
+     "type": "str",
+     "value": "cmp\u0082');INSERT CmpInj VALUES(1)--"
+    }
+   ]
+  },
+  {
+   "id": "sec-dbcs-trailing-lead",
+   "dll": "Database",
+   "export": "SetBillingLog",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "DBCS: the operator name ends in a lone lead byte 0x82 and the next quoted field (OperCode 'U1') follows in the same INSERT; the memo carries a stacked INSERT. Rebuilt: 'Cmp' + U+201A stays its own literal, the memo is one doubled literal, no CmpInj row; the original runs the stacked INSERT (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "BillingLogDB.ChannelLog": null,
+    "BillingLogDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "BillingLogDB.ChannelLog": 1,
+      "BillingLogDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "BillingLogDB.ChannelLog": 1,
+      "BillingLogDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "text": "Cmp‚",
+       "plain": true,
+       "reason": "the value ending in the lone lead byte has no quote: it must still be its own literal, closed before the next quoted field"
+      },
+      {
+       "arg": 5
+      }
+     ],
+     "expect_rows": {
+      "BillingLogDB.ChannelLog": 1,
+      "BillingLogDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "insert\\ into\\ ChannelLog\\ \\(BNum,\\ ChannelName,\\ UserID,\\ Operater,\\ OperCode,\\ Note\\ \\)\\ \\ values\\(901,\\ 'Excite','cmpbill1','Cmp‚','U1','m'\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ ChannelLog\\ \\(BNum,\\ ChannelName,\\ UserID,\\ Operater,\\ OperCode,\\ Note\\ \\)\\ \\ values\\(901,\\ 'Excite','cmpbill1','Cmp‚','U1','m''\\);INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\)"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "int",
+     "value": 901
+    },
+    {
+     "type": "str",
+     "value": "Excite"
+    },
+    {
+     "type": "str",
+     "value": "cmpbill1"
+    },
+    {
+     "type": "str",
+     "value": "Cmp\u0082"
+    },
+    {
+     "type": "str",
+     "value": "U1"
+    },
+    {
+     "type": "str",
+     "value": "m');INSERT CmpInj VALUES(1)--"
+    }
+   ]
+  },
+  {
+   "id": "sec-getgamer",
+   "dll": "Database",
+   "export": "GetGamer",
+   "expect_diff": {
+    "fields": [
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "split string (' + ') in a string argument: the original runs the concatenation as code (no such GameID either way); the rebuilt sends one doubled literal. Both take the same path (return 0), so only the SQL text differs (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ PortalID,StartDay,\\ EndDay\\ \\ FROM\\ Gamer2612\\ \\ WHERE\\ GameID\\ =\\ ''cmpz''\\+''g1''\\ AND\\ Active=1\\ "
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ PortalID,StartDay,\\ EndDay\\ \\ FROM\\ Gamer2612\\ \\ WHERE\\ GameID\\ =\\ 'cmpz''\\+''g1'\\ AND\\ Active=1\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz'+'g1"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "str",
+     "value": "Excite"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32
+    }
+   ]
+  },
+  {
+   "id": "sec-gamelogtime-get",
+   "dll": "Database",
+   "export": "GetGameLogStartEndTime",
+   "expect_diff": {
+    "fields": [
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "split string (' + ') in a string argument: the original runs the concatenation as code (no such user either way); the rebuilt sends one doubled literal. Both take the same path (return -1), so only the SQL text differs (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -1
+    },
+    "baseline-006": {
+     "expect_return": -1
+    },
+    "rebuilt": {
+     "expect_return": -1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ TOP\\ 1\\ LogonTime\\ FROM\\ \\ LogonLog2612\\ \\ WHERE\\ UserID=''cmpz''\\+''l1''\\ ORDER\\ BY\\ LogonTime\\ DESC"
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ TOP\\ 1\\ LogonTime\\ FROM\\ \\ LogonLog2612\\ \\ WHERE\\ UserID='cmpz''\\+''l1'\\ ORDER\\ BY\\ LogonTime\\ DESC"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz'+'l1"
+    },
+    {
+     "type": "buf",
+     "preset": "SYSTEMTIME",
+     "time": "2000-01-02 03:04:05.006"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "sec-gettcode",
+   "dll": "Database",
+   "export": "GetTCode",
+   "expect_diff": {
+    "fields": [
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "split string (' + ') in a string argument: the original runs the concatenation as code (the name appears twice, no row); the rebuilt sends one doubled literal. Both take the same path (return 0), so only the SQL text differs (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ TCode\\ FROM\\ TCode2612\\ WHERE\\ \\(\\(CharName\\ =\\ ''CmpZ''\\+''A''\\)\\ AND\\ \\(TCharName\\ =\\ ''CmpB''\\)\\ \\ OR\\ \\(CharName\\ =\\ ''CmpB''\\)\\ AND\\ \\(TCharName\\ =\\ ''CmpZ''\\+''A''\\)\\)\\ \\ AND\\ RegistDay=''12\\-05\\-2026\\ 10:20:31''\\\t"
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ TCode\\ FROM\\ TCode2612\\ WHERE\\ \\(\\(CharName\\ =\\ 'CmpZ''\\+''A'\\)\\ AND\\ \\(TCharName\\ =\\ 'CmpB'\\)\\ \\ OR\\ \\(CharName\\ =\\ 'CmpB'\\)\\ AND\\ \\(TCharName\\ =\\ 'CmpZ''\\+''A'\\)\\)\\ \\ AND\\ RegistDay='12\\-05\\-2026\\ 10:20:31'\\\t"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "CmpZ'+'A"
+    },
+    {
+     "type": "str",
+     "value": "CmpB"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "time32",
+     "value": 1796440831
+    }
+   ]
+  },
+  {
+   "id": "sec-pcsearchreserve",
+   "dll": "Database",
+   "export": "PCSearchReserve",
+   "expect_diff": {
+    "fields": [
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "split string (' + ') in a string argument: the original runs the concatenation as code (no reserved row either way); the rebuilt sends one doubled literal. Both take the same path (return 0), so only the SQL text differs (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ TOP\\ 1\\ PMNo,\\ RNo,\\ GPCode,\\ IPAddress1,\\ IPAddress2,\\ IPAddress3,\\ Pid\\ FROM\\ RegIPAddress\\ \\ WHERE\\ userid\\ =\\ ''cmpz''\\+''r2''\\ AND\\ Active=''3''\\ \\ ORDER\\ BY\\ RNo\\ ASC"
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ TOP\\ 1\\ PMNo,\\ RNo,\\ GPCode,\\ IPAddress1,\\ IPAddress2,\\ IPAddress3,\\ Pid\\ FROM\\ RegIPAddress\\ \\ WHERE\\ userid\\ =\\ 'cmpz''\\+''r2'\\ AND\\ Active='3'\\ \\ ORDER\\ BY\\ RNo\\ ASC"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz'+'r2"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32
+    }
+   ]
+  },
+  {
+   "id": "sec-pcipchangelog",
+   "dll": "Database",
+   "export": "PCIPChangeLog",
+   "expect_diff": {
+    "fields": [
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "split string (' + ') in a string argument: the original runs the concatenation as code (no row either way); the rebuilt sends one doubled literal. Both take the same path (return 0), so only the SQL text differs (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ TOP\\ 1\\ RNo,\\ MinNum,\\ GPCode,\\ IPAddress1,\\ IPAddress2,\\ IPAddress3,\\ BonusIP,\\ \\ IPCount,\\ AddIPCount,\\ CONVERT\\(char\\(19\\),\\ RegistDay,\\ 120\\)\\ AS\\ RegistDay\\ ,\\ \\ CONVERT\\(char\\(19\\),\\ DisuseDay,\\ 120\\)\\ AS\\ DisuseDay,\\ UsePeriod,\\ \\ Idx,\\ PMNo,\\ PPMNo,\\ Pid,\\ Flag\\ FROM\\ RegIPAddress\\ \\ WHERE\\ userid\\ =\\ ''cmpz''\\+''pl''\\ AND\\ GPCode\\ =\\ ''PTP\\-RUD001''\\ AND\\ RNo\\ =\\ 502\\ AND\\ Active=''1''\\ \\ ORDER\\ BY\\ RNo\\ ASC"
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ TOP\\ 1\\ RNo,\\ MinNum,\\ GPCode,\\ IPAddress1,\\ IPAddress2,\\ IPAddress3,\\ BonusIP,\\ \\ IPCount,\\ AddIPCount,\\ CONVERT\\(char\\(19\\),\\ RegistDay,\\ 120\\)\\ AS\\ RegistDay\\ ,\\ \\ CONVERT\\(char\\(19\\),\\ DisuseDay,\\ 120\\)\\ AS\\ DisuseDay,\\ UsePeriod,\\ \\ Idx,\\ PMNo,\\ PPMNo,\\ Pid,\\ Flag\\ FROM\\ RegIPAddress\\ \\ WHERE\\ userid\\ =\\ 'cmpz''\\+''pl'\\ AND\\ GPCode\\ =\\ 'PTP\\-RUD001'\\ AND\\ RNo\\ =\\ 502\\ AND\\ Active='1'\\ \\ ORDER\\ BY\\ RNo\\ ASC"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz'+'pl"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "502"
+    }
+   ]
+  },
+  {
+   "id": "sec-siegemoney",
+   "dll": "Database",
+   "export": "SiegeMoney",
+   "expect_diff": {
+    "fields": [
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "split string (' + ') in a string argument: the original runs the concatenation as code (no clan row either way); the rebuilt sends one doubled literal. Both take the same path (return 0), so only the SQL text differs (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 1
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ IDX,\\ SiegeMoney\\ FROM\\ CL\\ WHERE\\ UserID=''cmpasgx''\\ AND\\ ClanZang=''CmpZ''\\+''angX''\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ IDX,\\ SiegeMoney\\ FROM\\ CL\\ WHERE\\ UserID='cmpasgx'\\ AND\\ ClanZang='CmpZ''\\+''angX'\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpasgx"
+    },
+    {
+     "type": "str",
+     "value": "CmpZ'+'angX"
+    },
+    {
+     "type": "i64",
+     "value": 100
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "sec-clanmoney",
+   "dll": "Database",
+   "export": "ClanMoney",
+   "expect_diff": {
+    "fields": [
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "split string (' + ') in a string argument: the original runs the concatenation as code (no clan row either way); the rebuilt sends one doubled literal. Both take the same path (return 0), so only the SQL text differs (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 1
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ IDX,\\ ClanMoney\\ FROM\\ CL\\ WHERE\\ UserID=''cmpm9''\\ AND\\ ClanZang=''CmpNo''\\+''body''\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ IDX,\\ ClanMoney\\ FROM\\ CL\\ WHERE\\ UserID='cmpm9'\\ AND\\ ClanZang='CmpNo''\\+''body'\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpm9"
+    },
+    {
+     "type": "str",
+     "value": "CmpNo'+'body"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "sec-userusetime",
+   "dll": "Database",
+   "export": "UserUseTime",
+   "expect_diff": {
+    "fields": [
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "split string (' + ') in a string argument: the original runs the concatenation as code (UPDATE of no row, then UserUseTimeResult finds none); the rebuilt sends one doubled literal. Both take the same path (return -2), so only the SQL text differs (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -2
+    },
+    "baseline-006": {
+     "expect_return": -2
+    },
+    "rebuilt": {
+     "expect_return": -2,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "update\\ CGameUser\\ set\\ UsePeriod\\ =\\ UsePeriod\\ \\-\\ 600\\ where\\ userid\\ =\\ 'cmpz'\\+'u1'\\ and\\ ServerName\\ =\\ 'CmpOther'\\ and\\ GPCode\\ =\\ 'PTP\\-RT001'",
+      "\\ SELECT\\ UsePeriod\\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ ''cmpz''\\+''u1''\\ AND\\ ServerName\\ =\\ ''CmpOther''\\ AND\\ GPCode\\ =\\ ''PTP\\-RT001''\\ \\ "
+     ],
+     "expect_sql_contains": [
+      "update\\ CGameUser\\ set\\ UsePeriod\\ =\\ UsePeriod\\ \\-\\ 600\\ where\\ userid\\ =\\ 'cmpz''\\+''u1'\\ and\\ ServerName\\ =\\ 'CmpOther'\\ and\\ GPCode\\ =\\ 'PTP\\-RT001'\\ \\ ",
+      "\\ SELECT\\ UsePeriod\\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmpz''\\+''u1'\\ AND\\ ServerName\\ =\\ 'CmpOther'\\ AND\\ GPCode\\ =\\ 'PTP\\-RT001'\\ \\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz'+'u1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpOther"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RT001"
+    },
+    {
+     "type": "int",
+     "value": 600
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": "sec-userusetimeauto",
+   "dll": "Database",
+   "export": "UserUseTimeAuto",
+   "expect_diff": {
+    "fields": [
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "split string (' + ') in a string argument: the original runs the concatenation as code (UPDATE of no row, then UserUseTimeResult finds none); the rebuilt sends one doubled literal. Both take the same path (return -2), so only the SQL text differs (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -2
+    },
+    "baseline-006": {
+     "expect_return": -2
+    },
+    "rebuilt": {
+     "expect_return": -2,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "update\\ CGameUser\\ set\\ UsePeriod\\ =\\ UsePeriod\\ \\-\\ 600\\ where\\ userid\\ =\\ 'cmpz'\\+'u2'\\ and\\ ServerName\\ =\\ 'CmpServer'\\ and\\ GPCode\\ =\\ 'PTP\\-RT001'",
+      "\\ SELECT\\ UsePeriod\\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ ''cmpz''\\+''u2''\\ AND\\ ServerName\\ =\\ ''CmpServer''\\ AND\\ GPCode\\ =\\ ''PTP\\-RT001''\\ \\ "
+     ],
+     "expect_sql_contains": [
+      "update\\ CGameUser\\ set\\ UsePeriod\\ =\\ UsePeriod\\ \\-\\ 600\\ where\\ userid\\ =\\ 'cmpz''\\+''u2'\\ and\\ ServerName\\ =\\ 'CmpServer'\\ and\\ GPCode\\ =\\ 'PTP\\-RT001'\\ \\ ",
+      "\\ SELECT\\ UsePeriod\\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmpz''\\+''u2'\\ AND\\ ServerName\\ =\\ 'CmpServer'\\ AND\\ GPCode\\ =\\ 'PTP\\-RT001'\\ \\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz'+'u2"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RT001"
+    },
+    {
+     "type": "int",
+     "value": 600
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": "sec-sodrecord",
+   "dll": "Database",
+   "export": "WithSODRecordRanks",
+   "expect_diff": {
+    "fields": [
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "split string (' + ') in a string argument: the original runs the concatenation as code (the INSERT stores cmps1; the rebuilt stores the literal; same identity and web call); the rebuilt sends one doubled literal. Both take the same path (return 0), so only the SQL text differs (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "INSERT\\ INTO\\ SODRecord2612\\ \\(UserID,\\ CharName,\\ CharType,\\ Point,\\ KillCount,\\ GLevel,\\ TotalPoint,\\ TotalUser,\\ SuccessUser,\\ ServerName,\\ PCRNo,\\ GPCode,\\ Contribute,\\ RegistDay,\\ BusinessName,\\ BAddress1,\\ PMNo,\\ ServerTime\\)\\ \\ VALUES\\ \\('cmp'\\+'s1',\\ 'CmpSod1',\\ 1,\\ 700,\\ 10,\\ 3,\\ 1000,\\ 4,\\ 2,\\ 'CmpServer',\\ 0,\\ 'PTP\\-RUD001',\\ 140,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ '','',0,\\ 1700000000\\)"
+     ],
+     "expect_sql_contains": [
+      "INSERT\\ INTO\\ SODRecord2612\\ \\(UserID,\\ CharName,\\ CharType,\\ Point,\\ KillCount,\\ GLevel,\\ TotalPoint,\\ TotalUser,\\ SuccessUser,\\ ServerName,\\ PCRNo,\\ GPCode,\\ Contribute,\\ RegistDay,\\ BusinessName,\\ BAddress1,\\ PMNo,\\ ServerTime\\)\\ \\ VALUES\\ \\('cmp''\\+''s1',\\ 'CmpSod1',\\ 1,\\ 700,\\ 10,\\ 3,\\ 1000,\\ 4,\\ 2,\\ 'CmpServer',\\ 0,\\ 'PTP\\-RUD001',\\ 140,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ '','',0,\\ 1700000000\\)"
+     ]
+    }
+   },
+   "http": "200",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'+'s1"
+    },
+    {
+     "type": "str",
+     "value": "CmpSod1"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 700
+    },
+    {
+     "type": "int",
+     "value": 10
+    },
+    {
+     "type": "int",
+     "value": 3
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 4
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 1700000000
+    }
+   ]
+  },
+  {
+   "id": "sec-sod2record",
+   "dll": "Database",
+   "export": "WithSOD2RecordRanks",
+   "expect_diff": {
+    "fields": [
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "split string (' + ') in a string argument: the original runs the concatenation as code (INSERT of one row either way); the rebuilt sends one doubled literal. Both take the same path (return 0), so only the SQL text differs (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "INSERT\\ INTO\\ SOD2RecBySandurr\\ \\(UserID,\\ CharName,\\ CharType,\\ Point,\\ KillCount,\\ GLevel,\\ TotalPoint,\\ TotalUser,\\ SuccessUser,\\ ServerName,\\ PCRNo,\\ GPCode,\\ Contribute,\\ RegistDay,\\ BusinessName,\\ BAddress1,\\ PMNo,\\ ServerTime\\)\\ \\ VALUES\\ \\('cmp'\\+'s7',\\ 'CmpSod7',\\ 2,\\ 450,\\ 7,\\ 4,\\ 1000,\\ 5,\\ 3,\\ 'CmpServer',\\ 12,\\ 'PTP\\-RUD001',\\ 135,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ '','',0,\\ 1700000010\\)"
+     ],
+     "expect_sql_contains": [
+      "INSERT\\ INTO\\ SOD2RecBySandurr\\ \\(UserID,\\ CharName,\\ CharType,\\ Point,\\ KillCount,\\ GLevel,\\ TotalPoint,\\ TotalUser,\\ SuccessUser,\\ ServerName,\\ PCRNo,\\ GPCode,\\ Contribute,\\ RegistDay,\\ BusinessName,\\ BAddress1,\\ PMNo,\\ ServerTime\\)\\ \\ VALUES\\ \\('cmp''\\+''s7',\\ 'CmpSod7',\\ 2,\\ 450,\\ 7,\\ 4,\\ 1000,\\ 5,\\ 3,\\ 'CmpServer',\\ 12,\\ 'PTP\\-RUD001',\\ 135,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ '','',0,\\ 1700000010\\)\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'+'s7"
+    },
+    {
+     "type": "str",
+     "value": "CmpSod7"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "int",
+     "value": 450
+    },
+    {
+     "type": "int",
+     "value": 7
+    },
+    {
+     "type": "int",
+     "value": 4
+    },
+    {
+     "type": "int",
+     "value": 1000
+    },
+    {
+     "type": "int",
+     "value": 5
+    },
+    {
+     "type": "int",
+     "value": 3
+    },
+    {
+     "type": "int",
+     "value": 12
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 1700000010
+    }
+   ]
+  },
+  {
+   "id": "sec-pcinsipchangelog",
+   "dll": "Database",
+   "export": "PCInsIPChangeLog",
+   "expect_diff": {
+    "fields": [
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "split string (' + ') in a string argument: the original runs the concatenation as code (INSERT of one row either way); the rebuilt sends one doubled literal. Both take the same path (return 1), so only the SQL text differs (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1
+    },
+    "baseline-006": {
+     "expect_return": 1
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "insert\\ into\\ IPChangeLog\\(userid,\\ MinNum,GPCode,\\ IPAddress1,\\ IPAddress2,\\ IPAddress3,\\ BonusIP,\\ IPCount,\\ AddIPCount,\\ RegistDay,\\ DisuseDay,\\ \\ UsePeriod,\\ Idx,\\ EditDate,\\ RNo,\\ PMNo,\\ PPMNo,\\ Pid,\\ Flag,\\ Note\\)\\ values\\('cmpk'\\+'1','M01','PTP\\-RUD001','192\\.0\\.2\\.31','192\\.0\\.2\\.32','192\\.0\\.2\\.33','192\\.0\\.2\\.34','3','1','2026\\-01\\-01','2030\\-01\\-01','100','5','<NOW:YYYY\\-MM\\-DD\\ hh:mm:ss>','701','9201','9202','cmpk1','A','Auto'\\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ IPChangeLog\\(userid,\\ MinNum,GPCode,\\ IPAddress1,\\ IPAddress2,\\ IPAddress3,\\ BonusIP,\\ IPCount,\\ AddIPCount,\\ RegistDay,\\ DisuseDay,\\ \\ UsePeriod,\\ Idx,\\ EditDate,\\ RNo,\\ PMNo,\\ PPMNo,\\ Pid,\\ Flag,\\ Note\\)\\ values\\('cmpk''\\+''1','M01','PTP\\-RUD001','192\\.0\\.2\\.31','192\\.0\\.2\\.32','192\\.0\\.2\\.33','192\\.0\\.2\\.34','3','1','2026\\-01\\-01','2030\\-01\\-01','100','5','<NOW:YYYY\\-MM\\-DD\\ hh:mm:ss>','701','9201','9202','cmpk1','A','Auto'\\)"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpk'+'1"
+    },
+    {
+     "type": "str",
+     "value": "M01"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "str",
+     "value": "192.0.2.31"
+    },
+    {
+     "type": "str",
+     "value": "192.0.2.32"
+    },
+    {
+     "type": "str",
+     "value": "192.0.2.33"
+    },
+    {
+     "type": "str",
+     "value": "192.0.2.34"
+    },
+    {
+     "type": "int",
+     "value": 3
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "str",
+     "value": "2026-01-01"
+    },
+    {
+     "type": "str",
+     "value": "2030-01-01"
+    },
+    {
+     "type": "int",
+     "value": 100
+    },
+    {
+     "type": "int",
+     "value": 5
+    },
+    {
+     "type": "int",
+     "value": 701
+    },
+    {
+     "type": "str",
+     "value": "9201"
+    },
+    {
+     "type": "str",
+     "value": "9202"
+    },
+    {
+     "type": "str",
+     "value": "cmpk1"
+    },
+    {
+     "type": "str",
+     "value": "A"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "sec-pcinsiplist",
+   "dll": "Database",
+   "export": "PCInsIPList",
+   "expect_diff": {
+    "fields": [
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "split string (' + ') in a string argument: the original runs the concatenation as code (the IP prefix '192.0'+'.2' with end 40, one row either way); the rebuilt sends one doubled literal. Both take the same path (return 1), so only the SQL text differs (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1
+    },
+    "baseline-006": {
+     "expect_return": 1
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 2
+      }
+     ],
+     "expect_sql_absent": [
+      "insert\\ into\\ IPList\\(PMNo,\\ RNo,\\ IP\\)\\ values\\('9201',\\ 820,'192\\.0'\\+'\\.2\\.40'\\ \\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ IPList\\(PMNo,\\ RNo,\\ IP\\)\\ values\\('9201',\\ 820,'192\\.0''\\+''\\.2\\.40'\\ \\)"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "9201"
+    },
+    {
+     "type": "int",
+     "value": 820
+    },
+    {
+     "type": "str",
+     "value": "192.0'+'.2.40"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "sec-logitempost",
+   "dll": "Database",
+   "export": "LogITEMPostRecord",
+   "expect_diff": {
+    "fields": [
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "split string (' + ') in a string argument: the original runs the concatenation as code (GetGiveYouItem finds no gift either way, nothing inserted); the rebuilt sends one doubled literal. Both take the same path (return 0), so only the SQL text differs (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "text": "cmp'+'zz"
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ ItemCode\\ FROM\\ GiveYouItem\\ WHERE\\ GNo=9999\\ AND\\ userid\\ =\\ ''cmp''\\+''zz''\\ AND\\ Server=''''\\ AND\\ Flag=''1''\\ \\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ ItemCode\\ FROM\\ GiveYouItem\\ WHERE\\ GNo=9999\\ AND\\ userid\\ =\\ 'cmp''\\+''zz'\\ AND\\ Server=''\\ AND\\ Flag='1'\\ \\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 100,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 100
+      },
+      {
+       "off": 4,
+       "str": "cmp'+'zz"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 13
+      },
+      {
+       "off": 68,
+       "i32": 9999
+      },
+      {
+       "off": 88,
+       "i32": 22009
+      },
+      {
+       "off": 92,
+       "i32": 1
+      },
+      {
+       "off": 96,
+       "i32": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sec-logitemtrade",
+   "dll": "Database",
+   "export": "LogITEMTradeRecord",
+   "expect_diff": {
+    "fields": [
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "split string (' + ') in a string argument: the original runs the concatenation as code (four IL rows either way); the rebuilt sends one doubled literal. Both take the same path (return 0), so only the SQL text differs (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "text": "cmp'+'c1"
+      }
+     ],
+     "expect_sql_absent": [
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ \\ RegistDay\\)\\ values\\('cmp'\\+'c1',\\ 'CmpCharA',\\ '127\\.0\\.0\\.1',\\ 1,\\ 'cmpc2',\\ 'CmpCharB',\\ 100,\\ '127\\.0\\.0\\.2',\\ 2,\\ 31001,\\ 601,\\ 602,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)",
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ values\\('cmpc2',\\ 'CmpCharB',\\ '127\\.0\\.0\\.2',\\ 2,\\ 'cmp'\\+'c1',\\ 'CmpCharA',\\ 100,\\ '127\\.0\\.0\\.1',\\ 2,\\ 31001,\\ 601,\\ 602,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)",
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ \\ RegistDay\\)\\ values\\('cmp'\\+'c1',\\ 'CmpCharA',\\ '127\\.0\\.0\\.1',\\ 1,\\ 'cmpc2',\\ 'CmpCharB',\\ 100,\\ '127\\.0\\.0\\.2',\\ 2,\\ 31002,\\ 603,\\ 604,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)",
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ values\\('cmpc2',\\ 'CmpCharB',\\ '127\\.0\\.0\\.2',\\ 2,\\ 'cmp'\\+'c1',\\ 'CmpCharA',\\ 100,\\ '127\\.0\\.0\\.1',\\ 2,\\ 31002,\\ 603,\\ 604,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ \\ RegistDay\\)\\ values\\('cmp''\\+''c1',\\ 'CmpCharA',\\ '127\\.0\\.0\\.1',\\ 1,\\ 'cmpc2',\\ 'CmpCharB',\\ 100,\\ '127\\.0\\.0\\.2',\\ 2,\\ 31001,\\ 601,\\ 602,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)\\ ",
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ values\\('cmpc2',\\ 'CmpCharB',\\ '127\\.0\\.0\\.2',\\ 2,\\ 'cmp''\\+''c1',\\ 'CmpCharA',\\ 100,\\ '127\\.0\\.0\\.1',\\ 2,\\ 31001,\\ 601,\\ 602,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)\\ ",
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ \\ RegistDay\\)\\ values\\('cmp''\\+''c1',\\ 'CmpCharA',\\ '127\\.0\\.0\\.1',\\ 1,\\ 'cmpc2',\\ 'CmpCharB',\\ 100,\\ '127\\.0\\.0\\.2',\\ 2,\\ 31002,\\ 603,\\ 604,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)\\ ",
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ values\\('cmpc2',\\ 'CmpCharB',\\ '127\\.0\\.0\\.2',\\ 2,\\ 'cmp''\\+''c1',\\ 'CmpCharA',\\ 100,\\ '127\\.0\\.0\\.1',\\ 2,\\ 31002,\\ 603,\\ 604,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 520,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 520
+      },
+      {
+       "off": 4,
+       "str": "cmp'+'c1"
+      },
+      {
+       "off": 36,
+       "str": "CmpCharA"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "str": "cmpc2"
+      },
+      {
+       "off": 100,
+       "str": "CmpCharB"
+      },
+      {
+       "off": 124,
+       "i32": 33554559
+      },
+      {
+       "off": 128,
+       "i32": 100
+      },
+      {
+       "off": 132,
+       "i32": 2
+      },
+      {
+       "off": 136,
+       "i32": 31001
+      },
+      {
+       "off": 140,
+       "i32": 601
+      },
+      {
+       "off": 144,
+       "i32": 602
+      },
+      {
+       "off": 148,
+       "i32": 31002
+      },
+      {
+       "off": 152,
+       "i32": 603
+      },
+      {
+       "off": 156,
+       "i32": 604
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sec-logitemrecord-old",
+   "dll": "Database",
+   "export": "LogITEMRecord_old",
+   "expect_diff": {
+    "fields": [
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "split string (' + ') in a string argument: the original runs the concatenation as code (three IL rows either way); the rebuilt sends one doubled literal. Both take the same path (return 0), so only the SQL text differs (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "text": "cmp'+'c1"
+      }
+     ],
+     "expect_sql_absent": [
+      "INSERT\\ INTO\\ \\ IL\\(UserId,CharName,IP,\\ Flag,\\ ItemCount,\\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ \\ VALUES\\ \\('cmp'\\+'c1',\\ 'CmpChar',\\ '127\\.0\\.0\\.1',\\ 1,\\ 3,\\ 41001,\\ 701,\\ 702,'<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\)",
+      "INSERT\\ INTO\\ \\ IL\\(UserId,CharName,IP,\\ Flag,\\ ItemCount,\\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ \\ VALUES\\ \\('cmp'\\+'c1',\\ 'CmpChar',\\ '127\\.0\\.0\\.1',\\ 1,\\ 3,\\ 41002,\\ 703,\\ 704,'<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\)",
+      "INSERT\\ INTO\\ \\ IL\\(UserId,CharName,IP,\\ Flag,\\ ItemCount,\\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ \\ VALUES\\ \\('cmp'\\+'c1',\\ 'CmpChar',\\ '127\\.0\\.0\\.1',\\ 1,\\ 3,\\ 41003,\\ 705,\\ 706,'<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\)"
+     ],
+     "expect_sql_contains": [
+      "INSERT\\ INTO\\ \\ IL\\(UserId,CharName,IP,\\ Flag,\\ ItemCount,\\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ \\ VALUES\\ \\('cmp''\\+''c1',\\ 'CmpChar',\\ '127\\.0\\.0\\.1',\\ 1,\\ 3,\\ 41001,\\ 701,\\ 702,'<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\)",
+      "INSERT\\ INTO\\ \\ IL\\(UserId,CharName,IP,\\ Flag,\\ ItemCount,\\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ \\ VALUES\\ \\('cmp''\\+''c1',\\ 'CmpChar',\\ '127\\.0\\.0\\.1',\\ 1,\\ 3,\\ 41002,\\ 703,\\ 704,'<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\)",
+      "INSERT\\ INTO\\ \\ IL\\(UserId,CharName,IP,\\ Flag,\\ ItemCount,\\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ \\ VALUES\\ \\('cmp''\\+''c1',\\ 'CmpChar',\\ '127\\.0\\.0\\.1',\\ 1,\\ 3,\\ 41003,\\ 705,\\ 706,'<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\)"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmp'+'c1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "i32": 3
+      },
+      {
+       "off": 72,
+       "i32": 41001
+      },
+      {
+       "off": 76,
+       "i32": 701
+      },
+      {
+       "off": 80,
+       "i32": 702
+      },
+      {
+       "off": 84,
+       "i32": 41002
+      },
+      {
+       "off": 88,
+       "i32": 703
+      },
+      {
+       "off": 92,
+       "i32": 704
+      },
+      {
+       "off": 96,
+       "i32": 41003
+      },
+      {
+       "off": 100,
+       "i32": 705
+      },
+      {
+       "off": 104,
+       "i32": 706
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sec-logitemtrade-old",
+   "dll": "Database",
+   "export": "LogITEMTradeRecord_old",
+   "expect_diff": {
+    "fields": [
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "split string (' + ') in a string argument: the original runs the concatenation as code (four IL rows either way); the rebuilt sends one doubled literal. Both take the same path (return 0), so only the SQL text differs (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "text": "cmp'+'c1"
+      }
+     ],
+     "expect_sql_absent": [
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ \\ RegistDay\\)\\ values\\('cmp'\\+'c1',\\ 'CmpCharA',\\ '127\\.0\\.0\\.1',\\ 1,\\ 'cmpc2',\\ 'CmpCharB',\\ 100,\\ '127\\.0\\.0\\.2',\\ 2,\\ 41011,\\ 711,\\ 712,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)",
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ values\\('cmpc2',\\ 'CmpCharB',\\ '127\\.0\\.0\\.2',\\ 2,\\ 'cmp'\\+'c1',\\ 'CmpCharA',\\ 100,\\ '127\\.0\\.0\\.1',\\ 2,\\ 41011,\\ 711,\\ 712,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)",
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ \\ RegistDay\\)\\ values\\('cmp'\\+'c1',\\ 'CmpCharA',\\ '127\\.0\\.0\\.1',\\ 1,\\ 'cmpc2',\\ 'CmpCharB',\\ 100,\\ '127\\.0\\.0\\.2',\\ 2,\\ 41012,\\ 713,\\ 714,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)",
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ values\\('cmpc2',\\ 'CmpCharB',\\ '127\\.0\\.0\\.2',\\ 2,\\ 'cmp'\\+'c1',\\ 'CmpCharA',\\ 100,\\ '127\\.0\\.0\\.1',\\ 2,\\ 41012,\\ 713,\\ 714,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ \\ RegistDay\\)\\ values\\('cmp''\\+''c1',\\ 'CmpCharA',\\ '127\\.0\\.0\\.1',\\ 1,\\ 'cmpc2',\\ 'CmpCharB',\\ 100,\\ '127\\.0\\.0\\.2',\\ 2,\\ 41011,\\ 711,\\ 712,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)\\ ",
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ values\\('cmpc2',\\ 'CmpCharB',\\ '127\\.0\\.0\\.2',\\ 2,\\ 'cmp''\\+''c1',\\ 'CmpCharA',\\ 100,\\ '127\\.0\\.0\\.1',\\ 2,\\ 41011,\\ 711,\\ 712,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)\\ ",
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ \\ RegistDay\\)\\ values\\('cmp''\\+''c1',\\ 'CmpCharA',\\ '127\\.0\\.0\\.1',\\ 1,\\ 'cmpc2',\\ 'CmpCharB',\\ 100,\\ '127\\.0\\.0\\.2',\\ 2,\\ 41012,\\ 713,\\ 714,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)\\ ",
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ values\\('cmpc2',\\ 'CmpCharB',\\ '127\\.0\\.0\\.2',\\ 2,\\ 'cmp''\\+''c1',\\ 'CmpCharA',\\ 100,\\ '127\\.0\\.0\\.1',\\ 2,\\ 41012,\\ 713,\\ 714,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 520,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 520
+      },
+      {
+       "off": 4,
+       "str": "cmp'+'c1"
+      },
+      {
+       "off": 36,
+       "str": "CmpCharA"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "str": "cmpc2"
+      },
+      {
+       "off": 100,
+       "str": "CmpCharB"
+      },
+      {
+       "off": 124,
+       "i32": 33554559
+      },
+      {
+       "off": 128,
+       "i32": 100
+      },
+      {
+       "off": 132,
+       "i32": 2
+      },
+      {
+       "off": 136,
+       "i32": 41011
+      },
+      {
+       "off": 140,
+       "i32": 711
+      },
+      {
+       "off": 144,
+       "i32": 712
+      },
+      {
+       "off": 148,
+       "i32": 41012
+      },
+      {
+       "off": 152,
+       "i32": 713
+      },
+      {
+       "off": 156,
+       "i32": 714
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sec-logitemrecord2",
+   "dll": "Database",
+   "export": "LogITEMRecord2",
+   "expect_diff": {
+    "fields": [
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "split string (' + ') in a string argument: the original runs the concatenation as code (two IL rows either way); the rebuilt sends one doubled literal. Both take the same path (return 0), so only the SQL text differs (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "text": "cmp'+'i1"
+      }
+     ],
+     "expect_sql_absent": [
+      "INSERT\\ INTO\\ \\ IL\\(UserId,CharName,IP,\\ Flag,\\ ItemCount,\\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ \\ VALUES\\ \\('cmp'\\+'i1',\\ 'CmpChar',\\ '127\\.0\\.0\\.1',\\ 1,\\ 2,\\ 16843009,\\ 1001,\\ 2001,'<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\)",
+      "INSERT\\ INTO\\ \\ IL\\(UserId,CharName,IP,\\ Flag,\\ ItemCount,\\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ \\ VALUES\\ \\('cmp'\\+'i1',\\ 'CmpChar',\\ '127\\.0\\.0\\.1',\\ 1,\\ 2,\\ 16843010,\\ 1002,\\ 2002,'<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\)"
+     ],
+     "expect_sql_contains": [
+      "INSERT\\ INTO\\ \\ IL\\(UserId,CharName,IP,\\ Flag,\\ ItemCount,\\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ \\ VALUES\\ \\('cmp''\\+''i1',\\ 'CmpChar',\\ '127\\.0\\.0\\.1',\\ 1,\\ 2,\\ 16843009,\\ 1001,\\ 2001,'<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\)",
+      "INSERT\\ INTO\\ \\ IL\\(UserId,CharName,IP,\\ Flag,\\ ItemCount,\\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ \\ VALUES\\ \\('cmp''\\+''i1',\\ 'CmpChar',\\ '127\\.0\\.0\\.1',\\ 1,\\ 2,\\ 16843010,\\ 1002,\\ 2002,'<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\)"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppid"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmp'+'i1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "i32": 2
+      },
+      {
+       "off": 72,
+       "i32": 16843009
+      },
+      {
+       "off": 76,
+       "i32": 1001
+      },
+      {
+       "off": 80,
+       "i32": 2001
+      },
+      {
+       "off": 84,
+       "i32": 16843010
+      },
+      {
+       "off": 88,
+       "i32": 1002
+      },
+      {
+       "off": 92,
+       "i32": 2002
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sec-logitemtrade2",
+   "dll": "Database",
+   "export": "LogITEMTradeRecord2",
+   "expect_diff": {
+    "fields": [
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "split string (' + ') in a string argument: the original runs the concatenation as code (four IL rows either way); the rebuilt sends one doubled literal. Both take the same path (return 0), so only the SQL text differs (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "text": "cmp'+'t1"
+      }
+     ],
+     "expect_sql_absent": [
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ \\ RegistDay\\)\\ values\\('cmp'\\+'t1',\\ 'CmpChar',\\ '127\\.0\\.0\\.1',\\ 1,\\ 'cmptr2',\\ 'CmpTChar',\\ 500,\\ '127\\.0\\.0\\.1',\\ 2,\\ 16843009,\\ 1001,\\ 2001,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)",
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ values\\('cmptr2',\\ 'CmpTChar',\\ '127\\.0\\.0\\.1',\\ 2,\\ 'cmp'\\+'t1',\\ 'CmpChar',\\ 500,\\ '127\\.0\\.0\\.1',\\ 2,\\ 16843009,\\ 1001,\\ 2001,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)",
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ \\ RegistDay\\)\\ values\\('cmp'\\+'t1',\\ 'CmpChar',\\ '127\\.0\\.0\\.1',\\ 1,\\ 'cmptr2',\\ 'CmpTChar',\\ 500,\\ '127\\.0\\.0\\.1',\\ 2,\\ 16843010,\\ 1002,\\ 2002,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)",
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ values\\('cmptr2',\\ 'CmpTChar',\\ '127\\.0\\.0\\.1',\\ 2,\\ 'cmp'\\+'t1',\\ 'CmpChar',\\ 500,\\ '127\\.0\\.0\\.1',\\ 2,\\ 16843010,\\ 1002,\\ 2002,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)"
+     ],
+     "expect_sql_contains": [
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ \\ RegistDay\\)\\ values\\('cmp''\\+''t1',\\ 'CmpChar',\\ '127\\.0\\.0\\.1',\\ 1,\\ 'cmptr2',\\ 'CmpTChar',\\ 500,\\ '127\\.0\\.0\\.1',\\ 2,\\ 16843009,\\ 1001,\\ 2001,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)\\ ",
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ values\\('cmptr2',\\ 'CmpTChar',\\ '127\\.0\\.0\\.1',\\ 2,\\ 'cmp''\\+''t1',\\ 'CmpChar',\\ 500,\\ '127\\.0\\.0\\.1',\\ 2,\\ 16843009,\\ 1001,\\ 2001,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)\\ ",
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ \\ RegistDay\\)\\ values\\('cmp''\\+''t1',\\ 'CmpChar',\\ '127\\.0\\.0\\.1',\\ 1,\\ 'cmptr2',\\ 'CmpTChar',\\ 500,\\ '127\\.0\\.0\\.1',\\ 2,\\ 16843010,\\ 1002,\\ 2002,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)\\ ",
+      "insert\\ into\\ \\ IL\\(UserID,CharName,IP,\\ Flag,\\ TUserID,\\ TCharName,\\ TMoney,\\ TIP,\\ ItemCount,\\ \\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ values\\('cmptr2',\\ 'CmpTChar',\\ '127\\.0\\.0\\.1',\\ 2,\\ 'cmp''\\+''t1',\\ 'CmpChar',\\ 500,\\ '127\\.0\\.0\\.1',\\ 2,\\ 16843010,\\ 1002,\\ 2002,\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\ \\)\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmppid"
+    },
+    {
+     "type": "buf",
+     "size": 520,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 520
+      },
+      {
+       "off": 4,
+       "str": "cmp'+'t1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "str": "cmptr2"
+      },
+      {
+       "off": 100,
+       "str": "CmpTChar"
+      },
+      {
+       "off": 124,
+       "i32": 16777343
+      },
+      {
+       "off": 128,
+       "i32": 500
+      },
+      {
+       "off": 132,
+       "i32": 2
+      },
+      {
+       "off": 136,
+       "i32": 16843009
+      },
+      {
+       "off": 140,
+       "i32": 1001
+      },
+      {
+       "off": 144,
+       "i32": 2001
+      },
+      {
+       "off": 148,
+       "i32": 16843010
+      },
+      {
+       "off": 152,
+       "i32": 1002
+      },
+      {
+       "off": 156,
+       "i32": 2002
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sec-getstartlastday",
+   "dll": "Database",
+   "export": "GetStartLastDay",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S4-6",
+    "reason": "the original never sends its SELECT (the recordset is never created: E_POINTER before the query) and its catch logs the query text with the OR as code. The rebuilt escapes the value (009-S2) and, since 009-S4-6, creates the recordset: the SELECT is sent with the whole payload as one literal, finds no row, no log line. Same return -1 and out '-1' (re-declared before the 009-S4 run)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -1
+    },
+    "baseline-006": {
+     "expect_return": -1
+    },
+    "rebuilt": {
+     "expect_return": -1,
+     "expect_log_absent": [
+      "DB Error \\(null\\)  SELECT StartDay, LastDay  FROM CGameUser  WHERE userid = 'cmpsz' OR",
+      "cmpsl1\\|1\\| SELECT StartDay, LastDay  FROM CGameUser  WHERE userid = 'cmpsz' OR"
+     ],
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ StartDay,\\ LastDay\\ \\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmpsz''\\ OR\\ userid=''cmpsl1'\\ \\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsz' OR userid='cmpsl1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ],
+   "note": "tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order. Re-declared for 009-S4-6: the rebuilt's two catch lines (formerly expect_log) are gone, its SELECT is declared instead"
+  },
+  {
+   "id": "sec-overlong",
+   "dll": "Database",
+   "export": "SetTCode",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "overlong: a server name of 1200 quotes fits the original's szQuery[2096] (about 1310 bytes, sent, refused by the server for ServerName varchar(50), logged as 'Log Error <message> <query>'); doubled it is about 2510 bytes, so the rebuilt's SqlFormat fails, the catch logs 'Log Error (null)' with an empty query and no INSERT is sent. GetTCode's SELECT (no server name in it) runs on both sides and finds no CmpOv1 / CmpOv2 row: both return 0. No real overflow: /GS would kill the runner and fail every later case of the DLL (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_absent": [
+      "insert into TCode"
+     ],
+     "expect_log_absent": [
+      "Log Error String or binary data would be truncated\\. insert into TCode2612 "
+     ],
+     "expect_log": [
+      "<HHMMSS>\\|Log\\ Error\\ \\(null\\)\\ \\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "CmpOv1"
+    },
+    {
+     "type": "str",
+     "value": "CmpOv2"
+    },
+    {
+     "type": "str",
+     "value": "''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''"
+    },
+    {
+     "type": "time32",
+     "value": 1796440830
+    }
+   ],
+   "note": "tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order; expect_log entries are literal lines, one added line each, in the rebuilt's order"
+  },
+  {
+   "id": "sec-clan-marknum",
+   "dll": "Clan",
+   "export": "ClanUserMarkNum",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in a string argument redirects the original's SELECT to fixture UL member 8611 (MIconCnt 3), logged as \"ClanUserMarkNum [mark]\" (returns 3008611); the rebuilt looks up the literal value, finds no row and returns 0 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 3008611
+    },
+    "baseline-006": {
+     "expect_return": 3008611
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 1
+      }
+     ],
+     "expect_log_absent": [
+      "ClanUserMarkNum \\[3008611\\] "
+     ],
+     "expect_log": [
+      "<HHMMSS>\\|ClanUserMarkNum\\ \\[0\\]\\ "
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ IDX,MIconCnt\\ FROM\\ UL\\ WHERE\\ userid=''cmpsc1''\\ AND\\ ChName=''CmpZ''\\ OR\\ ChName=''CmpSChar1''\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ IDX,MIconCnt\\ FROM\\ UL\\ WHERE\\ userid='cmpsc1'\\ AND\\ ChName='CmpZ''\\ OR\\ ChName=''CmpSChar1'\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsc1"
+    },
+    {
+     "type": "str",
+     "value": "CmpZ' OR ChName='CmpSChar1"
+    }
+   ],
+   "note": "tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order; expect_log entries are literal lines, one added line each, in the rebuilt's order"
+  },
+  {
+   "id": "sec-clan-idx",
+   "dll": "Clan",
+   "export": "GetClanIDX",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in a string argument redirects the original's SELECT to fixture UL member of clan 9611 (returns 9611); the rebuilt looks up the literal value, finds no row and returns 0 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 9611
+    },
+    "baseline-006": {
+     "expect_return": 9611
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 1
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ MIDX\\ FROM\\ UL\\ WHERE\\ userid=''cmpsc1''\\ AND\\ ChName=''CmpZ''\\ OR\\ ChName=''CmpSChar1''\\ AND\\ DelActive=0\\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ MIDX\\ FROM\\ UL\\ WHERE\\ userid='cmpsc1'\\ AND\\ ChName='CmpZ''\\ OR\\ ChName=''CmpSChar1'\\ AND\\ DelActive=0\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsc1"
+    },
+    {
+     "type": "str",
+     "value": "CmpZ' OR ChName='CmpSChar1"
+    }
+   ]
+  },
+  {
+   "id": "sec-clan-subidx",
+   "dll": "Clan",
+   "export": "GetClanSubIDX",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in a string argument redirects the original's SELECT to fixture UL member 8611 (returns 8611); the rebuilt looks up the literal value, finds no row and returns 0 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 8611
+    },
+    "baseline-006": {
+     "expect_return": 8611
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 1
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ \\ IDX\\ FROM\\ UL\\ WHERE\\ userid=''cmpsc1''\\ AND\\ ChName=''CmpZ''\\ OR\\ ChName=''CmpSChar1''\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ \\ IDX\\ FROM\\ UL\\ WHERE\\ userid='cmpsc1'\\ AND\\ ChName='CmpZ''\\ OR\\ ChName=''CmpSChar1'\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsc1"
+    },
+    {
+     "type": "str",
+     "value": "CmpZ' OR ChName='CmpSChar1"
+    }
+   ]
+  },
+  {
+   "id": "sec-clan-mainidx",
+   "dll": "Clan",
+   "export": "GetClanMainIDX",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in a string argument redirects the original's SELECT to fixture CL clan 9611 (returns 9611); the rebuilt looks up the literal value, finds no row and returns 0 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 9611
+    },
+    "baseline-006": {
+     "expect_return": 9611
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_sql_literal": [
+      {
+       "arg": 1
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ IDX\\ FROM\\ CL\\ WHERE\\ userid=''cmpsc1''\\ AND\\ ClanZang=''CmpZ''\\ OR\\ ClanZang=''CmpSZang1''\\ AND\\ DelActive=0\\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ IDX\\ FROM\\ CL\\ WHERE\\ userid='cmpsc1'\\ AND\\ ClanZang='CmpZ''\\ OR\\ ClanZang=''CmpSZang1'\\ AND\\ DelActive=0\\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsc1"
+    },
+    {
+     "type": "str",
+     "value": "CmpZ' OR ClanZang='CmpSZang1"
+    }
+   ]
+  },
+  {
+   "id": "sec-clan-pointdelete",
+   "dll": "Clan",
+   "export": "ClanPointDelete",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "stacked statement after the WHERE value: the original runs its statement on no row and then the injected INSERT into ClanDB.CmpInj (+1 row); the rebuilt compares the whole literal and runs nothing else (same return 1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "ClanDB.CmpInj": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "ClanDB.CmpInj": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "ClanDB.CmpInj": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 1
+      }
+     ],
+     "expect_rows": {
+      "ClanDB.CmpInj": 0
+     },
+     "expect_sql_absent": [
+      "DELETE\\ FROM\\ CT\\ WHERE\\ userid='cmpc8'\\ AND\\ ChName\\ =\\ 'CmpZ';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'"
+     ],
+     "expect_sql_contains": [
+      "DELETE\\ FROM\\ CT\\ WHERE\\ userid='cmpc8'\\ AND\\ ChName\\ =\\ 'CmpZ'';INSERT\\ CmpInj\\ VALUES\\(1\\)\\-\\-'\\ \\ \\ \\ \\ \\ \\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc8"
+    },
+    {
+     "type": "str",
+     "value": "CmpZ';INSERT CmpInj VALUES(1)--"
+    }
+   ]
+  },
+  {
+   "id": "sec-clan-ticket-delete",
+   "dll": "Clan",
+   "export": "ClanUserTicKet",
+   "expect_diff": {
+    "fields": [
+     "rows",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "OR in the user id of the gubun-1 DELETE: the original deletes fixture CT row of cmpsct1 (-1 row); the rebuilt deletes nothing (both return 1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "expect_rows": {
+    "ClanDB.CT": null
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_rows": {
+      "ClanDB.CT": -1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_rows": {
+      "ClanDB.CT": -1
+     }
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_rows": {
+      "ClanDB.CT": 0
+     },
+     "expect_sql_absent": [
+      "DELETE\\ FROM\\ CT\\ WHERE\\ userid='cmpz'\\ OR\\ userid='cmpsct1'"
+     ],
+     "expect_sql_contains": [
+      "DELETE\\ FROM\\ CT\\ WHERE\\ userid='cmpz''\\ OR\\ userid=''cmpsct1'\\ \\ \\ \\ \\ \\ \\ \\ \\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz' OR userid='cmpsct1"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar6"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "sec-clan-tickets",
+   "dll": "Clan",
+   "export": "ClanUserTicKets",
+   "expect_diff": {
+    "fields": [
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "split string (' + ') in a string argument: the original runs the concatenation as code (DELETE of no CT row either way); the rebuilt sends one doubled literal. Both take the same path (return 1), so only the SQL text differs (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1
+    },
+    "baseline-006": {
+     "expect_return": 1
+    },
+    "rebuilt": {
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ \\ IDX\\ FROM\\ UL\\ WHERE\\ userid=''cmpz''\\+''t8''\\ AND\\ ChName=''CmpChar8''\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ ",
+      "DELETE\\ FROM\\ CT\\ WHERE\\ userid='cmpz'\\+'t8'"
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ \\ IDX\\ FROM\\ UL\\ WHERE\\ userid='cmpz''\\+''t8'\\ AND\\ ChName='CmpChar8'\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ ",
+      "DELETE\\ FROM\\ CT\\ WHERE\\ userid='cmpz''\\+''t8'\\ \\ \\ \\ \\ \\ \\ \\ \\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpz'+'t8"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "CmpChar8"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "int",
+     "value": 5
+    }
+   ]
+  }
+ ]
+}

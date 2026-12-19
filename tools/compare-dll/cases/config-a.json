@@ -1,0 +1,379 @@
+{
+ "comment": [
+  "006-02 Step 2, group A, config variant PCCheck 1. Run: bash tools/compare-dll/run.sh tools/compare-dll/cases/config-a.json <mode>",
+  "Test values only: user ids cmpa*, loopback IPs."
+ ],
+ "notes": [
+  "Group A config variant, 006-02 Step 2: PCCheck 1. Only g_nPCCheck is read by group A's exports (SQLLogon Logon.cpp:565, SQLLogout K8.cpp:832). g_nCountryCheck has no reader in the rebuilt source (only Config.cpp loads it); g_nTimeGPCode is only written (SQLLogon, PCSearchIP); g_nItemDBConnect cannot be overridden and has no writer.",
+  "PCRoom.IPList / RegIPAddress rows for PC bangs 601-604 (IPs 127.0.0.2-5, loopback). PCUseTimeLog<YYMM> is created with IDX IDENTITY and RegistDay default: the backup's PCUseTimeLog tables have IDX NOT NULL without IDENTITY, so the DLL's INSERT (no IDX) would always fail."
+ ],
+ "config": {
+  "server_name": "CmpServer",
+  "PCCheck": 1
+ },
+ "setup_sql": [
+  "INSERT INTO PCRoom.dbo.IPList (INo, PMNo, RNo, IP) VALUES (1, 9, 601, '127.0.0.2')",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo) VALUES (601, 'cmpapcown', 'PTP-RUD001', 2, 0, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 100, '1', 9)",
+  "INSERT INTO PCRoom.dbo.IPList (INo, PMNo, RNo, IP) VALUES (2, 9, 602, '127.0.0.3')",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo) VALUES (602, 'cmpapcown', 'PTP-RUD001', 2, 0, '2026-01-01 00:00:00', '2020-01-01 00:00:00', NULL, '1', 9)",
+  "INSERT INTO PCRoom.dbo.IPList (INo, PMNo, RNo, IP) VALUES (3, 9, 603, '127.0.0.4')",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo) VALUES (603, 'cmpapcown', 'PTP-RUD001', 2, 0, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 0, '1', 9)",
+  "INSERT INTO PCRoom.dbo.IPList (INo, PMNo, RNo, IP) VALUES (4, 9, 604, '127.0.0.5')",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo) VALUES (604, 'cmpapcown', 'PTP-RTD001', 2, 0, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 200, '1', 9)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpaok', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpaexp', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2020-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpaexp2', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2020-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpalopc', 'Cmp7Fixture', 'PT', 'PTG-RTD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', '2020-01-01 00:00:00', NULL, '0', NULL)",
+  "CREATE TABLE PCRoomLog.dbo.PCUseTimeLog{YYMM} (IDX int IDENTITY(1,1) NOT NULL, SNo varchar(43) NULL, UserID varchar(25) NULL, GPCode varchar(20) NULL, ServerName varchar(50) NULL, GameLogonID varchar(50) NULL, RegistDay datetime NULL DEFAULT getdate(), UsePeriod int NULL, IP varchar(20) NULL, RNo int NULL, UNo int NULL)"
+ ],
+ "cases": [
+  {
+   "id": "pc-logon-noip-main",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": 1
+   },
+   "note": "PCCheck 1, IP in no PC bang: PCSearchIP 0, normal logon",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpaok"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "pc-logon-pcbang",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 1,
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": 1
+   },
+   "note": "IP of PC bang 601 (active, DisuseDay 2030, UsePeriod 100): PCSearchIP 1, PC GPCode / DisuseDay / RNo out, SetStartDayTime2 and GameOnOut with RNo 601",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpaok"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.2"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "pc-logon-pcbang-t",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 1,
+   "note": "PC bang with a T GPCode (PCSearchIP type 1)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpaok"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.5"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "pc-logon-expired-pc5",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": -5,
+   "note": "user expired, PC bang expired (UsePeriod NULL): PCSearchIP -5, PCRNo -5",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpaexp"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.3"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "pc-logon-expired-pc6",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": -6,
+   "note": "user expired, PC bang UsePeriod 0: PCSearchIP -6, PCRNo -6",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpaexp2"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.4"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "pc-logon-valid-pc5",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 1,
+   "note": "valid user, PC bang -5: user result kept (1)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpaok"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.3"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "pc-logout-pg1-main",
+   "dll": "Database",
+   "export": "SQLLogout",
+   "timeout": 180,
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "PCRoomLog.PCUseTimeLog{YYMM}": 1,
+    "GameLogDB.GameOutRecord": 1
+   },
+   "note": "GPCode T + PG 1, PCCheck 1: GetPCUseTime (EditDay 2020: capped at 4200), PCUseTimeLog",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpalopc"
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "PTG-RTD001"
+    },
+    {
+     "type": "time32",
+     "value": 1893456000
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "int",
+     "value": 601
+    }
+   ]
+  }
+ ]
+}

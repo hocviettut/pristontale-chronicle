@@ -1,0 +1,74 @@
+ChangeJob1a.Msg|Defeat all 3 kinds of Wolverine. Collect a horn, a claw and a tail, then return to me.
+ChangeJob1b.Msg|You passed your first rank-up trial!
+ChangeJob2a.Msg|Gather 9 honeycombs from Beedogs. Mix them into Royal Jelly and take it to Grandma Molly.
+ChangeJob3a.Msg|Gather extracts from Devilish Trees. Mix them into hair oil and take it to Dfrain the blacksmith.
+Quest3/ChangeJob3-1.msg|Collect 3 Vamp Sheltoms from Silver Minigues in Navisko at night. Take them to your master.
+Quest3/ChangeJob3-W1-2.msg|Hunt 30 Bargons to mature your weapon.
+Quest3/ChangeJob3-W2-2.msg|Hunt 40 Skeleton Warriors to mature your weapon.
+Quest3/ChangeJob3-W3-2.msg|Hunt 50 Head Cutters to mature your weapon.
+Quest3/ChangeJob3-3.msg|You may use the special weapon for 5 days. Return to your master when it disappears.
+Quest3/ChangeJob3-4.msg|You passed the trial. Your HP increases by 15.
+Quest3/ChangeJob3-R1-2.msg|Hunt 25 Armored Beetles to mature your weapon.
+Quest3/ChangeJob3-R2-2.msg|Hunt 35 Skeleton Rangers to mature your weapon.
+Quest3/ChangeJob3-R3-2.msg|Hunt 45 Titans to mature your weapon. Take it back to your master.
+Quest3/ChangeJob3-M1-2.msg|Hunt 50 monsters in the Forgotten Land to mature your weapon.
+Quest3/ChangeJob3-M2-2.msg|Hunt 70 monsters in the Oasis to mature your weapon.
+Quest3/ChangeJob3-M3-2.msg|Hunt 100 monsters on floor 1 of the Ancient Prison to mature your weapon. Take it back to your master.
+LevelQuest/Quest30.Msg|Hunt 20 Bargons in the Forgotten Land. Claim your reward at the town store.
+LevelQuest/Quest30a.Msg|You earned 5 stat points.
+LevelQuest/Quest55.Msg|Hunt 20 Muffins in Mushroom Cave, then return to Verkan.
+LevelQuest/Quest55a.Msg|You earned one extra skill point.
+LevelQuest/Quest55_2.Msg|Hunt 20 Dire Bees in Beehive Cave, then return to Raymon.
+LevelQuest/Quest55_2a.Msg|You earned one extra skill point.
+LevelQuest/Quest70.Msg|Hunt 10 Typhoons in the Cursed Temple. Return to the temple priestess.
+LevelQuest/Quest70a.Msg|You earned 5 stat points and 1 skill point.
+LevelQuest/Quest80.Msg|Hunt 5 Ratoos in the Cursed Temple. Return to the temple priestess.
+LevelQuest/Quest80a.Msg|You earned 5 stat points and 2 skill points.
+LevelQuest/Quest85.Msg|Hunt 10 Grotesques on the Railway of Chaos.
+LevelQuest/Quest85a.Msg|You received Khalia's Tear.
+LevelQuest/Quest90.Msg|Hunt 10 Iron Fists in the Heart of Perum.
+LevelQuest/Quest90a.Msg|You received a Roitra Sheltom.
+LevelQuest/Quest_7State_1.msg|Find Minuren in Navisko and complete his trial.
+LevelQuest/Quest_7State_end.msg|You earned 7 stat points.
+LevelQuest/Quest_7State_2.msg|Hunt the bosses for the gold, silver and bronze Vamps. Take all three to Minuren.
+LevelQuest/Quest_7State_3.msg|Take Minuren's recommendation to Commander Derik.
+LevelQuest/Quest_10State_1.msg|Find Ray, the royal mage.
+LevelQuest/Quest_10State_end.msg|You earned 10 stat points.
+LevelQuest/Quest_10State_2_1.msg|Hunt 50 Omegas and return to Ray, the royal mage.
+LevelQuest/Quest_10State_2_2.msg|Hunt 50 D-Machines and return to Ray, the royal mage.
+LevelQuest/Quest_10State_2_3.msg|Hunt 50 Mountains and return to Ray, the royal mage.
+Quest4/ChangeJob4_1.msg|Hunt the first group of monsters and return to your master before time runs out.
+Quest4/ChangeJob4_5.msg|You passed your master's fourth test. The trial is over!
+Quest4/ChangeJob4_2.msg|Hunt the second group of monsters and return to your master before time runs out.
+Quest4/ChangeJob4_3_1.msg|Hunt Solid Snails for the Royal Amulet. Take it to your master.
+Quest4/ChangeJob4_3_2.msg|Hunt Illusion Knights for the Royal Amulet. Take it to your master.
+Quest4/ChangeJob4_3_3.msg|Hunt Avelisk Lords for the Royal Amulet. Take it to your master.
+Quest4/ChangeJob4_3_4.msg|Hunt Dusk for the Royal Amulet. Take it to your master.
+Quest4/ChangeJob4_3_5.msg|Hunt Chain Golems for the Royal Amulet. Take it to your master.
+Quest4/ChangeJob4_3_6.msg|Hunt Sadnesst for the Royal Amulet. Take it to your master.
+Quest4/ChangeJob4_4.msg|Defeat your master in battle to finish the trial.
+HaQuest/Quest_tired_1start_T.msg|Deliver Guide Ran's cake to Arent at the warehouse. Return to Ran for your reward.
+HaQuest/Quest_tired_1end.msg|You received a weapon for delivering the cake.
+HaQuest/Quest_tired_1start_M.msg|Deliver Guide Ran's cake to Lavendar at the warehouse. Return to Ran for your reward.
+HaQuest/Quest_terrified_1start_T.msg|Hunt 5 Hopies in the Garden of Freedom. Return to Guide Ran for your reward.
+HaQuest/Quest_terrified_1end.msg|You earned a Long Armlet.
+HaQuest/Quest_terrified_1start_M.msg|Hunt 5 Rabbies on the Road to the Wind. Return to Guide Ran for your reward.
+HaQuest/Quest_candy_1start_T.msg|Return the lost candy to Goden, the blacksmith in Ricarten, for a reward.
+HaQuest/Quest_candy_1end.msg|You returned the lost candy and earned 20 potions of each type.
+HaQuest/Quest_candy_1start_M.msg|Return the lost candy to the blacksmith in Pillai for a reward.
+HaQuest/Quest_goblin_1start_T.msg|Hunt 5 Hobgoblins in the Garden of Freedom. Claim your reward from the guard at the town gate.
+HaQuest/Quest_goblin_1end.msg|You earned a ring and an amulet.
+HaQuest/Quest_goblin_1start_M.msg|Hunt 5 North Goblins on the Road to the Wind. Claim your reward from the guard at the village gate.
+HaQuest/Quest_undead_1start_T.msg|Hunt 10 Skeletons in the Refuge of the Ancients. See Ruga, the blacksmith in Ruinen Village, for your reward.
+HaQuest/Quest_undead_1end.msg|You received 5 Sparky Forces.
+HaQuest/Quest_undead_1start_M.msg|Hunt 10 Corrupts in the Forest of Spirits. See Ruga, the blacksmith in Ruinen Village, for your reward.
+HaQuest/Quest_cyclops_1start.msg|Hunt 10 Cyclopes in the Cursed Land. Return to Guide Ran for your reward.
+HaQuest/Quest_cyclops_1end.msg|You defeated 10 Cyclopes and earned 20 potions of each type.
+HaQuest/Quest_hammer_1start.msg|Hunt the escaped Bargons for Umph's hammer. Return it to the blacksmith in Navisko.
+HaQuest/Quest_hammer_1end.msg|You recovered Umph's hammer and earned 5 Transparos.
+HaQuest/Quest_100State_1.msg|Hunt 50 monsters in the Heart of Perum, then return to Ray.
+HaQuest/Quest_100State_2.msg|Face Fury and prepare for the third trial.
+HaQuest/Quest_100State_3.msg|Hunt 100 monsters in the Valley of Gallubia, then return to Ray.
+HaQuest/Quest_100State_4.msg|Defeat Fury again. His attack power has increased.
+HaQuest/Quest_100State_5.msg|You defeated Fury. Return to Ray for your reward.
+HaQuest/Quest_100State_6.msg|You passed all 5 of Ray's trials and received a weapon.

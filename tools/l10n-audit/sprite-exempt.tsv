@@ -1,0 +1,6 @@
+# Sprites in the English baked-text set that need no Vietnamese version.
+# Format: <case-insensitive glob relative to client/>\t<reason>. Keep reasons evidence-based.
+startimage/login/loading/*.bmp	D042: full-frame text-free loading artworks
+image/logo.bmp	D041: brand splash, no translatable text
+startimage/opening/babel/*	D041: textures of the 3D opening stage model, not UI text
+startimage/opening/npc/*	D041: textures of the 3D opening stage NPC models, not UI text

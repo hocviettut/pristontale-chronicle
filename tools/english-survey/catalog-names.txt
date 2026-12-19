@@ -1,0 +1,372 @@
+BI111|Magic Gold
+BI112|Third Eyes (6h)
+BI113|EXP +30% Potion (6h)
+BI114|Third Eyes (12h)
+BI115|EXP +30% Potion (12h)
+BI120|Vampiric Cuspid (6h)
+BI122|Mana Recharge Potion (6h)
+BI124|EXP +50% Potion (3h)
+BI125|EXP +50% Potion (12h cap)
+BI126|Might of Awell (7d, 12h cap)
+BI127|Might of Awell (30d, 12h cap)
+BI128|Mana Reduce Potion (6h)
+BI129|Mana Reduce Potion (12h)
+BI130|Might of Awell II (12h cap)
+BI131|Might of Awell II (12h cap)
+BI132|Phoenix (6h)
+BI133|Phoenix (12h)
+BI142|Open Blacksmith Shop
+BI150|EXP +100% Potion (12h cap)
+BI152|Terry (1d)
+BI153|Nepsys (1d)
+BI154|Io (1d)
+BI191|Stamina Reduce Potion (6h)
+BI192|Stamina Reduce Potion (12h)
+BI226|Superior Package (30d)
+BI240|Hairtint Potion (N)
+BI241|Hairtint Potion (O)
+BI242|Hairtint Potion (P)
+BI243|Hairtint Potion (Q)
+BI244|Hairtint Potion (R)
+BI245|Hairtint Potion (S)
+BI246|Hairtint Potion (T)
+BI247|Hairtint Potion (Special)
+BI248|Hairtint Potion (W)
+BI249|Hairtint Potion (X)
+BI250|Hairtint Potion (Y)
+BI251|Hairtint Potion (Z)
+BI252|Hairtint Potion (ZZ)
+BI253|Hairtint Potion (ZZZ)
+BI254|Hairtint Potion (ZZZZ)
+BI273|Moriph Stone (+22)
+CA101|Christmas Costume (M)
+CA102|Christmas Costume (F)
+CA103|Athlete Costume (M)
+CA104|Athlete Costume (F)
+CA105|Wedding Costume (M)
+CA106|Wedding Costume (F)
+CA107|Student Costume (M)
+CA108|Student Costume (F)
+CA109|Beach Costume (M)
+CA110|Beach Costume (F)
+CA111|Hopy Costume (M)
+CA112|Hopy Costume (F)
+CA113|Kimono Costume (M)
+CA114|Kimono Costume (F)
+CA115|Gothic Costume (M)
+CA116|Gothic Costume (F)
+CA117|Vampire Costume (M)
+CA118|Vampire Costume (F)
+CA119|Dracula Costume (M)
+CA120|Dracula Costume (F)
+CA121|Military Costume (M)
+CA122|Military Costume (F)
+CA123|Navy Costume (M)
+CA124|Navy Costume (F)
+DA118|Minotaur Armor
+DA119|Doom Armor
+DA120|Salamander Armor
+DA121|Wyvern Armor
+DA122|Dragon Armor
+DA123|Phantom Armor
+DA124|Phoenix Armor
+DA125|Infernal Armor
+DA126|Frenzy Armor
+DA127|Hades Armor
+DA128|Mythril Armor
+DA129|Highlander Armor
+DA130|Imperial Armor
+DA131|Cronus Armor
+DA132|Stygian Armor
+DA133|Royal Armor
+DA182|Halloween Costume
+DA218|Salvation Robe
+DA219|Alchemist Robe
+DA220|Astral Robe
+DA221|Archon Robe
+DA222|Dragon Robe
+DA223|Phantom Robe
+DA224|Ruah Robe
+DA225|Infernal Robe
+DA226|Eternal Robe
+DA227|Hades Robe
+DA228|Mythril Robe
+DA229|Archangel Robe
+DA230|Imperial Robe
+DA231|Freyja Robe
+DA232|Stygian Robe
+DA233|Royal Robe
+DA282|Vampire Armor
+DB118|Enchanted Boots
+DB119|Royal Boots
+DB120|Dragon Boots
+DB121|Inferno Boots
+DB122|Draxos Boots
+DB123|Golden Boots
+DB124|Phoenix Boots
+DB125|Highlander Boots
+DB126|Eragon Boots
+DB127|Frenzy Boots
+DB128|Dryad Boots
+DB129|Cronus Boots
+DB130|Eternal Boots
+DB131|Hell Boots
+DB132|Guardian Boots
+DG118|Angel Gauntlets
+DG119|Ancient Gauntlets
+DG120|Dragon Gauntlets
+DG121|Inferno Gauntlets
+DG122|Steel Gauntlets
+DG123|Golden Gauntlets
+DG124|Phoenix Gauntlets
+DG125|Highlander Gauntlets
+DG126|Eragon Gauntlets
+DG127|Frenzy Gauntlets
+DG128|Dryad Gauntlets
+DG129|Cronus Gauntlets
+DG130|Eternal Gauntlets
+DG131|Hell Gauntlets
+DG132|Guardian Gauntlets
+DS118|Mystic Shield
+DS119|Vampire Shield
+DS120|Dragon Shield
+DS121|Phoenix Shield
+DS122|Crystal Shield
+DS123|Death Shield
+DS124|Runic Shield
+DS125|Aegis Shield
+DS126|Inferno Shield
+DS127|Torment Shield
+DS128|Cronus Shield
+DS129|Angel Shield
+DS130|Stygian Shield
+EC106|Atlantis Core
+FO114|Ordo Force
+FO115|Sapphire Force
+GP105|Head Cutter Crystal
+GP107|King Hopy Crystal
+GP114|Mercenary
+GP115|Ricarten Guard
+GP116|Imperial Guard
+GP201|Imperial Crystal
+OA121|Kelvezu Amulet
+OA122|Mystic Amulet
+OA123|Mystic Amulet +1
+OA124|Mystic Amulet +2
+OA125|Mystic Amulet +3
+OA126|Tulla Amulet
+OA127|Phantom Amulet
+OA128|Phantom Amulet +1
+OA129|Phantom Amulet +2
+OA130|Phantom Amulet +3
+OA131|Throne Amulet
+OA132|Enigma Amulet
+OA133|Enigma Amulet +1
+OA134|Enigma Amulet +2
+OA135|Enigma Amulet +3
+OA136|Ravenous Amulet
+OA218|Holy Armlet
+OA219|Wyvern Armlet
+OA220|Dragon Armlet
+OA221|Inferno Armlet
+OA222|Greedy Armlet
+OA223|Golden Armlet
+OA224|Phoenix Armlet
+OA225|Highlander Armlet
+OA226|Eragon Armlet
+OA227|Frenzy Armlet
+OA228|Dryad Armlet
+OA229|Cronus Armlet
+OA230|Eternal Armlet
+OA231|Hell Armlet
+OA232|Guardian Armlet
+OM118|Mundane Orb
+OM119|Salamander Orb
+OM120|Cosmos Orb
+OM121|Clairvoyant Orb
+OM122|Black Orb
+OM123|Kelvezu Orb
+OM124|Arvenus Orb
+OM125|Dynasty Orb
+OM126|Runic Orb
+OM127|Rosary Orb
+OM128|Aeon Orb
+OM129|Freyja Orb
+OM130|Miranda Orb
+OM131|Orbitron
+OR121|Valento Ring
+OR122|Mystic Ring
+OR123|Mystic Ring +1
+OR124|Mystic Ring +2
+OR125|Mystic Ring +3
+OR126|Lucifer Ring
+OR127|Phantom Ring
+OR128|Phantom Ring +1
+OR129|Phantom Ring +2
+OR130|Phantom Ring +3
+OR131|Throne Ring
+OR132|Enigma Ring
+OR133|Enigma Ring +1
+OR134|Enigma Ring +2
+OR135|Enigma Ring +3
+OR136|Ravenous Ring
+OR202|Arcane Ring
+OS130|Magic Mirage
+OS131|Magic Inferna
+OS132|Magic Enigma
+OS133|Magic Bellum
+OS134|Magic Ordo
+PZ101|Archer Puzzle 1
+PZ102|Archer Puzzle 2
+PZ103|Archer Puzzle 3
+PZ104|Archer Puzzle 4
+PZ105|Archer Puzzle 5
+PZ106|Archer Puzzle 6
+PZ107|Archer Puzzle 7
+PZ108|Archer Puzzle 8
+PZ201|King Hopy Puzzle 1
+PZ202|King Hopy Puzzle 2
+PZ203|King Hopy Puzzle 3
+PZ204|King Hopy Puzzle 4
+PZ205|King Hopy Puzzle 5
+PZ206|King Hopy Puzzle 6
+PZ207|King Hopy Puzzle 7
+PZ208|King Hopy Puzzle 8
+QT101|Claw
+QT105|Hair Oil
+QT107|Roitra
+QT108|Khalia's Tear
+QT109|Golden Vamp
+QT110|Silver Vamp
+QT111|Bronze Vamp
+QT112|Recommendation
+QT114|Candy
+QT115|Cake
+QT116|Umph's Hammer
+QW106|Extreme Wing
+SA101|Death Stone
+SA102|Sun Stone
+SA103|Divine Candy
+SP101|Small Songpyun
+SP102|Medium Songpyun
+SP103|Large Songpyun
+WA118|Ancient Axe
+WA119|Extreme Axe
+WA120|Fury Axe
+WA121|Wyvern Axe
+WA122|Inferno Axe
+WA123|Zecram Axe
+WA124|Blazing Axe
+WA125|Demolition Axe
+WA126|Dragon Axe
+WA127|Gladiator Axe
+WA128|Cronus Axe
+WA129|Legend Axe
+WA130|Mythology Axe
+WA131|Deadly Axe
+WC118|Phoenix Talon
+WC119|Chimera Talon
+WC120|Dragon Talon
+WC121|Viper Talon
+WC122|Inferno Talon
+WC123|Justice Talon
+WC124|Imperial Talon
+WC125|Furious Talon
+WC126|Heretic Talon
+WC127|Avenger Talon
+WC128|Legend Talon
+WC129|Mythology Talon
+WC130|Diabolic Talon
+WH118|Gladiator Hammer
+WH119|Archon Hammer
+WH120|Justice Hammer
+WH121|Extreme Hammer
+WH122|Guardian Hammer
+WH123|Inferno Hammer
+WH124|Bane Hammer
+WH125|Legend Hammer
+WH126|Destructive Hammer
+WH127|Dragon Hammer
+WH128|Molten Hammer
+WH129|Phoenix Hammer
+WH130|Legend Hammer
+WH131|Mythology Hammer
+WH132|Ruby Hammer
+WM118|Ancient Staff
+WM119|Dragon Staff
+WM120|Wyvern Staff
+WM121|Gothic Staff
+WM122|Oracle Staff
+WM123|Blessed Staff
+WM124|Celestial Staff
+WM125|Mystic Staff
+WM126|Brutal Staff
+WM127|Astral Staff
+WM128|Crystal Staff
+WM129|Freyja Staff
+WM130|Freyja Staff
+WM131|Mythology Staff
+WM132|Deadly Staff
+WP118|Oracle Scythe
+WP119|Immortal Scythe
+WP120|Extreme Scythe
+WP121|Dragon Scythe
+WP122|Dreadnaught Scythe
+WP123|Infernal Scythe
+WP124|Death Scythe
+WP125|Corvus Scythe
+WP126|Twin Scythe
+WP127|Dragon Scythe
+WP128|Double-Edged Scythe
+WP129|Phoenix Scythe
+WP130|Mythology Scythe
+WP131|Diabolic Scythe
+WS118|Thunder Bow
+WS119|Wave Bow
+WS120|Grand Bow
+WS121|Mirage Bow
+WS122|Dragon Bow
+WS123|Wyvern Bow
+WS124|Enigma Bow
+WS125|Immortal Bow
+WS126|Supreme Bow
+WS127|Rogue Bow
+WS128|Salamander Bow
+WS129|Fatal Bow
+WS130|Cronus Bow
+WS131|Mythology Bow
+WS132|Deadly Bow
+WS133|Sinister Bow
+WS134|Halloween 2H Bow
+WS218|Twin Sword
+WS219|Salamander Sword
+WS220|Avenger Sword
+WS221|Titan Sword
+WS222|Wyvern Sword
+WS223|Dragon Sword
+WS224|Justice Sword
+WS225|Inferno Sword
+WS226|Extreme Sword
+WS227|Imperial Sword
+WS228|Emperor Sword
+WS229|Mirage Sword
+WS230|Relic Sword
+WS231|Tirbing Sword
+WS232|Legend Sword
+WS233|Mythology Sword
+WS234|Deadly Sword
+WS235|Draxos Sword
+WT118|Extreme Javelin
+WT119|Dragon Javelin
+WT120|Spike Javelin
+WT121|Legend Javelin
+WT122|Immortal Javelin
+WT123|Inferno Javelin
+WT124|Heretic Javelin
+WT125|Flame Javelin
+WT126|Blessed Javelin
+WT127|Salamander Javelin
+WT128|Royal Javelin
+WT129|Cronus Javelin
+WT130|Mythology Javelin
+WT131|Chaotic Javelin

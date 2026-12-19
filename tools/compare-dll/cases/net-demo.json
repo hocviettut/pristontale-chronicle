@@ -1,0 +1,27 @@
+{
+  "comment": [
+    "Network demonstration of phase 006-02 Step 1 (SODRecord_Web, SetCIInfo). No database needed.",
+    "Run: bash tools/compare-dll/run.sh tools/compare-dll/cases/net-demo.json <mode> --no-db [--no-stub]",
+    "dll-runner's hooks rewrite every WinInet connection to 127.0.0.1 and the loopback stub port of the",
+    "case's \"http\" mode (200, 500, refused). With --no-stub every call fails closed (no port).",
+    "The original hosts (www.pristontale.jp, 211.192.180.119) are never contacted.",
+    "Test values only: user id cmpok, record number 1001."
+  ],
+  "config": {"server_name": "CmpServer"},
+  "cases": [
+    {"id": "sod-200", "dll": "Database", "export": "SODRecord_Web", "http": "200",
+     "args": [{"type": "str", "value": "1001"}]},
+    {"id": "sod-500", "dll": "Database", "export": "SODRecord_Web", "http": "500",
+     "args": [{"type": "str", "value": "1001"}]},
+    {"id": "sod-refused", "dll": "Database", "export": "SODRecord_Web", "http": "refused", "timeout": 120,
+     "args": [{"type": "str", "value": "1001"}]},
+    {"id": "ci-200", "dll": "Database", "export": "SetCIInfo", "http": "200",
+     "args": [{"type": "str", "value": "cmpok"}]},
+    {"id": "ci-500", "dll": "Database", "export": "SetCIInfo", "http": "500",
+     "args": [{"type": "str", "value": "cmpok"}]},
+    {"id": "ci-refused", "dll": "Database", "export": "SetCIInfo", "http": "refused", "timeout": 120,
+     "args": [{"type": "str", "value": "cmpok"}]},
+    {"id": "hello-stdout", "dll": "Database", "export": "Hello", "stdout": true,
+     "args": [{"type": "str", "value": "cmpdll-hello"}]}
+  ]
+}

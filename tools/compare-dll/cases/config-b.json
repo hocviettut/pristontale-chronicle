@@ -1,0 +1,62 @@
+{
+  "comment": [
+    "Phase 006-02 Step 2, group B: config variant. Run: bash tools/compare-dll/run.sh tools/compare-dll/cases/config-b.json <mode>",
+    "No export of group B (K2.cpp, K3.cpp, Clan.cpp) reads CountryCheck or PCCheck: grep 'g_nCountryCheck|g_nPCCheck' finds",
+    "them only in Logon.cpp:565 and K8.cpp:832 (other groups). K3.cpp:261 / 455 only WRITE g_nTimeGPCode (never read in the DLL),",
+    "and ItemDBConnect is read only in K4 / K5. So there is no flag-on rerun for this group.",
+    "The config value group B does branch on is the server name (Clan.cpp, ClanMoney in K2.cpp): this file runs those exports",
+    "with server_name \"Server1\", which selects the tables S1ClanSub / S1ClanMain. Clan.cpp and K2.cpp build",
+    "\"FROM%s\" / \"UPDATE%s\" without a space (original bug kept, D005; K2.cpp:670, Clan.cpp:244 and the same pattern in",
+    "GetClanIDX / GetClanSubIDX / GetClanMainIDX / ClanPointInsert), so with a matching server name those statements are",
+    "syntax errors. ClanUserLevel (\"UPDATE %s SET\", with a space) is the only one that works, and only here.",
+    "Test values only: user ids cmpc* / cmps*, IP loopback."
+  ],
+  "notes": [
+    "Fixture: ClanDB.dbo.S1ClanMain does not exist in the backup. ClanUserLevel updates ChLv by IDX, columns of UL (not CL), so S1ClanMain is created as an empty copy of UL's columns, with one row IDX -1 because the inner GetClanSubIDX fails (\"FROMS1ClanSub UL\") and returns -1, so the UPDATE targets IDX=-1.",
+    "ClanUserMarkNum has no \"Server1\" entry (Clan.cpp:174-240): it behaves as with CmpServer and is covered in clan.json."
+  ],
+  "config": {"server_name": "Server1"},
+  "setup_sql": [
+    "SELECT * INTO ClanDB.dbo.S1ClanMain FROM ClanDB.dbo.UL WHERE 1 = 0",
+    "INSERT INTO ClanDB.dbo.S1ClanMain (IDX, userid, ChName, ChType, ChLv, ClanName, Permi, JoinDate, DelActive, PFlag, KFlag, MIconCnt) VALUES (-1, 'cmpc1', 'CmpChar1', 1, 10, 'CmpClan1', '0', '2026-01-01', '0', 0, 0, 3)",
+    "INSERT INTO ClanDB.dbo.CL (ClanName, Note, NoteCnt, UserID, ClanZang, Flag, MemCnt, MIconCnt, RegiDate, LimitDate, DelActive, PFlag, KFlag, Cpoint, ClanMoney) VALUES ('CmpClanA', '', 0, 'cmpm1', 'CmpLeadA', 0, 1, 1, '2026-01-01', '2030-01-01', '0', 0, 0, 0, 5000)"
+  ],
+  "cases": [
+    {"id": "s1-clanmoney", "dll": "Database", "export": "ClanMoney", "expect_return": -1,
+     "note": "\"SELECT IDX, ClanMoney FROMS1ClanMain CL ...\": syntax error in step 1, -1 (documented in K2.cpp:670)",
+     "args": [{"type": "str", "value": "cmpm1"}, {"type": "str", "value": "CmpLeadA"}, {"type": "int", "value": 0}, {"type": "int", "value": 1}]},
+    {"id": "s1-sod2", "dll": "Database", "export": "WithSOD2RecordRanks", "expect_return": 0,
+     "expect_rows": {"SoD2DB.SOD2RecBySandurr": 1},
+     "note": "ServerName 'Server1' from GetServerName in the INSERT",
+     "args": [{"type": "str", "value": "cmps1"}, {"type": "str", "value": "CmpSod1"}, {"type": "int", "value": 1},
+              {"type": "int", "value": 700}, {"type": "int", "value": 10}, {"type": "int", "value": 3},
+              {"type": "int", "value": 1000}, {"type": "int", "value": 4}, {"type": "int", "value": 2},
+              {"type": "int", "value": 0}, {"type": "str", "value": "PTP-RUD001"}, {"type": "str", "value": "127.0.0.1"},
+              {"type": "int", "value": 1700000020}]},
+
+    {"id": "s1-level", "dll": "Clan", "export": "ClanUserLevel", "main_path": true, "expect_return": 1, "expect_errors": [102, 16945],
+     "reasons": {"expect_errors": "errors 102 (Incorrect syntax near 'UL', twice) and 16945 (cursor not declared, the failed sp_cursoropen) come from the inner GetClanSubIDX's \"SELECT  IDX FROMS1ClanSub UL ...\" (missing space, original bug kept, D005); ClanUserLevel's own UPDATE S1ClanMain then runs without error"},
+     "note": "UPDATE S1ClanMain SET ChLv=12 WHERE IDX=-1 (GetClanSubIDX returned -1): one row",
+     "args": [{"type": "str", "value": "cmpc1"}, {"type": "str", "value": "CmpChar1"}, {"type": "str", "value": "127.0.0.1"},
+              {"type": "int", "value": 0}, {"type": "int", "value": 12}]},
+    {"id": "s1-idx", "dll": "Clan", "export": "GetClanIDX", "expect_return": 0,
+     "args": [{"type": "str", "value": "cmpc1"}, {"type": "str", "value": "CmpChar1"}]},
+    {"id": "s1-subidx", "dll": "Clan", "export": "GetClanSubIDX", "expect_return": -1,
+     "args": [{"type": "str", "value": "cmpc1"}, {"type": "str", "value": "CmpChar1"}]},
+    {"id": "s1-mainidx", "dll": "Clan", "export": "GetClanMainIDX", "expect_return": -1,
+     "args": [{"type": "str", "value": "cmpc1"}, {"type": "str", "value": "CmpChar1"}]},
+    {"id": "s1-cpi", "dll": "Clan", "export": "ClanPointInsert", "expect_return": -1,
+     "note": "inner GetClanIDX fails (0), then \"UPDATES1ClanMain CL SET ...\" fails: -1",
+     "args": [{"type": "str", "value": "cmpc1"}, {"type": "str", "value": "CmpChar1"}, {"type": "str", "value": "127.0.0.1"},
+              {"type": "int", "value": 0}, {"type": "int", "value": 5}]},
+    {"id": "s1-tks", "dll": "Clan", "export": "ClanUserTicKets", "expect_return": 1,
+     "expect_rows": {"ClanDB.CT": 1},
+     "note": "inner GetClanSubIDX -1: no UPDATE; the CT insert (ServerName 'Server1') runs",
+     "args": [{"type": "str", "value": "cmpc1"}, {"type": "out", "size": 32, "init": "CmpChar1"}, {"type": "str", "value": "127.0.0.1"},
+              {"type": "int", "value": 91}, {"type": "int", "value": 0}, {"type": "int", "value": 3}, {"type": "int", "value": 40}]},
+    {"id": "s1-tk", "dll": "Clan", "export": "ClanUserTicKet", "expect_return": 1,
+     "expect_rows": {"ClanDB.CT": 1},
+     "args": [{"type": "str", "value": "cmpc2"}, {"type": "str", "value": "CmpChar2"}, {"type": "str", "value": "127.0.0.1"},
+              {"type": "int", "value": 92}, {"type": "int", "value": 0}]}
+  ]
+}

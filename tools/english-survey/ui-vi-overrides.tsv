@@ -1,0 +1,42 @@
+id	path	reference	action	vi	reason
+1	game/gui/bellatra/ok.tga	-	redraw	Vào	No direct 2026 candidate. Check local usage.
+2	game/gui/bellatra/window.tga	-	redraw	Bellatra	No direct 2026 candidate. Check local usage.
+19	game/gui/interface/exit.bmp	image/sinimage/inter/exit.bmp	render	THOÁT	QuitGame hover
+20	game/gui/interface/exitmenu.tga	image/sinimage/inter/exitmenu.tga	render	Hỗ trợ|Thoát	ZeroPT only handles Help and Quit. Redraw at local size.
+21	game/gui/interface/option.bmp	image/sinimage/inter/option.bmp	render	HỖ TRỢ	Option.bmp calls sinShowHelp. Reference says Options.
+27	game/gui/interface/settings.bmp	-	redraw	Cài đặt	No direct 2026 candidate. Check local usage.
+33	game/gui/inventory/infobox/buttona.bmp	image/sinimage/inven/infobox/buttona.bmp	render	Trang bị 2	Button A switches sets. ZeroPT and BearPT show 2.
+34	game/gui/inventory/infobox/buttonb.bmp	image/sinimage/inven/infobox/buttonb.bmp	render	Trang bị 1	Button B switches sets. ZeroPT and BearPT show 1.
+41	game/gui/opening/login/ui/input.tga	-	redraw	ID | Mật khẩu	No direct 2026 candidate. Check local usage.
+68	game/gui/settings/option_.tga	-	redraw	Cài đặt trò chơi	No direct 2026 candidate. Check local usage.
+69	game/gui/settings/window.tga	-	redraw	Cài đặt	No direct 2026 candidate. Check local usage.
+76	image/clanimage/chipbutton/txt_out.bmp	image/clanimage/chipbutton/txt_out.bmp	render	Rời clan	Secession highlighted. Reference says congratulations.
+77	image/clanimage/chipbutton/txt_out_.bmp	image/clanimage/chipbutton/txt_out_.bmp	render	Rời clan	Secession normal. Reference says congratulations.
+88	image/cw-trade0.tga	image/cw-trade0.tga	relabel	Giao dịch	Both references contain the same English artwork.
+89	image/cw-trade1.tga	image/cw-trade1.tga	relabel	Giao dịch	Both references contain the same English artwork.
+95	image/party/buttoninfo-clan2.bmp	image/party/buttoninfo-clan2.bmp	render	Âm thanh	Microphone options. Both references retain Korean.
+96	image/party/title-chatting.tga	image/party/title-chatting.tga	relabel	Đội | Bạn | Clan	Both references contain the same English artwork.
+97	image/party/title-clan.tga	image/party/title-clan.tga	relabel	Đội | Bạn | Clan	Both references contain the same English artwork.
+98	image/party/title-noclan_chatting.tga	image/party/title-noclan_chatting.tga	relabel	Đội | Bạn	Both references contain the same English artwork.
+99	image/party/title-noclan_party.tga	image/party/title-noclan_party.tga	relabel	Đội | Bạn	Both references contain the same English artwork.
+101	image/party/title-quest.tga	image/party/title-quest.tga	relabel	Nhiệm vụ	Both references contain the same English artwork.
+102	image/sinimage/help/bltr_bt2.bmp	image/sinimage/help/bltr_bt2.bmp	trace	Check amount versus collect	Both references contain the same English artwork.
+103	image/sinimage/help/bltr_bt2_.bmp	image/sinimage/help/bltr_bt2_.bmp	trace	Check amount versus collect	Both references contain the same English artwork.
+104	image/sinimage/help/bltr_clann.bmp	image/sinimage/help/bltr_clann.bmp	relabel	Clan quản lý Bellatra	Both references contain the same English artwork.
+105	image/sinimage/help/bltr_list-title.bmp	image/sinimage/help/bltr_list-title.bmp	relabel	Xếp hạng clan	Both references contain the same English artwork.
+106	image/sinimage/help/bltr_paper_txt.tga	image/sinimage/help/bltr_paper_txt.tga	relabel	Thu nhập hôm qua | Số tiền | Thuế suất | Thu nhập	Both references contain the same English artwork.
+107	image/sinimage/help/g_help-off.bmp	image/sinimage/help/g_help-off.bmp	relabel	Tắt	Both references contain the same English artwork.
+108	image/sinimage/help/g_help-on.bmp	image/sinimage/help/g_help-on.bmp	relabel	Bật	Both references contain the same English artwork.
+134	image/sinimage/shopall/tabattack.bmp	image/sinimage/shopall/tabattack.bmp	relabel	Vũ khí	Both references contain the same English artwork.
+135	image/sinimage/shopall/tabattack0.bmp	image/sinimage/shopall/tabattack0.bmp	relabel	Vũ khí	Both references contain the same English artwork.
+136	image/sinimage/shopall/tabdefense.bmp	image/sinimage/shopall/tabdefense.bmp	relabel	Giáp	Both references contain the same English artwork.
+137	image/sinimage/shopall/tabdefense0.bmp	image/sinimage/shopall/tabdefense0.bmp	relabel	Giáp	Both references contain the same English artwork.
+143	image/sinimage/siege/war_soldier_text.bmp	image/sinimage/siege/war_soldier_text.bmp	render	Lính thuê	Mercenary tab. Reference says congratulations. Fit 57 pixels.
+145	image/sinimage/skill/skilldown.bmp	image/sinimage/skill/skilldown.bmp	relabel	Kỹ năng -1	Both references contain the same English artwork.
+146	image/sinimage/status/regiinfo/bioinfo.bmp	image/sinimage/status/regiinfo/bioinfo.bmp	relabel	Hữu cơ	Both references contain the same English artwork.
+147	image/sinimage/status/regiinfo/fireinfo.bmp	image/sinimage/status/regiinfo/fireinfo.bmp	relabel	Lửa	Both references contain the same English artwork.
+148	image/sinimage/status/regiinfo/iceinfo.bmp	image/sinimage/status/regiinfo/iceinfo.bmp	relabel	Băng	Both references contain the same English artwork.
+149	image/sinimage/status/regiinfo/lightinfo.bmp	image/sinimage/status/regiinfo/lightinfo.bmp	relabel	Sét	Both references contain the same English artwork.
+150	image/sinimage/status/regiinfo/poisoninfo.bmp	image/sinimage/status/regiinfo/poisoninfo.bmp	relabel	Độc	Both references contain the same English artwork.
+158	startimage/login/charselect/face_bigbox2.tga	startimage/login/charselect/face_bigbox2.tga	trace	Tên	Name, BearPT retains Portuguese
+159	startimage/login/charselect/new_char.tga	startimage/login/charselect/new_char.tga	trace	Check Select versus Create	Select versus Create requires caller check

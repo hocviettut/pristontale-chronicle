@@ -1,0 +1,92 @@
+; database.conf.example - database configuration template for Database.dll and Clan.dll (D014, phase 007).
+;
+; Usage:
+; - Copy to database.conf next to Database.dll / Clan.dll (same directory). The DLL resolves the file
+;   relative to its own path, not World.exe's working directory.
+; - Both DLLs share one file. Clan.dll reads [Common] ServerName, LogPath, [Default], and [ClanDB].
+; - INI format read with GetPrivateProfileStringA. Lines beginning with ; are comments.
+;   Do NOT put inline comments on value lines: everything after = (including "; ...") becomes part of
+;   the value. Leading/trailing spaces are stripped by Windows; values with leading/trailing spaces
+;   are rejected for Server / Database even when quoted.
+; - Use ASCII characters for values (host, database, user, password): GetPrivateProfileStringA reads ANSI.
+; - Save as UTF-8 WITHOUT BOM (or ANSI). If a UTF-8 BOM is present, line 1 must be a comment like
+;   this file; a BOM right before '[' causes Windows to ignore the entire first section.
+; - Avoid ';' inside passwords until verified with ADO.
+; - Protect the file (plaintext password): grant Read only to the server service account, e.g.
+;   icacls database.conf /inheritance:r /grant:r "<account>:R" "Administrators:F"
+; - .conf files are gitignored (*.conf in .gitignore); only this .example file is committed.
+;
+; Required fields per DB. If any required field is missing, that DB stays "unconfigured": logged as
+; an error, never connects, and exports fail immediately as if disconnected.
+; - Database  SQL Server database name (per-section only).
+; - Server    SQL Server instance, e.g. (local) (default MSSQLSERVER instance, K001),
+;             (local)\SQLEXPRESS, tcp:10.0.0.5,1433, host\instance. Falls back to [Default].
+; - Auth      windows (Windows authentication using World.exe's account; ignores User / Password)
+;             or sql (requires User and Password). Falls back to [Default]. Never inferred from User.
+; - User, Password: when Auth=sql, inherited AS A PAIR: setting either in a DB section takes both
+;   from that section; omitting both inherits both from [Default].
+; Empty values count as missing. Values longer than 127 bytes are rejected (never truncated).
+; Server / Database must not contain ; " ' { } = or leading/trailing spaces/tabs.
+;
+; Do not use `sa`. Create a dedicated login with tools/sql/create-game-login.sql.
+; The dev machine's default SQL instance has an unrelated `account` database (K001); grant the game
+; login access only to the game databases.
+
+[Common]
+; Server name (GetServerName export; Clan.dll selects S1ClanSub..S9ClanSub from this value).
+; Missing: "Error" (matches original behavior).
+; Phase 009 (D028): do NOT use a name the DLLs map to a table prefix: Server1-Server5, JAPAN_BETA,
+; JpnServer3-JpnServer6, Billing, lcdmonitor, or the Japanese server names. With such a name the item log
+; (S<n>LogITEM<YYMM> IL), siege / clan money (S<n>ClanMain CL) and clan level (S<n>ClanSub UL) SQL is invalid
+; and those tables do not exist in this database (it has only IL, CL, UL). Any other name, or none, uses them.
+;ServerName=ZeroPT
+; Log directory. Missing or cannot be created: <DLL dir>\Logs (auto-created). Clan.dll writes to
+; <LogPath>\Clan to avoid colliding with Database.dll log filenames. Original paths: C:\Logs / C:.
+;LogPath=D:\ZeroPT\Logs
+; Missing: 0.
+CountryCheck=0
+PCCheck=0
+
+[Default]
+; Shared defaults for all DB sections below (usually same server and login).
+; Leave Server and Password blank here; fill before running. Empty leaves all DBs unconfigured.
+Server=
+Auth=sql
+User=zeropt_game
+Password=
+
+; Section name -> original database name (backup archive names in tools/db/load-db.py).
+[AccountDB]
+Database=AccountDB
+
+[BillingDB]
+Database=BillingDB
+
+; [LogDB] maps to GameLogDB (originally called "LogDb"). The archive's LogDB is a different DB.
+[LogDB]
+Database=GameLogDB
+
+[BillingLogDB]
+Database=BillingLogDB
+
+[PCDB]
+Database=PCRoom
+
+[PCLogDB]
+Database=PCRoomLog
+
+[ItemLogDB]
+Database=ItemLogDB
+
+[ClanDB]
+Database=ClanDB
+
+; [SODDB]: original defaults to "Sod2Db" (backup archive: SoD2DB). SodDB is a different database.
+[SODDB]
+Database=SoD2DB
+
+; Example override for a remote DB using Windows authentication (replaces [ItemLogDB] above):
+;[ItemLogDB]
+;Database=ItemLogDB
+;Server=tcp:10.0.0.5,1433
+;Auth=windows

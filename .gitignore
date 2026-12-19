@@ -1,0 +1,58 @@
+# Large data recoverable from original RAR archives (archives/) - excluded from git
+/archives/
+/client/
+/server/
+/database/
+/refBinaries/
+/build/
+
+# IDA databases and original DLL analysis copies
+*.i64
+*.idb
+*.id0
+*.id1
+*.id2
+*.nam
+*.til
+/re/**/*.dll
+/re/work/
+
+# IDA dumps containing plaintext backdoor password from 0x10004060 (K005, D009): keep local only.
+# Regenerate with tools/re/ida_dump.py and tools/re/thunk_map.py. Stripped from git history (2026-12-11).
+/re/dump/Database/index.json
+/re/dump/Database/names.json
+/re/dump/Database/thunks.md
+/re/dump/Database/funcs/sub_10004060@10004060.txt
+/re/dump/Database/funcs/SQLLogon_0@10036E60.txt
+
+# Database.dll / Clan.dll DB config containing credentials (D014): commit *.conf.example only
+*.conf
+
+# Visual Studio / compiler build outputs
+*.pdb
+*.ilk
+*.obj
+*.pch
+*.ipch
+*.idb
+*.tlog
+*.VC.db
+*.VC.opendb
+.vs/
+*.user
+*.aps
+*.tlh
+*.tli
+!/re/ado/*.tlh
+!/re/ado/*.tli
+
+# Binaries are never committed (D065); the 4 Lua/zip .lib files tracked before D065 are replaced in Phases 010/027
+*.exe
+*.dll
+*.lib
+*.exp
+*.goc
+
+# Python
+__pycache__/
+*.pyc

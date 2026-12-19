@@ -1,0 +1,1797 @@
+{
+ "comment": [
+  "006-02 Step 2, group A. Run: bash tools/compare-dll/run.sh tools/compare-dll/cases/k1.json <mode>",
+  "Test values only: user ids cmpa*, clan names CmpZang*, loopback IPs."
+ ],
+ "notes": [
+  "Group A, 006-02 Step 2: K1.cpp (11 exports).",
+  "server_name CmpServer matches none of the SJIS server names, so SiegeMoney / SiegeMoneyTax use an empty table prefix and the SQL reads 'FROM CL' / 'UPDATE CL' (ClanDB.dbo.CL exists). The S<n>ClanMain names of the other server names give 'FROMS1ClanMain CL' (no space), invalid SQL on both sides; not run (would need another server_name per file).",
+  "SiegeMoneyTax: the fixture clan row has IDX 123456 (IDENTITY_INSERT) so the marks 100123456 / 1000123456 map to it.",
+  "Gamer<YYMM> does not exist in the BillingDB backup: created by the fixture ({YYMM}) with the five columns the SQL uses.",
+  "GetUseID UNCERTAIN (buffer size of the inuse copy): unreachable, inuse is char(1) NOT NULL in the backup; the NULL-inuse branch is unreachable for the same reason.",
+  "GetPCUseTime with no row: the original reads the .date of an empty VARIANT (K1.cpp, original bug): date 0 -> mktime -1 -> now + 1 in every run so far. Fixed in the rebuilt by 009-S4-3 (returns 0): case pcuse-no-row.",
+  "SetGamerActive / GetGamer: the missing-table error path is not run here (the fixture creates the table); the catch branch is reached through the quote case.",
+  "Times: rows use fixed literal dates, except the elapsed-time cases (getdate() - 1 hour at fixture time) which use ignore return + expect_range."
+ ],
+ "config": {
+  "server_name": "CmpServer"
+ },
+ "setup_sql": [
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpasst', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO ClanDB.dbo.CL (ClanName, Note, NoteCnt, UserID, ClanZang, Flag, MemCnt, MIconCnt, RegiDate, LimitDate, DelActive, PFlag, KFlag, SiegeMoney) VALUES ('CmpClan_CmpZang1', 'cmp fixture', 0, 'cmpasg1', 'CmpZang1', 0, 1, 0, '2026-01-01 00:00:00', '2030-01-01 00:00:00', '0', 0, 0, 5000)",
+  "INSERT INTO ClanDB.dbo.CL (ClanName, Note, NoteCnt, UserID, ClanZang, Flag, MemCnt, MIconCnt, RegiDate, LimitDate, DelActive, PFlag, KFlag, SiegeMoney) VALUES ('CmpClan_CmpZang2', 'cmp fixture', 0, 'cmpasg2', 'CmpZang2', 0, 1, 0, '2026-01-01 00:00:00', '2030-01-01 00:00:00', '0', 0, 0, 5000)",
+  "INSERT INTO ClanDB.dbo.CL (ClanName, Note, NoteCnt, UserID, ClanZang, Flag, MemCnt, MIconCnt, RegiDate, LimitDate, DelActive, PFlag, KFlag, SiegeMoney) VALUES ('CmpClan_CmpZang3', 'cmp fixture', 0, 'cmpasg3', 'CmpZang3', 0, 1, 0, '2026-01-01 00:00:00', '2030-01-01 00:00:00', '0', 0, 0, 5000)",
+  "INSERT INTO ClanDB.dbo.CL (ClanName, Note, NoteCnt, UserID, ClanZang, Flag, MemCnt, MIconCnt, RegiDate, LimitDate, DelActive, PFlag, KFlag, SiegeMoney) VALUES ('CmpClan_CmpZang4', 'cmp fixture', 0, 'cmpasg4', 'CmpZang4', 0, 1, 0, '2026-01-01 00:00:00', '2030-01-01 00:00:00', '0', 0, 0, 5000)",
+  "INSERT INTO ClanDB.dbo.CL (ClanName, Note, NoteCnt, UserID, ClanZang, Flag, MemCnt, MIconCnt, RegiDate, LimitDate, DelActive, PFlag, KFlag, SiegeMoney) VALUES ('CmpClan_CmpZang5', 'cmp fixture', 0, 'cmpasg5', 'CmpZang5', 0, 1, 0, '2026-01-01 00:00:00', '2030-01-01 00:00:00', '0', 0, 0, 0)",
+  "INSERT INTO ClanDB.dbo.CL (ClanName, Note, NoteCnt, UserID, ClanZang, Flag, MemCnt, MIconCnt, RegiDate, LimitDate, DelActive, PFlag, KFlag, SiegeMoney) VALUES ('CmpClan_CmpZang6', 'cmp fixture', 0, 'cmpasg6', 'CmpZang6', 0, 1, 0, '2026-01-01 00:00:00', '2030-01-01 00:00:00', '0', 0, 0, -50)",
+  "INSERT INTO ClanDB.dbo.CL (ClanName, Note, NoteCnt, UserID, ClanZang, Flag, MemCnt, MIconCnt, RegiDate, LimitDate, DelActive, PFlag, KFlag, SiegeMoney) VALUES ('CmpClan_CmpZang8', 'cmp fixture', 0, 'cmpasg8', 'CmpZang8', 0, 1, 0, '2026-01-01 00:00:00', '2030-01-01 00:00:00', '0', 0, 0, 5000)",
+  "INSERT INTO ClanDB.dbo.CL (ClanName, Note, NoteCnt, UserID, ClanZang, Flag, MemCnt, MIconCnt, RegiDate, LimitDate, DelActive, PFlag, KFlag, SiegeMoney) VALUES ('CmpClan_CmpZang9', 'cmp fixture', 0, 'cmpasg9', 'CmpZang9', 0, 1, 0, '2026-01-01 00:00:00', '2030-01-01 00:00:00', '0', 0, 0, NULL)",
+  "INSERT INTO ClanDB.dbo.CL (ClanName, Note, NoteCnt, UserID, ClanZang, Flag, MemCnt, MIconCnt, RegiDate, LimitDate, DelActive, PFlag, KFlag, SiegeMoney) VALUES ('CmpClan_CmpZ', 'cmp fixture', 0, 'cmpasgq', 'CmpZ', 0, 1, 0, '2026-01-01 00:00:00', '2030-01-01 00:00:00', '0', 0, 0, 5000)",
+  "SET IDENTITY_INSERT ClanDB.dbo.CL ON; INSERT INTO ClanDB.dbo.CL (IDX, ClanName, Note, NoteCnt, UserID, ClanZang, Flag, MemCnt, MIconCnt, RegiDate, LimitDate, DelActive, PFlag, KFlag, SiegeMoney) VALUES (123456, 'CmpClan_CmpTax', 'cmp fixture', 0, 'cmpatax', 'CmpTax', 0, 1, 0, '2026-01-01 00:00:00', '2030-01-01 00:00:00', '0', 0, 0, 1000); SET IDENTITY_INSERT ClanDB.dbo.CL OFF",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpauid1', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '1', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpauid0', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpauid2', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '2', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpauut', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2037-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpauutnull', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpauutpast', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', DATEADD(hour, -1, getdate()), '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmparno', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, 77, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmparnonull', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "CREATE TABLE BillingDB.dbo.Gamer{YYMM} (GameID varchar(50) NULL, Active int NULL, PortalID varchar(50) NULL, StartDay datetime NULL, EndDay datetime NULL)",
+  "INSERT INTO BillingDB.dbo.Gamer{YYMM} (GameID, Active, PortalID, StartDay, EndDay) VALUES ('cmpag1', 1, 'CmpPortal', '2026-01-01 00:00:00', '2030-01-01 00:00:00'), ('cmpag2', 1, NULL, '2026-02-01 00:00:00', NULL), ('cmpag3', 0, 'CmpPortal3', '2026-03-01 00:00:00', '2030-03-01 00:00:00')",
+  "INSERT INTO BillingDB.dbo.CCHANNEL (PRISTONTALE_ID, TABLE_NAME, INSERT_DATE) VALUES ('cmpasc1', 'Excite', '2026-01-01 00:00:00')",
+  "INSERT INTO BillingDB.dbo.CCHANNEL (PRISTONTALE_ID, TABLE_NAME, INSERT_DATE) VALUES ('cmpasc2', 'NewTab', '2026-01-01 00:00:00')",
+  "INSERT INTO BillingDB.dbo.CCHANNEL (PRISTONTALE_ID, TABLE_NAME, INSERT_DATE) VALUES ('cmpasc2', 'OldTab', '2025-01-01 00:00:00')",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpapc1', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', '2037-01-01 00:00:00', NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpapc2', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2037-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpapc3', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', DATEADD(hour, -1, getdate()), NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmpapc4', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', DATEADD(hour, -1, getdate()), '2026-01-02 00:00:00', NULL, NULL, '0', NULL)"
+ ],
+ "cases": [
+  {
+   "id": "sst-main",
+   "dll": "Database",
+   "export": "SetStartDayTime2",
+   "main_path": true,
+   "expect_return": 0,
+   "note": "nPCRNo <= 0: RNo=NULL",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpasst"
+    },
+    {
+     "type": "time32",
+     "value": 1767193200
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    }
+   ]
+  },
+  {
+   "id": "sst-rno",
+   "dll": "Database",
+   "export": "SetStartDayTime2",
+   "expect_return": 0,
+   "note": "nPCRNo > 0: RNo=7",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpasst"
+    },
+    {
+     "type": "time32",
+     "value": 1767196800
+    },
+    {
+     "type": "int",
+     "value": 7
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "11111111-2222-3333-4444-666666666666"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    }
+   ]
+  },
+  {
+   "id": "sst-unknown",
+   "dll": "Database",
+   "export": "SetStartDayTime2",
+   "expect_return": 0,
+   "note": "0 rows updated: still 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpanobody"
+    },
+    {
+     "type": "time32",
+     "value": 1767193200
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "0"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    }
+   ]
+  },
+  {
+   "id": "siege-read",
+   "dll": "Database",
+   "export": "SiegeMoney",
+   "ret": "i64",
+   "expect_return": 5000,
+   "note": "amount 0: returns the current money, no write",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpasg1"
+    },
+    {
+     "type": "str",
+     "value": "CmpZang1"
+    },
+    {
+     "type": "i64",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "siege-gubun0",
+   "dll": "Database",
+   "export": "SiegeMoney",
+   "ret": "i64",
+   "expect_return": 5000,
+   "note": "Gubun 0: returns the current money",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpasg2"
+    },
+    {
+     "type": "str",
+     "value": "CmpZang2"
+    },
+    {
+     "type": "i64",
+     "value": 100
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "siege-withdraw-main",
+   "dll": "Database",
+   "export": "SiegeMoney",
+   "ret": "i64",
+   "main_path": true,
+   "expect_return": 4900,
+   "expect_rows": {
+    "ClanDB.SiegeMoneyLog": 1
+   },
+   "note": "Gubun 1: UPDATE -100, SiegeMoneyLog 01, re-read",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpasg3"
+    },
+    {
+     "type": "str",
+     "value": "CmpZang3"
+    },
+    {
+     "type": "i64",
+     "value": 100
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "siege-deposit",
+   "dll": "Database",
+   "export": "SiegeMoney",
+   "ret": "i64",
+   "expect_return": 5100,
+   "expect_rows": {
+    "ClanDB.SiegeMoneyLog": 1
+   },
+   "note": "Gubun 2: UPDATE +100, SiegeMoneyLog 02",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpasg4"
+    },
+    {
+     "type": "str",
+     "value": "CmpZang4"
+    },
+    {
+     "type": "i64",
+     "value": 100
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "siege-deposit-zero",
+   "dll": "Database",
+   "export": "SiegeMoney",
+   "ret": "i64",
+   "expect_return": 0,
+   "expect_rows": {
+    "ClanDB.SiegeMoneyLog": 0
+   },
+   "note": "Gubun 2 with current money 0: no UPDATE (original condition money > 0 also for deposits, kept)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpasg5"
+    },
+    {
+     "type": "str",
+     "value": "CmpZang5"
+    },
+    {
+     "type": "i64",
+     "value": 100
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "siege-negative",
+   "dll": "Database",
+   "export": "SiegeMoney",
+   "ret": "i64",
+   "expect_return": 0,
+   "note": "negative money: returns 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpasg6"
+    },
+    {
+     "type": "str",
+     "value": "CmpZang6"
+    },
+    {
+     "type": "i64",
+     "value": 100
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "siege-notfound",
+   "dll": "Database",
+   "export": "SiegeMoney",
+   "ret": "i64",
+   "expect_return": 0,
+   "note": "no clan row: 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpasgx"
+    },
+    {
+     "type": "str",
+     "value": "CmpZangX"
+    },
+    {
+     "type": "i64",
+     "value": 100
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "siege-wrong-zang",
+   "dll": "Database",
+   "export": "SiegeMoney",
+   "ret": "i64",
+   "expect_return": 5000,
+   "note": "user found, ClanZang differs: step 1 finds no row (money 0, no UPDATE), the re-read by UserID only returns 5000",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpasg1"
+    },
+    {
+     "type": "str",
+     "value": "CmpZangX"
+    },
+    {
+     "type": "i64",
+     "value": 100
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "siege-gubun3",
+   "dll": "Database",
+   "export": "SiegeMoney",
+   "ret": "i64",
+   "note": "Gubun 3: empty SELECT / log text, the step-1 SELECT is executed as the \"UPDATE\", then an empty command",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpasg8"
+    },
+    {
+     "type": "str",
+     "value": "CmpZang8"
+    },
+    {
+     "type": "i64",
+     "value": 100
+    },
+    {
+     "type": "int",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "id": "siege-null-money",
+   "dll": "Database",
+   "export": "SiegeMoney",
+   "ret": "i64",
+   "expect_return": 0,
+   "note": "SiegeMoney NULL: 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpasg9"
+    },
+    {
+     "type": "str",
+     "value": "CmpZang9"
+    },
+    {
+     "type": "i64",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "siege-quote",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes ClanZang: step 1 runs and finds no clan with leader Cmp'Z, step 2 reads cmpasgq's SiegeMoney 5000 from the fixture, so the rebuilt returns 5000 instead of the syntax error path (-1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -1
+    },
+    "baseline-006": {
+     "expect_return": -1
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'Z'\\..*ClanZang='Cmp'Z'"
+     ],
+     "expect_return": 5000,
+     "expect_log": [
+      "<HHMMSS>\\|RET2 SiegeMoney \\[cmpasgq\\] 5000",
+      "<HHMMSS>\\|Return SiegeMoney \\[cmpasgq\\] 5000"
+     ],
+     "expect_sql_literal": [
+      {
+       "arg": 1
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ IDX,\\ SiegeMoney\\ FROM\\ CL\\ WHERE\\ UserID=''cmpasgq''\\ AND\\ ClanZang=''Cmp''Z''\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ "
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ IDX,\\ SiegeMoney\\ FROM\\ CL\\ WHERE\\ UserID='cmpasgq'\\ AND\\ ClanZang='Cmp''Z'\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ ",
+      "SELECT\\ SiegeMoney\\ FROM\\ CL\\ WHERE\\ Userid='cmpasgq'\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ "
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "SiegeMoney",
+   "ret": "i64",
+   "note": "SQL injection: GameLogonID with a quote goes into the SQL unescaped (the doubled copy is not used): syntax error, -1; 009 Step 2 log rule: per_side rebuilt expect_log_absent removes the original lines the rebuilt no longer writes; the rebuilt writes RET2 and Return lines (siege-wrong-zang path); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpasgq"
+    },
+    {
+     "type": "str",
+     "value": "Cmp'Z"
+    },
+    {
+     "type": "i64",
+     "value": 100
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "tax-main",
+   "dll": "Database",
+   "export": "SiegeMoneyTax",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "ClanDB.SiegeMoneyTax": 1,
+    "ClanDB.SiegeMoneyLog": 1
+   },
+   "note": "9-char mark: IDX 123456; 10000 - 10000/1.1 = 910",
+   "args": [
+    {
+     "type": "str",
+     "value": "100123456"
+    },
+    {
+     "type": "i64",
+     "value": 1
+    },
+    {
+     "type": "i64",
+     "value": 2
+    },
+    {
+     "type": "i64",
+     "value": 3
+    },
+    {
+     "type": "i64",
+     "value": 4
+    },
+    {
+     "type": "i64",
+     "value": 5
+    },
+    {
+     "type": "i64",
+     "value": 6
+    },
+    {
+     "type": "i64",
+     "value": 7
+    },
+    {
+     "type": "i64",
+     "value": 8
+    },
+    {
+     "type": "i64",
+     "value": 9
+    },
+    {
+     "type": "i64",
+     "value": 10000
+    },
+    {
+     "type": "i64",
+     "value": 10
+    }
+   ]
+  },
+  {
+   "id": "tax-long-mark",
+   "dll": "Database",
+   "export": "SiegeMoneyTax",
+   "expect_return": 1,
+   "note": "10-char mark: skip 4, IDX 123456",
+   "args": [
+    {
+     "type": "str",
+     "value": "1000123456"
+    },
+    {
+     "type": "i64",
+     "value": 1
+    },
+    {
+     "type": "i64",
+     "value": 2
+    },
+    {
+     "type": "i64",
+     "value": 3
+    },
+    {
+     "type": "i64",
+     "value": 4
+    },
+    {
+     "type": "i64",
+     "value": 5
+    },
+    {
+     "type": "i64",
+     "value": 6
+    },
+    {
+     "type": "i64",
+     "value": 7
+    },
+    {
+     "type": "i64",
+     "value": 8
+    },
+    {
+     "type": "i64",
+     "value": 9
+    },
+    {
+     "type": "i64",
+     "value": 2000
+    },
+    {
+     "type": "i64",
+     "value": 20
+    }
+   ]
+  },
+  {
+   "id": "tax-tt-zero",
+   "dll": "Database",
+   "export": "SiegeMoneyTax",
+   "expect_return": 0,
+   "note": "Total 0: 0, no SQL",
+   "args": [
+    {
+     "type": "str",
+     "value": "100123456"
+    },
+    {
+     "type": "i64",
+     "value": 1
+    },
+    {
+     "type": "i64",
+     "value": 2
+    },
+    {
+     "type": "i64",
+     "value": 3
+    },
+    {
+     "type": "i64",
+     "value": 4
+    },
+    {
+     "type": "i64",
+     "value": 5
+    },
+    {
+     "type": "i64",
+     "value": 6
+    },
+    {
+     "type": "i64",
+     "value": 7
+    },
+    {
+     "type": "i64",
+     "value": 8
+    },
+    {
+     "type": "i64",
+     "value": 9
+    },
+    {
+     "type": "i64",
+     "value": 0
+    },
+    {
+     "type": "i64",
+     "value": 10
+    }
+   ]
+  },
+  {
+   "id": "tax-short-mark",
+   "dll": "Database",
+   "export": "SiegeMoneyTax",
+   "expect_return": 0,
+   "note": "mark shorter than 9: 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "12345"
+    },
+    {
+     "type": "i64",
+     "value": 1
+    },
+    {
+     "type": "i64",
+     "value": 2
+    },
+    {
+     "type": "i64",
+     "value": 3
+    },
+    {
+     "type": "i64",
+     "value": 4
+    },
+    {
+     "type": "i64",
+     "value": 5
+    },
+    {
+     "type": "i64",
+     "value": 6
+    },
+    {
+     "type": "i64",
+     "value": 7
+    },
+    {
+     "type": "i64",
+     "value": 8
+    },
+    {
+     "type": "i64",
+     "value": 9
+    },
+    {
+     "type": "i64",
+     "value": 1000
+    },
+    {
+     "type": "i64",
+     "value": 10
+    }
+   ]
+  },
+  {
+   "id": "tax-idx-zero",
+   "dll": "Database",
+   "export": "SiegeMoneyTax",
+   "expect_return": 0,
+   "note": "IDX 0: 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "100000000"
+    },
+    {
+     "type": "i64",
+     "value": 1
+    },
+    {
+     "type": "i64",
+     "value": 2
+    },
+    {
+     "type": "i64",
+     "value": 3
+    },
+    {
+     "type": "i64",
+     "value": 4
+    },
+    {
+     "type": "i64",
+     "value": 5
+    },
+    {
+     "type": "i64",
+     "value": 6
+    },
+    {
+     "type": "i64",
+     "value": 7
+    },
+    {
+     "type": "i64",
+     "value": 8
+    },
+    {
+     "type": "i64",
+     "value": 9
+    },
+    {
+     "type": "i64",
+     "value": 1000
+    },
+    {
+     "type": "i64",
+     "value": 10
+    }
+   ]
+  },
+  {
+   "id": "tax-rate-zero",
+   "dll": "Database",
+   "export": "SiegeMoneyTax",
+   "expect_return": 1,
+   "note": "Tax 0: added money 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "100123456"
+    },
+    {
+     "type": "i64",
+     "value": 1
+    },
+    {
+     "type": "i64",
+     "value": 2
+    },
+    {
+     "type": "i64",
+     "value": 3
+    },
+    {
+     "type": "i64",
+     "value": 4
+    },
+    {
+     "type": "i64",
+     "value": 5
+    },
+    {
+     "type": "i64",
+     "value": 6
+    },
+    {
+     "type": "i64",
+     "value": 7
+    },
+    {
+     "type": "i64",
+     "value": 8
+    },
+    {
+     "type": "i64",
+     "value": 9
+    },
+    {
+     "type": "i64",
+     "value": 1000
+    },
+    {
+     "type": "i64",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "tax-unknown-idx",
+   "dll": "Database",
+   "export": "SiegeMoneyTax",
+   "expect_return": 1,
+   "note": "IDX without a clan row: UPDATE hits 0 rows, still 1",
+   "args": [
+    {
+     "type": "str",
+     "value": "100999999"
+    },
+    {
+     "type": "i64",
+     "value": 1
+    },
+    {
+     "type": "i64",
+     "value": 2
+    },
+    {
+     "type": "i64",
+     "value": 3
+    },
+    {
+     "type": "i64",
+     "value": 4
+    },
+    {
+     "type": "i64",
+     "value": 5
+    },
+    {
+     "type": "i64",
+     "value": 6
+    },
+    {
+     "type": "i64",
+     "value": 7
+    },
+    {
+     "type": "i64",
+     "value": 8
+    },
+    {
+     "type": "i64",
+     "value": 9
+    },
+    {
+     "type": "i64",
+     "value": 1000
+    },
+    {
+     "type": "i64",
+     "value": 10
+    }
+   ]
+  },
+  {
+   "id": "tax-precision-boundary",
+   "dll": "Database",
+   "export": "SiegeMoneyTax",
+   "expect_return": 1,
+   "note": "UNCERTAIN K1.cpp:468: 110 / (10 * 0.01f + 1.0f) is just above 100 (0.01f < 0.01): x87 vs double rounding",
+   "args": [
+    {
+     "type": "str",
+     "value": "100123456"
+    },
+    {
+     "type": "i64",
+     "value": 1
+    },
+    {
+     "type": "i64",
+     "value": 2
+    },
+    {
+     "type": "i64",
+     "value": 3
+    },
+    {
+     "type": "i64",
+     "value": 4
+    },
+    {
+     "type": "i64",
+     "value": 5
+    },
+    {
+     "type": "i64",
+     "value": 6
+    },
+    {
+     "type": "i64",
+     "value": 7
+    },
+    {
+     "type": "i64",
+     "value": 8
+    },
+    {
+     "type": "i64",
+     "value": 9
+    },
+    {
+     "type": "i64",
+     "value": 110
+    },
+    {
+     "type": "i64",
+     "value": 10
+    }
+   ]
+  },
+  {
+   "id": "tax-precision-2p53",
+   "dll": "Database",
+   "export": "SiegeMoneyTax",
+   "expect_return": 1,
+   "note": "UNCERTAIN K1.cpp:468: Total 2^53 + 1 is not exact as a double (rebuilt) but exact in x87 (original)",
+   "args": [
+    {
+     "type": "str",
+     "value": "100123456"
+    },
+    {
+     "type": "i64",
+     "value": 1
+    },
+    {
+     "type": "i64",
+     "value": 2
+    },
+    {
+     "type": "i64",
+     "value": 3
+    },
+    {
+     "type": "i64",
+     "value": 4
+    },
+    {
+     "type": "i64",
+     "value": 5
+    },
+    {
+     "type": "i64",
+     "value": 6
+    },
+    {
+     "type": "i64",
+     "value": 7
+    },
+    {
+     "type": "i64",
+     "value": 8
+    },
+    {
+     "type": "i64",
+     "value": 9
+    },
+    {
+     "type": "raw",
+     "dwords": [
+      1,
+      2097152
+     ]
+    },
+    {
+     "type": "i64",
+     "value": 100
+    }
+   ]
+  },
+  {
+   "id": "useid-main",
+   "dll": "Database",
+   "export": "GetUseID",
+   "main_path": true,
+   "expect_return": 1,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpauid1"
+    }
+   ]
+  },
+  {
+   "id": "useid-zero",
+   "dll": "Database",
+   "export": "GetUseID",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpauid0"
+    }
+   ]
+  },
+  {
+   "id": "useid-two",
+   "dll": "Database",
+   "export": "GetUseID",
+   "expect_return": 1,
+   "note": "inuse '2': atoi > 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpauid2"
+    }
+   ]
+  },
+  {
+   "id": "useid-unknown",
+   "dll": "Database",
+   "export": "GetUseID",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpanobody"
+    }
+   ]
+  },
+  {
+   "id": "uut-future-main",
+   "dll": "Database",
+   "export": "GetUserUseTime",
+   "main_path": true,
+   "expect_return": 0,
+   "note": "StartDay in 2037: not yet, 0 (a date after 2038 overflows the 32-bit time_t: mktime -1, return now + 1)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpauut"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    }
+   ]
+  },
+  {
+   "id": "uut-unused-arg",
+   "dll": "Database",
+   "export": "GetUserUseTime",
+   "expect_return": 0,
+   "note": "UNCERTAIN Exports_K1.h:21: argument 2 is not read",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpauut"
+    },
+    {
+     "type": "int",
+     "value": 12345
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    }
+   ]
+  },
+  {
+   "id": "uut-null-start",
+   "dll": "Database",
+   "export": "GetUserUseTime",
+   "expect_return": -1,
+   "note": "StartDay NULL: -1",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpauutnull"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    }
+   ]
+  },
+  {
+   "id": "uut-unknown",
+   "dll": "Database",
+   "export": "GetUserUseTime",
+   "expect_return": -1,
+   "note": "no row: -1",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpanobody"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    }
+   ]
+  },
+  {
+   "id": "uut-other-server",
+   "dll": "Database",
+   "export": "GetUserUseTime",
+   "expect_return": -1,
+   "note": "ServerName differs: no row, -1",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpauut"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "OtherSrv"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    }
+   ]
+  },
+  {
+   "id": "uut-past",
+   "dll": "Database",
+   "export": "GetUserUseTime",
+   "ignore": [
+    "return"
+   ],
+   "expect_range": [
+    3590,
+    7300
+   ],
+   "reasons": {
+    "ignore": "return = now - a fixture time set to getdate() - 1 hour when the fixture ran: depends on when each side runs, so the return is checked per side with expect_range (1 hour .. 2 hours) instead of A == B"
+   },
+   "note": "UNCERTAIN K1.cpp:780 (6 tm fields): mktime of a real date",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpauutpast"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    }
+   ]
+  },
+  {
+   "id": "rno-main",
+   "dll": "Database",
+   "export": "GetGameUserRNo",
+   "main_path": true,
+   "expect_return": 77,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmparno"
+    }
+   ]
+  },
+  {
+   "id": "rno-null",
+   "dll": "Database",
+   "export": "GetGameUserRNo",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmparnonull"
+    }
+   ]
+  },
+  {
+   "id": "rno-unknown",
+   "dll": "Database",
+   "export": "GetGameUserRNo",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpanobody"
+    }
+   ]
+  },
+  {
+   "id": "info-main",
+   "dll": "Database",
+   "export": "GetGameUserInfo",
+   "main_path": true,
+   "expect_return": 77,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmparno"
+    }
+   ]
+  },
+  {
+   "id": "info-null",
+   "dll": "Database",
+   "export": "GetGameUserInfo",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmparnonull"
+    }
+   ]
+  },
+  {
+   "id": "info-unknown",
+   "dll": "Database",
+   "export": "GetGameUserInfo",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpanobody"
+    }
+   ]
+  },
+  {
+   "id": "gamer-main",
+   "dll": "Database",
+   "export": "GetGamer",
+   "main_path": true,
+   "expect_return": 1,
+   "note": "Gamer<YYMM> row: PortalID set, StartDay / EndDay out as epochs (UNCERTAIN K1.cpp:1071, 6 tm fields)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpag1"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "str",
+     "value": "Excite"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32
+    }
+   ]
+  },
+  {
+   "id": "gamer-excite1",
+   "dll": "Database",
+   "export": "GetGamer",
+   "expect_return": 1,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpag1"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "str",
+     "value": "Excite1"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32
+    }
+   ]
+  },
+  {
+   "id": "gamer-excite2",
+   "dll": "Database",
+   "export": "GetGamer",
+   "expect_return": 1,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpag1"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "str",
+     "value": "Excite2"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32
+    }
+   ]
+  },
+  {
+   "id": "gamer-other-portal",
+   "dll": "Database",
+   "export": "GetGamer",
+   "expect_return": -1,
+   "note": "portal not Excite*: -1, no SQL",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpag1"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "str",
+     "value": "CmpPortal"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32
+    }
+   ]
+  },
+  {
+   "id": "gamer-null-portal",
+   "dll": "Database",
+   "export": "GetGamer",
+   "expect_return": 0,
+   "note": "PortalID NULL: 0, StartDay still written",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpag2"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "str",
+     "value": "Excite"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32
+    }
+   ]
+  },
+  {
+   "id": "gamer-inactive",
+   "dll": "Database",
+   "export": "GetGamer",
+   "expect_return": 0,
+   "note": "Active differs: no row",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpag3"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "str",
+     "value": "Excite"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32
+    }
+   ]
+  },
+  {
+   "id": "gamer-unknown",
+   "dll": "Database",
+   "export": "GetGamer",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpanobody"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "str",
+     "value": "Excite"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32
+    }
+   ]
+  },
+  {
+   "id": "channel-main",
+   "dll": "Database",
+   "export": "SearchChannelDetail",
+   "main_path": true,
+   "expect_return": 1,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpasc1"
+    },
+    {
+     "type": "out",
+     "size": 32
+    }
+   ]
+  },
+  {
+   "id": "channel-oldest",
+   "dll": "Database",
+   "export": "SearchChannelDetail",
+   "expect_return": 1,
+   "note": "two rows: TOP 1 ORDER BY INSERT_DATE (ascending) gives the oldest, OldTab",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpasc2"
+    },
+    {
+     "type": "out",
+     "size": 32
+    }
+   ]
+  },
+  {
+   "id": "channel-none",
+   "dll": "Database",
+   "export": "SearchChannelDetail",
+   "expect_return": 0,
+   "note": "no row: 0, channel \"0\"",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpanobody"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "x"
+    }
+   ]
+  },
+  {
+   "id": "gameractive-main",
+   "dll": "Database",
+   "export": "SetGamerActive",
+   "main_path": true,
+   "expect_return": 1,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpag3"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "str",
+     "value": "Excite"
+    }
+   ]
+  },
+  {
+   "id": "gameractive-other-portal",
+   "dll": "Database",
+   "export": "SetGamerActive",
+   "expect_return": -1,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpag3"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "str",
+     "value": "CmpPortal"
+    }
+   ]
+  },
+  {
+   "id": "gameractive-unknown",
+   "dll": "Database",
+   "export": "SetGamerActive",
+   "expect_return": 1,
+   "note": "0 rows updated: still 1",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpanobody"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "Excite2"
+    }
+   ]
+  },
+  {
+   "id": "gameractive-quote",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the GameID: the UPDATE of Gamer<YYMM> runs (no row matches) and returns 1 instead of the catch (0) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'g'\\..*GameID = 'cmp'g'",
+      "GameID = 'cmp'g'"
+     ],
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ UPDATE\\ Gamer2612\\ SET\\ Active=0\\ \\ WHERE\\ GameID\\ =\\ 'cmp'g'"
+     ],
+     "expect_sql_contains": [
+      "\\ UPDATE\\ Gamer2612\\ SET\\ Active=0\\ \\ WHERE\\ GameID\\ =\\ 'cmp''g'\\ "
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "SetGamerActive",
+   "note": "quote in GameID: SQL syntax error, catch: 0; 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'g"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "Excite"
+    }
+   ]
+  },
+  {
+   "id": "pcuse-future-main",
+   "dll": "Database",
+   "export": "GetPCUseTime",
+   "main_path": true,
+   "expect_return": 0,
+   "note": "EditDay in 2037: 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpapc1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    }
+   ]
+  },
+  {
+   "id": "pcuse-start-future",
+   "dll": "Database",
+   "export": "GetPCUseTime",
+   "expect_return": 0,
+   "note": "EditDay NULL: StartDay used, 2037: 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpapc2"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    }
+   ]
+  },
+  {
+   "id": "pcuse-edit-past",
+   "dll": "Database",
+   "export": "GetPCUseTime",
+   "ignore": [
+    "return"
+   ],
+   "expect_range": [
+    3590,
+    7300
+   ],
+   "reasons": {
+    "ignore": "return = now - a fixture time set to getdate() - 1 hour when the fixture ran: depends on when each side runs, so the return is checked per side with expect_range (1 hour .. 2 hours) instead of A == B"
+   },
+   "note": "UNCERTAIN K1.cpp:1385 (6 tm fields)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpapc3"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    }
+   ]
+  },
+  {
+   "id": "pcuse-start-past",
+   "dll": "Database",
+   "export": "GetPCUseTime",
+   "ignore": [
+    "return"
+   ],
+   "expect_range": [
+    3590,
+    7300
+   ],
+   "reasons": {
+    "ignore": "return = now - a fixture time set to getdate() - 1 hour when the fixture ran: depends on when each side runs, so the return is checked per side with expect_range (1 hour .. 2 hours) instead of A == B"
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpapc4"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    }
+   ]
+  },
+  {
+   "id": "pcuse-no-row",
+   "dll": "Database",
+   "export": "GetPCUseTime",
+   "expect_diff": {
+    "fields": [
+     "return"
+    ],
+    "fix": "009-S4-3",
+    "reason": "no row for the user: the original converts the empty StartDay VARIANT (date 0, mktime -1) and returns now + 1; the rebuilt checks the value first and returns 0. Same SQL (one SELECT, no row), no log on either side (prediction before the 009-S4 run)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "rebuilt": {
+     "expect_return": 0
+    }
+   },
+   "note": "user id without a CGameUser row (no fixture). The original side is not asserted: its value comes from an uninitialised VARIANT date (0 in every run so far, giving now + 1)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpapc9"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    }
+   ]
+  }
+ ]
+}

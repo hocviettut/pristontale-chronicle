@@ -1,0 +1,3145 @@
+{
+ "comment": [
+  "Phase 006-02 Step 2, group C: exports of source/SrcDll/Database/K5.cpp (9), original vs rebuilt.",
+  "Run: bash tools/compare-dll/run.sh tools/compare-dll/cases/k5.json <self-rebuilt|self-original|pilot>",
+  "Test values only: user ids cmpc*, IPs from 127.0.0.0/8, fixture password is a public test value.",
+  "Structures: LogITEM 0x1C8 and LogITEM_TRADE 0x208 bytes, offsets from source/Shared/DllAbi.h.",
+  "ServerExit and ServerDown run last (ServerExit closes the shared ItemLogDB connection)."
+ ],
+ "notes": [
+  "Fixture tables not in the backups (schema.txt): BillingDB.dbo.UserDetail and PCRoom.dbo.ServerDown. Column names come from the DLL's SQL text; the types are invented. The billing channel table is BillingDB.dbo.NTTBilling (exists, NUM not identity).",
+  "Server name CmpServer: no LogITEM table name matches, the INSERT goes to ItemLogDB.dbo.IL ('INSERT INTO  IL(...)'). The named branches (S1..S9 tables for Server1..5, JAPAN_BETA, JpnServer3..6, lcdmonitor, Billing, Shift-JIS and '??' names) are not run here: server_name is per file (see the report).",
+  "g_nItemDBConnect (all LogITEM* exports): never written in the DLL, always 0, cannot be overridden: the branch g_nItemDBConnect < 0 is unreachable. No export of K5.cpp reads CountryCheck or PCCheck.",
+  "UNCERTAIN K5.cpp:140 / 366 / 580 (strstr NULL, negative pointer difference): reached by every case whose names have no quote; the quote-in-the-middle and quote-first cases cover the other two outcomes.",
+  "GetBillingNum: an ADO exception after NUM was read (Exports_K5.h) needs a failure between two field reads: unreachable. mktime gets tm_isdst uninitialised (K5.cpp:1068): observed through lpszStartDay / lpszEndDay.",
+  "GetUserDetail / GetBillingNum / SetGameUserGPCode / SetPersonalMember / ServerDown: CreateInstance failure and closed-state branches need COM or connection failure: no-database sweep (group A).",
+  "LogITEM* exports: the catch (CException *) branch (D006) needs an out-of-memory: unreachable."
+ ],
+ "config": {
+  "server_name": "CmpServer"
+ },
+ "setup_sql": [
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, DisuseDay, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, Credit, DelChk) VALUES ('cmpc1', 'Cmp7Fixture', 'PTP-RUD030', '2026-01-01', '2030-01-01', '0', '0', '0', '0', '0', '0', '0', '0'), ('cmpc2', 'Cmp7Fixture', 'PTP-RUD030', '2026-01-01', '2030-01-01', '0', '0', '0', '0', '0', '0', '0', '0')",
+  "INSERT INTO AccountDB.dbo.CPersonalMember (PMNo, Userid, Passwd) VALUES (9101, 'cmpc1', 'Cmp7Fixture'), (9102, 'cmpc2', 'Cmp7Fixture')",
+  "CREATE TABLE BillingDB.dbo.UserDetail (UNo int NOT NULL, userid varchar(32) NOT NULL, GPCode varchar(10) NULL, Active char(1) NOT NULL)",
+  "INSERT INTO BillingDB.dbo.UserDetail (UNo, userid, GPCode, Active) VALUES (9201, 'cmpc1', 'PTP-RUD001', '1'), (9202, 'cmpc1', 'PTP-RUD002', '1'), (9211, 'cmpc1', 'PTP-RUD011', '2'), (9212, 'cmpc1', 'PTP-RUD012', '2'), (9221, 'cmpc1', 'PTP-RUD021', '3'), (9222, 'cmpc1', 'PTP-RUD022', '3'), (9231, 'cmpc2', NULL, '1')",
+  "INSERT INTO BillingDB.dbo.NTTBilling (NUM, EXTERNAL_ID, PRISTONTALE_ID, GOODS_TYPE, CHARGE_TYPE, CHARGE_FORM, AMOUNT, START_DAY, END_DAY, LEFT_TIME, CHARGE_DAY, UPDATE_CHECK) VALUES (501, 'cmpext0', 'cmpc1', 'D030', 'cmp', '1', 100, '2026-01-01 00:00:00', '2026-02-01 00:00:00', 0, '2026-01-01', 'U'), (502, 'cmpext1', 'cmpc1', 'D030', 'cmp', '1', 100, '2026-03-01 10:20:30', '2026-04-01 10:20:30', 0, '2026-01-01', 'U'), (503, 'cmpext2', 'cmpc2', 'M030', 'cmp', '2', 100, '2026-01-01 00:00:00', '2026-02-01 00:00:00', 0, '2026-01-01', 'U'), (504, 'cmpext3', 'cmpc3', 'G030', 'cmp', '1', 100, '2026-01-01 00:00:00', '2026-02-01 00:00:00', 0, '2026-01-01', 'U'), (505, NULL, 'cmpc4', 'H024', 'cmp', NULL, 100, '2026-01-01 00:00:00', '2026-02-01 00:00:00', 86400, '2026-01-01', 'U'), (506, 'cmpext5', 'cmpc5', 'X030', 'cmp', '1', 100, '2026-01-01 00:00:00', '2026-02-01 00:00:00', 0, '2026-01-01', 'U'), (507, 'cmpext6', 'cmpc6', NULL, 'cmp', '1', 100, '2026-01-01 00:00:00', '2026-02-01 00:00:00', 0, '2026-01-01', 'U'), (510, 'cmpextn', 'cmpc1', 'D030', 'cmp', '1', 100, '2020-01-01 00:00:00', '2099-01-01 00:00:00', 0, '2026-01-01', 'N'), (511, 'cmpextn2', 'cmpc1', 'M030', 'cmp', '1', 100, '2020-01-01 00:00:00', '2099-01-01 00:00:00', 0, '2026-01-01', 'N'), (512, 'cmpextx', 'cmpc2', 'D030', 'cmp', '1', 100, '2020-01-01 00:00:00', '2021-01-01 00:00:00', 0, '2026-01-01', 'N')",
+  "CREATE TABLE PCRoom.dbo.ServerDown (ServerName varchar(50) NULL)"
+ ],
+ "cases": [
+  {
+   "id": "lio-default",
+   "dll": "Database",
+   "export": "LogITEMRecord_old",
+   "main_path": true,
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 3
+   },
+   "note": "default flag: one row per item",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "i32": 3
+      },
+      {
+       "off": 72,
+       "i32": 41001
+      },
+      {
+       "off": 76,
+       "i32": 701
+      },
+      {
+       "off": 80,
+       "i32": 702
+      },
+      {
+       "off": 84,
+       "i32": 41002
+      },
+      {
+       "off": 88,
+       "i32": 703
+      },
+      {
+       "off": 92,
+       "i32": 704
+      },
+      {
+       "off": 96,
+       "i32": 41003
+      },
+      {
+       "off": 100,
+       "i32": 705
+      },
+      {
+       "off": 104,
+       "i32": 706
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lio-flag3",
+   "dll": "Database",
+   "export": "LogITEMRecord_old",
+   "main_path": true,
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 2
+   },
+   "note": "Flag 3: item 0 with Flag 9, item 1 with Flag 3",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 3
+      },
+      {
+       "off": 68,
+       "i32": 2
+      },
+      {
+       "off": 72,
+       "i32": 41011
+      },
+      {
+       "off": 76,
+       "i32": 711
+      },
+      {
+       "off": 80,
+       "i32": 712
+      },
+      {
+       "off": 84,
+       "i32": 41012
+      },
+      {
+       "off": 88,
+       "i32": 713
+      },
+      {
+       "off": 92,
+       "i32": 714
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lio-flag4",
+   "dll": "Database",
+   "export": "LogITEMRecord_old",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 2
+   },
+   "note": "Flag 4: item 0 with Flag 10, item 1 with Flag 4",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 4
+      },
+      {
+       "off": 68,
+       "i32": 2
+      },
+      {
+       "off": 72,
+       "i32": 41011
+      },
+      {
+       "off": 76,
+       "i32": 711
+      },
+      {
+       "off": 80,
+       "i32": 712
+      },
+      {
+       "off": 84,
+       "i32": 41012
+      },
+      {
+       "off": 88,
+       "i32": 713
+      },
+      {
+       "off": 92,
+       "i32": 714
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lio-flag12",
+   "dll": "Database",
+   "export": "LogITEMRecord_old",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 2
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 12
+      },
+      {
+       "off": 68,
+       "i32": 2
+      },
+      {
+       "off": 72,
+       "i32": 41011
+      },
+      {
+       "off": 76,
+       "i32": 711
+      },
+      {
+       "off": 80,
+       "i32": 712
+      },
+      {
+       "off": 84,
+       "i32": 41012
+      },
+      {
+       "off": 88,
+       "i32": 713
+      },
+      {
+       "off": 92,
+       "i32": 714
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lio-flag17",
+   "dll": "Database",
+   "export": "LogITEMRecord_old",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 3
+   },
+   "note": "the old version has no 17-19 branch: default path",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 17
+      },
+      {
+       "off": 68,
+       "i32": 3
+      },
+      {
+       "off": 72,
+       "i32": 41001
+      },
+      {
+       "off": 76,
+       "i32": 701
+      },
+      {
+       "off": 80,
+       "i32": 702
+      },
+      {
+       "off": 84,
+       "i32": 41002
+      },
+      {
+       "off": 88,
+       "i32": 703
+      },
+      {
+       "off": 92,
+       "i32": 704
+      },
+      {
+       "off": 96,
+       "i32": 41003
+      },
+      {
+       "off": 100,
+       "i32": 705
+      },
+      {
+       "off": 104,
+       "i32": 706
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lio-count32",
+   "dll": "Database",
+   "export": "LogITEMRecord_old",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 0
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "i32": 32
+      },
+      {
+       "off": 72,
+       "i32": 41011
+      },
+      {
+       "off": 76,
+       "i32": 711
+      },
+      {
+       "off": 80,
+       "i32": 712
+      },
+      {
+       "off": 84,
+       "i32": 41012
+      },
+      {
+       "off": 88,
+       "i32": 713
+      },
+      {
+       "off": 92,
+       "i32": 714
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lio-quote-mid",
+   "dll": "Database",
+   "export": "LogITEMRecord_old",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 2
+   },
+   "note": "first quote doubled in place; 009 Step 2: SQL identical: the rebuilt escapes the raw name Cmp'Q, the text the original builds from its in-place doubled buffer (still doubled in the caller's buffer on both sides)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "Cmp'Q"
+      },
+      {
+       "off": 60,
+       "i32": 33554559
+      },
+      {
+       "off": 64,
+       "i32": 3
+      },
+      {
+       "off": 68,
+       "i32": 2
+      },
+      {
+       "off": 72,
+       "i32": 41011
+      },
+      {
+       "off": 76,
+       "i32": 711
+      },
+      {
+       "off": 80,
+       "i32": 712
+      },
+      {
+       "off": 84,
+       "i32": 41012
+      },
+      {
+       "off": 88,
+       "i32": 713
+      },
+      {
+       "off": 92,
+       "i32": 714
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lir-default",
+   "dll": "Database",
+   "export": "LogITEMRecord",
+   "main_path": true,
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 3
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "i32": 3
+      },
+      {
+       "off": 72,
+       "i32": 41001
+      },
+      {
+       "off": 76,
+       "i32": 701
+      },
+      {
+       "off": 80,
+       "i32": 702
+      },
+      {
+       "off": 84,
+       "i32": 41002
+      },
+      {
+       "off": 88,
+       "i32": 703
+      },
+      {
+       "off": 92,
+       "i32": 704
+      },
+      {
+       "off": 96,
+       "i32": 41003
+      },
+      {
+       "off": 100,
+       "i32": 705
+      },
+      {
+       "off": 104,
+       "i32": 706
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lir-flag3",
+   "dll": "Database",
+   "export": "LogITEMRecord",
+   "main_path": true,
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 2
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 3
+      },
+      {
+       "off": 68,
+       "i32": 2
+      },
+      {
+       "off": 72,
+       "i32": 41011
+      },
+      {
+       "off": 76,
+       "i32": 711
+      },
+      {
+       "off": 80,
+       "i32": 712
+      },
+      {
+       "off": 84,
+       "i32": 41012
+      },
+      {
+       "off": 88,
+       "i32": 713
+      },
+      {
+       "off": 92,
+       "i32": 714
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lir-flag4",
+   "dll": "Database",
+   "export": "LogITEMRecord",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 2
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 4
+      },
+      {
+       "off": 68,
+       "i32": 2
+      },
+      {
+       "off": 72,
+       "i32": 41011
+      },
+      {
+       "off": 76,
+       "i32": 711
+      },
+      {
+       "off": 80,
+       "i32": 712
+      },
+      {
+       "off": 84,
+       "i32": 41012
+      },
+      {
+       "off": 88,
+       "i32": 713
+      },
+      {
+       "off": 92,
+       "i32": 714
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lir-flag12",
+   "dll": "Database",
+   "export": "LogITEMRecord",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 2
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 12
+      },
+      {
+       "off": 68,
+       "i32": 2
+      },
+      {
+       "off": 72,
+       "i32": 41011
+      },
+      {
+       "off": 76,
+       "i32": 711
+      },
+      {
+       "off": 80,
+       "i32": 712
+      },
+      {
+       "off": 84,
+       "i32": 41012
+      },
+      {
+       "off": 88,
+       "i32": 713
+      },
+      {
+       "off": 92,
+       "i32": 714
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lir-flag17",
+   "dll": "Database",
+   "export": "LogITEMRecord",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 2
+   },
+   "note": "Flag 17: two rows (Flag 10, Flag 17) even with 3 items",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 17
+      },
+      {
+       "off": 68,
+       "i32": 3
+      },
+      {
+       "off": 72,
+       "i32": 41001
+      },
+      {
+       "off": 76,
+       "i32": 701
+      },
+      {
+       "off": 80,
+       "i32": 702
+      },
+      {
+       "off": 84,
+       "i32": 41002
+      },
+      {
+       "off": 88,
+       "i32": 703
+      },
+      {
+       "off": 92,
+       "i32": 704
+      },
+      {
+       "off": 96,
+       "i32": 41003
+      },
+      {
+       "off": 100,
+       "i32": 705
+      },
+      {
+       "off": 104,
+       "i32": 706
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lir-flag18",
+   "dll": "Database",
+   "export": "LogITEMRecord",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 2
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 18
+      },
+      {
+       "off": 68,
+       "i32": 2
+      },
+      {
+       "off": 72,
+       "i32": 41011
+      },
+      {
+       "off": 76,
+       "i32": 711
+      },
+      {
+       "off": 80,
+       "i32": 712
+      },
+      {
+       "off": 84,
+       "i32": 41012
+      },
+      {
+       "off": 88,
+       "i32": 713
+      },
+      {
+       "off": 92,
+       "i32": 714
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lir-flag19",
+   "dll": "Database",
+   "export": "LogITEMRecord",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 2
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 19
+      },
+      {
+       "off": 68,
+       "i32": 2
+      },
+      {
+       "off": 72,
+       "i32": 41011
+      },
+      {
+       "off": 76,
+       "i32": 711
+      },
+      {
+       "off": 80,
+       "i32": 712
+      },
+      {
+       "off": 84,
+       "i32": 41012
+      },
+      {
+       "off": 88,
+       "i32": 713
+      },
+      {
+       "off": 92,
+       "i32": 714
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lir-zero-items",
+   "dll": "Database",
+   "export": "LogITEMRecord",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 0
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "i32": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lir-count32",
+   "dll": "Database",
+   "export": "LogITEMRecord",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 0
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "i32": 32
+      },
+      {
+       "off": 72,
+       "i32": 41011
+      },
+      {
+       "off": 76,
+       "i32": 711
+      },
+      {
+       "off": 80,
+       "i32": 712
+      },
+      {
+       "off": 84,
+       "i32": 41012
+      },
+      {
+       "off": 88,
+       "i32": 713
+      },
+      {
+       "off": 92,
+       "i32": 714
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lir-quote-mid",
+   "dll": "Database",
+   "export": "LogITEMRecord",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 2
+   },
+   "note": "UNCERTAIN K5.cpp:366 counterpart: quote found, doubled in place; 009 Step 2: SQL identical: the rebuilt escapes the raw name Cmp'Q, the text the original builds from its in-place doubled buffer (still doubled in the caller's buffer on both sides)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "Cmp'Q"
+      },
+      {
+       "off": 60,
+       "i32": 33554559
+      },
+      {
+       "off": 64,
+       "i32": 4
+      },
+      {
+       "off": 68,
+       "i32": 2
+      },
+      {
+       "off": 72,
+       "i32": 41011
+      },
+      {
+       "off": 76,
+       "i32": 711
+      },
+      {
+       "off": 80,
+       "i32": 712
+      },
+      {
+       "off": 84,
+       "i32": 41012
+      },
+      {
+       "off": 88,
+       "i32": 713
+      },
+      {
+       "off": 92,
+       "i32": 714
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lir-quote-first",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql",
+     "rows"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the name with a quote at position 0 (which the original does not double): the INSERT INTO IL succeeds on the rebuilt (one row) instead of the catch; return 0 on both sides (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_rows": {
+      "ItemLogDB.IL": 0
+     }
+    },
+    "baseline-006": {
+     "expect_rows": {
+      "ItemLogDB.IL": 0
+     }
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'CmpQ'\\..*\\('cmpc1', ''CmpQ'",
+      "\\('cmpc1', ''CmpQ'"
+     ],
+     "expect_rows": {
+      "ItemLogDB.IL": 1
+     },
+     "expect_sql_literal": [
+      {
+       "text": "'CmpQ"
+      }
+     ],
+     "expect_sql_absent": [
+      "INSERT\\ INTO\\ \\ IL\\(UserId,CharName,IP,\\ Flag,\\ ItemCount,\\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ \\ VALUES\\ \\('cmpc1',\\ ''CmpQ',\\ '127\\.0\\.0\\.1',\\ 1,\\ 1,\\ 41011,\\ 711,\\ 712,'<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\)"
+     ],
+     "expect_sql_contains": [
+      "INSERT\\ INTO\\ \\ IL\\(UserId,CharName,IP,\\ Flag,\\ ItemCount,\\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ \\ VALUES\\ \\('cmpc1',\\ '''CmpQ',\\ '127\\.0\\.0\\.1',\\ 1,\\ 1,\\ 41011,\\ 711,\\ 712,'<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\)"
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "LogITEMRecord",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": null
+   },
+   "note": "quote at position 0 not doubled: SQL error, catch block, reconnect of the shared connection; 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "'CmpQ"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "i32": 1
+      },
+      {
+       "off": 72,
+       "i32": 41011
+      },
+      {
+       "off": 76,
+       "i32": 711
+      },
+      {
+       "off": 80,
+       "i32": 712
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lir-sqli",
+   "expect_diff": {
+    "fields": [
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 closes the injection: the rebuilt stores the user id cmpc1'+'x as one escaped literal instead of the concatenation cmpc1x; one IL row and return 0 on both sides (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "rebuilt": {
+     "expect_sql_literal": [
+      {
+       "text": "cmpc1'+'x"
+      }
+     ],
+     "expect_sql_absent": [
+      "INSERT\\ INTO\\ \\ IL\\(UserId,CharName,IP,\\ Flag,\\ ItemCount,\\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ \\ VALUES\\ \\('cmpc1'\\+'x',\\ 'CmpChar',\\ '127\\.0\\.0\\.1',\\ 1,\\ 1,\\ 41011,\\ 711,\\ 712,'<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\)"
+     ],
+     "expect_sql_contains": [
+      "INSERT\\ INTO\\ \\ IL\\(UserId,CharName,IP,\\ Flag,\\ ItemCount,\\ ItemCode,\\ ItemINo,\\ ItemINo_1,\\ RegistDay\\)\\ \\ VALUES\\ \\('cmpc1''\\+''x',\\ 'CmpChar',\\ '127\\.0\\.0\\.1',\\ 1,\\ 1,\\ 41011,\\ 711,\\ 712,'<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ \\)"
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "LogITEMRecord",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 1
+   },
+   "note": "SQL injection (one per file): the UserID is pasted unescaped; '+' concatenation stores 'cmpc1x' on both sides",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 456,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 456
+      },
+      {
+       "off": 4,
+       "str": "cmpc1'+'x"
+      },
+      {
+       "off": 36,
+       "str": "CmpChar"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "i32": 1
+      },
+      {
+       "off": 72,
+       "i32": 41011
+      },
+      {
+       "off": 76,
+       "i32": 711
+      },
+      {
+       "off": 80,
+       "i32": 712
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lto-items",
+   "dll": "Database",
+   "export": "LogITEMTradeRecord_old",
+   "main_path": true,
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 4
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 520,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 520
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpCharA"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "str": "cmpc2"
+      },
+      {
+       "off": 100,
+       "str": "CmpCharB"
+      },
+      {
+       "off": 124,
+       "i32": 33554559
+      },
+      {
+       "off": 128,
+       "i32": 100
+      },
+      {
+       "off": 132,
+       "i32": 2
+      },
+      {
+       "off": 136,
+       "i32": 41011
+      },
+      {
+       "off": 140,
+       "i32": 711
+      },
+      {
+       "off": 144,
+       "i32": 712
+      },
+      {
+       "off": 148,
+       "i32": 41012
+      },
+      {
+       "off": 152,
+       "i32": 713
+      },
+      {
+       "off": 156,
+       "i32": 714
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lto-flag22",
+   "dll": "Database",
+   "export": "LogITEMTradeRecord_old",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 2
+   },
+   "note": "the old version writes receiver Flag 2 also for Flag 22",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 520,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 520
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpCharA"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 22
+      },
+      {
+       "off": 68,
+       "str": "cmpc2"
+      },
+      {
+       "off": 100,
+       "str": "CmpCharB"
+      },
+      {
+       "off": 124,
+       "i32": 33554559
+      },
+      {
+       "off": 128,
+       "i32": 0
+      },
+      {
+       "off": 132,
+       "i32": 1
+      },
+      {
+       "off": 136,
+       "i32": 41011
+      },
+      {
+       "off": 140,
+       "i32": 711
+      },
+      {
+       "off": 144,
+       "i32": 712
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lto-money",
+   "dll": "Database",
+   "export": "LogITEMTradeRecord_old",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 2
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 520,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 520
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpCharA"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "str": "cmpc2"
+      },
+      {
+       "off": 100,
+       "str": "CmpCharB"
+      },
+      {
+       "off": 124,
+       "i32": 33554559
+      },
+      {
+       "off": 128,
+       "i32": 500
+      },
+      {
+       "off": 132,
+       "i32": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lto-empty",
+   "dll": "Database",
+   "export": "LogITEMTradeRecord_old",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 0
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 520,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 520
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpCharA"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "str": "cmpc2"
+      },
+      {
+       "off": 100,
+       "str": "CmpCharB"
+      },
+      {
+       "off": 124,
+       "i32": 33554559
+      },
+      {
+       "off": 128,
+       "i32": 0
+      },
+      {
+       "off": 132,
+       "i32": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lto-count32",
+   "dll": "Database",
+   "export": "LogITEMTradeRecord_old",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 0
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 520,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 520
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpCharA"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "str": "cmpc2"
+      },
+      {
+       "off": 100,
+       "str": "CmpCharB"
+      },
+      {
+       "off": 124,
+       "i32": 33554559
+      },
+      {
+       "off": 128,
+       "i32": 100
+      },
+      {
+       "off": 132,
+       "i32": 32
+      },
+      {
+       "off": 136,
+       "i32": 41011
+      },
+      {
+       "off": 140,
+       "i32": 711
+      },
+      {
+       "off": 144,
+       "i32": 712
+      },
+      {
+       "off": 148,
+       "i32": 41012
+      },
+      {
+       "off": 152,
+       "i32": 713
+      },
+      {
+       "off": 156,
+       "i32": 714
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lto-quote-mid",
+   "note": "009 Step 2: SQL identical: the rebuilt escapes the raw names Cmp'A / Cmp'B, the text the original builds from its in-place doubled buffers (still doubled in the caller's buffer on both sides)",
+   "dll": "Database",
+   "export": "LogITEMTradeRecord_old",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 2
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 520,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 520
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "Cmp'A"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "str": "cmpc2"
+      },
+      {
+       "off": 100,
+       "str": "Cmp'B"
+      },
+      {
+       "off": 124,
+       "i32": 33554559
+      },
+      {
+       "off": 128,
+       "i32": 100
+      },
+      {
+       "off": 132,
+       "i32": 1
+      },
+      {
+       "off": 136,
+       "i32": 41011
+      },
+      {
+       "off": 140,
+       "i32": 711
+      },
+      {
+       "off": 144,
+       "i32": 712
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lto-long-tname",
+   "dll": "Database",
+   "export": "LogITEMTradeRecord_old",
+   "expect_return": 0,
+   "expect_rows": {
+    "ItemLogDB.IL": 2
+   },
+   "note": "original bug K5.cpp:572 (12-byte slot var_B4, overflow into an unused VARIANT): 19-character TCharName",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "buf",
+     "size": 520,
+     "fields": [
+      {
+       "off": 0,
+       "i32": 520
+      },
+      {
+       "off": 4,
+       "str": "cmpc1"
+      },
+      {
+       "off": 36,
+       "str": "CmpCharA"
+      },
+      {
+       "off": 60,
+       "i32": 16777343
+      },
+      {
+       "off": 64,
+       "i32": 1
+      },
+      {
+       "off": 68,
+       "str": "cmpc2"
+      },
+      {
+       "off": 100,
+       "str": "CmpVeryLongTargetNm"
+      },
+      {
+       "off": 124,
+       "i32": 33554559
+      },
+      {
+       "off": 128,
+       "i32": 100
+      },
+      {
+       "off": 132,
+       "i32": 1
+      },
+      {
+       "off": 136,
+       "i32": 41011
+      },
+      {
+       "off": 140,
+       "i32": 711
+      },
+      {
+       "off": 144,
+       "i32": 712
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gpc-hour",
+   "dll": "Database",
+   "export": "SetGameUserGPCode",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "AccountDB.CGameUser": 0
+   },
+   "note": "GPCode[6] 'H': UsePeriod = 24 * 3600, DisuseDay NULL",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 501
+    },
+    {
+     "type": "str",
+     "value": "PTP-RTH024"
+    },
+    {
+     "type": "time32",
+     "value": 1767225600
+    },
+    {
+     "type": "time32",
+     "value": 1769817600
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "gpc-day",
+   "dll": "Database",
+   "export": "SetGameUserGPCode",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "AccountDB.CGameUser": 0
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 502
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD030"
+    },
+    {
+     "type": "time32",
+     "value": 1767225600
+    },
+    {
+     "type": "time32",
+     "value": 1769817600
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "gpc-other",
+   "dll": "Database",
+   "export": "SetGameUserGPCode",
+   "expect_return": 1,
+   "note": "GPCode[6] neither D nor H: day branch",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc2"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 503
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUX030"
+    },
+    {
+     "type": "time32",
+     "value": 1767225600
+    },
+    {
+     "type": "time32",
+     "value": 1767312000
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "gpc-short",
+   "dll": "Database",
+   "export": "SetGameUserGPCode",
+   "expect_return": 1,
+   "note": "short GPCode: GetGPCode returns -1, day branch, hours from zero bytes",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc2"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 504
+    },
+    {
+     "type": "str",
+     "value": "PT"
+    },
+    {
+     "type": "time32",
+     "value": 1767225600
+    },
+    {
+     "type": "time32",
+     "value": 1767312000
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "gpc-quote",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the channel: the UPDATE of cmpc1 succeeds on the rebuilt (1, the query log line holds 'NTT''Billing') instead of the catch (0) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "SetGameUserGPCode update .*Channel='NTT'Billing'",
+      "Incorrect syntax near 'Billing'\\..*Channel='NTT'Billing'",
+      "Channel='NTT'Billing'"
+     ],
+     "expect_return": 1,
+     "expect_log": [
+      {
+       "file": "<DATE>.log",
+       "line": "<HHMMSS>\\|SetGameUserGPCode update CGameUser set GPCode = 'PTP-RUD030', .* Channel='NTT''Billing', BNum=505 where userid = 'cmpc1' "
+      }
+     ],
+     "expect_sql_literal": [
+      {
+       "arg": 1
+      }
+     ],
+     "expect_sql_absent": [
+      "update\\ CGameUser\\ set\\ GPCode\\ =\\ 'PTP\\-RUD030',\\ RegistDay\\ =\\ '01\\-01\\-2026\\ 07:00:00',\\ \\ DisuseDay\\ =\\ '01\\-02\\-2026\\ 07:00:00',\\ UsePeriod=NULL,\\ Channel='NTT'Billing',\\ BNum=505\\ where\\ userid\\ =\\ 'cmpc1'"
+     ],
+     "expect_sql_contains": [
+      "update\\ CGameUser\\ set\\ GPCode\\ =\\ 'PTP\\-RUD030',\\ RegistDay\\ =\\ '01\\-01\\-2026\\ 07:00:00',\\ \\ DisuseDay\\ =\\ '01\\-02\\-2026\\ 07:00:00',\\ UsePeriod=NULL,\\ Channel='NTT''Billing',\\ BNum=505\\ where\\ userid\\ =\\ 'cmpc1'"
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "SetGameUserGPCode",
+   "note": "quote in the channel: SQL error, catch block; 009 Step 2 log rule: per_side rebuilt expect_log_absent removes the original lines the rebuilt no longer writes; tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order; expect_log entries name their log file, one added line each, in the rebuilt's order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "str",
+     "value": "NTT'Billing"
+    },
+    {
+     "type": "int",
+     "value": 505
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD030"
+    },
+    {
+     "type": "time32",
+     "value": 1767225600
+    },
+    {
+     "type": "time32",
+     "value": 1767312000
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "int",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "id": "spm-external",
+   "dll": "Database",
+   "export": "SetPersonalMember",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "AccountDB.CPersonalMember": 0
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 601
+    },
+    {
+     "type": "str",
+     "value": "cmpext1"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "spm-no-external",
+   "dll": "Database",
+   "export": "SetPersonalMember",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "AccountDB.CPersonalMember": 0
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 602
+    },
+    {
+     "type": "str",
+     "value": "cmpext1"
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "spm-no-user",
+   "dll": "Database",
+   "export": "SetPersonalMember",
+   "expect_return": 1,
+   "note": "no such user: UPDATE of 0 rows, still 1",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc9"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 603
+    },
+    {
+     "type": "str",
+     "value": "cmpext9"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "spm-quote",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes EXTERNAL_ID: the UPDATE runs on the rebuilt (1, the query log line holds 'cmp''ext') instead of the catch (0) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "SetPersonalMember update .*EXTERNAL_ID = 'cmp'ext'",
+      "Incorrect syntax near 'ext'\\..*EXTERNAL_ID = 'cmp'ext'",
+      "EXTERNAL_ID = 'cmp'ext'"
+     ],
+     "expect_return": 1,
+     "expect_log": [
+      {
+       "file": "<DATE>.log",
+       "line": "<HHMMSS>\\|SetPersonalMember update CPersonalMember set EXTERNAL_ID = 'cmp''ext', Channel='NTTBilling', BNum=604 where userid = 'cmpc1'"
+      }
+     ],
+     "expect_sql_literal": [
+      {
+       "arg": 3
+      }
+     ],
+     "expect_sql_absent": [
+      "update\\ CPersonalMember\\ set\\ EXTERNAL_ID\\ =\\ 'cmp'ext',\\ Channel='NTTBilling',\\ BNum=604\\ where\\ userid\\ =\\ 'cmpc1'"
+     ],
+     "expect_sql_contains": [
+      "update\\ CPersonalMember\\ set\\ EXTERNAL_ID\\ =\\ 'cmp''ext',\\ Channel='NTTBilling',\\ BNum=604\\ where\\ userid\\ =\\ 'cmpc1'"
+     ]
+    }
+   },
+   "note": "tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order; expect_log entries name their log file, one added line each, in the rebuilt's order",
+   "dll": "Database",
+   "export": "SetPersonalMember",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 604
+    },
+    {
+     "type": "str",
+     "value": "cmp'ext"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "gud-active1",
+   "dll": "Database",
+   "export": "GetUserDetail",
+   "main_path": true,
+   "expect_return": 9202,
+   "note": "Active 1: highest UNo",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "untouched"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "gud-active2",
+   "dll": "Database",
+   "export": "GetUserDetail",
+   "main_path": true,
+   "expect_return": 9212,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "untouched"
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "gud-active3",
+   "dll": "Database",
+   "export": "GetUserDetail",
+   "main_path": true,
+   "expect_return": 9221,
+   "note": "Active 3: ORDER BY UNo ASC, lowest UNo",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "untouched"
+    },
+    {
+     "type": "int",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "id": "gud-bad-active",
+   "dll": "Database",
+   "export": "GetUserDetail",
+   "expect_return": -1,
+   "note": "nActive outside 1-3: returns -1 before any SQL, output not written",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "untouched"
+    },
+    {
+     "type": "int",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "id": "gud-null-gpcode",
+   "dll": "Database",
+   "export": "GetUserDetail",
+   "expect_return": 9231,
+   "note": "GPCode NULL: output \"-1\"",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc2"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "untouched"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "gud-unknown",
+   "dll": "Database",
+   "export": "GetUserDetail",
+   "expect_return": -1,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc9"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "untouched"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "gud-quote",
+   "expect_diff": {
+    "fields": [
+     "out",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the SELECT runs and finds no row, so the rebuilt writes \"-1\" to the output like gud-unknown (the catch leaves it untouched); return -1 on both sides (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'q'\\..*userid = 'cmpc'q'"
+     ],
+     "expect_buffers": {
+      "1": {
+       "text": "-1"
+      }
+     },
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ TOP\\ 1\\ UNo,\\ GPCode\\ FROM\\ \\ UserDetail\\ \\ WHERE\\ userid\\ =\\ ''cmpc''q''\\ AND\\ Active=''1''\\ \\ ORDER\\ BY\\ UNo\\ DESC"
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ TOP\\ 1\\ UNo,\\ GPCode\\ FROM\\ \\ UserDetail\\ \\ WHERE\\ userid\\ =\\ 'cmpc''q'\\ AND\\ Active='1'\\ \\ ORDER\\ BY\\ UNo\\ DESC"
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "GetUserDetail",
+   "expect_return": -1,
+   "note": "SQL error: catch returns -1, output not written; 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc'q"
+    },
+    {
+     "type": "out",
+     "size": 16,
+     "init": "untouched"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "gbn-type1-d",
+   "dll": "Database",
+   "export": "GetBillingNum",
+   "main_path": true,
+   "expect_return": 502,
+   "note": "TOP 1 ... ORDER BY NUM DESC: 502 of 501 / 502; GOODS_TYPE D -> PTP-RU...",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 160
+    }
+   ]
+  },
+  {
+   "id": "gbn-type1-m",
+   "dll": "Database",
+   "export": "GetBillingNum",
+   "expect_return": 503,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc2"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 160
+    }
+   ]
+  },
+  {
+   "id": "gbn-type1-g",
+   "dll": "Database",
+   "export": "GetBillingNum",
+   "expect_return": 504,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc3"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 160
+    }
+   ]
+  },
+  {
+   "id": "gbn-type1-h-nulls",
+   "dll": "Database",
+   "export": "GetBillingNum",
+   "expect_return": 505,
+   "note": "GOODS_TYPE H; EXTERNAL_ID and CHARGE_FORM NULL -> \"0\"",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc4"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 160
+    }
+   ]
+  },
+  {
+   "id": "gbn-type1-other",
+   "dll": "Database",
+   "export": "GetBillingNum",
+   "expect_return": 506,
+   "note": "GOODS_TYPE X: \"0\"",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc5"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 160
+    }
+   ]
+  },
+  {
+   "id": "gbn-type1-null-goods",
+   "dll": "Database",
+   "export": "GetBillingNum",
+   "expect_return": 507,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc6"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 160
+    }
+   ]
+  },
+  {
+   "id": "gbn-type3",
+   "dll": "Database",
+   "export": "GetBillingNum",
+   "main_path": true,
+   "expect_return": 511,
+   "note": "nType 3: UPDATE_CHECK N and now + 10 min inside START_DAY..END_DAY",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 3
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 160
+    }
+   ]
+  },
+  {
+   "id": "gbn-type3-expired",
+   "dll": "Database",
+   "export": "GetBillingNum",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc2"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 3
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 160
+    }
+   ]
+  },
+  {
+   "id": "gbn-unknown",
+   "dll": "Database",
+   "export": "GetBillingNum",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc9"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 160
+    }
+   ]
+  },
+  {
+   "id": "gbn-type2",
+   "dll": "Database",
+   "export": "GetBillingNum",
+   "expect_return": 0,
+   "note": "nType neither 1 nor 3: empty SQL text, ADO error, catch block",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc1"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 160
+    }
+   ]
+  },
+  {
+   "id": "gbn-quote",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the SELECT runs and finds no billing row; return 0 and the \"0\" outputs are unchanged (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "rebuilt": {
+     "expect_log_absent": [
+      "= 'cmpc'q'"
+     ],
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "SELECT\\ TOP\\ 1\\ Num,\\ EXTERNAL_ID,\\ GOODS_TYPE,\\ START_DAY,\\ END_DAY,\\ LEFT_TIME,\\ CHARGE_FORM\\ FROM\\ \\ NTTBilling\\ \\ WHERE\\ \\(PRISTONTALE_ID\\ =\\ ''cmpc''q''\\)\\ AND\\ UPDATE_CHECK=''U''\\ \\ ORDER\\ BY\\ NUM\\ DESC"
+     ],
+     "expect_sql_contains": [
+      "SELECT\\ TOP\\ 1\\ Num,\\ EXTERNAL_ID,\\ GOODS_TYPE,\\ START_DAY,\\ END_DAY,\\ LEFT_TIME,\\ CHARGE_FORM\\ FROM\\ \\ NTTBilling\\ \\ WHERE\\ \\(PRISTONTALE_ID\\ =\\ 'cmpc''q'\\)\\ AND\\ UPDATE_CHECK='U'\\ \\ ORDER\\ BY\\ NUM\\ DESC"
+     ]
+    }
+   },
+   "note": "009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed)",
+   "dll": "Database",
+   "export": "GetBillingNum",
+   "expect_return": 0,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpc'q"
+    },
+    {
+     "type": "str",
+     "value": "NTTBilling"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 32
+    },
+    {
+     "type": "out",
+     "size": 160
+    }
+   ]
+  },
+  {
+   "id": "exit-open",
+   "dll": "Database",
+   "export": "ServerExit",
+   "expect_return": 0,
+   "note": "closes and releases the shared ItemLogDB connection; the original returns the Release() count (0 seen), the rebuilt 0. Not a main-path case: the close is not observable (see main_path_exempt); its log line 'ServerExit ' is written at entry on every path (K5.cpp:1101)",
+   "args": []
+  },
+  {
+   "id": "exit-again",
+   "dll": "Database",
+   "export": "ServerExit",
+   "expect_return": 0,
+   "note": "g_pItemDBConn already NULL: the original returns the NULL global (0)",
+   "args": []
+  },
+  {
+   "id": "down",
+   "dll": "Database",
+   "export": "ServerDown",
+   "main_path": true,
+   "expect_return": 0,
+   "expect_rows": {
+    "PCRoom.ServerDown": 1
+   },
+   "note": "the original does not set the return value; 0 was seen in self-original",
+   "args": []
+  }
+ ],
+ "main_path_exempt": {
+  "ServerExit": {
+   "kind": "unobservable",
+   "reason": "ServerExit only closes and releases the shared ItemLogDB connection (K5.cpp:1099). Closing a connection sends no SQL batch or RPC, and the Extended Events session captures only sql_batch_completed, rpc_completed and error_reported (no logout event), so the capture sees nothing; it writes no buffer, changes no row, and returns 0 whether or not a connection was open (exit-open, exit-again), while its log line 'ServerExit ' is written at entry on every path (K5.cpp:1101). Both cases MATCH, but no runner output proves the close."
+  }
+ }
+}

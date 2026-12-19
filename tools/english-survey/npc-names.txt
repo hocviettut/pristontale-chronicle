@@ -1,0 +1,116 @@
+acasia-store|Lynn's Shop
+adventure-agin|Arcane Moriph
+adventure-artes|Craftsman Fizk
+adventure-equip1|Blacksmith Joao
+adventure-equip2|Blacksmith Pedro
+adventure-guard1|Atlantis Guard
+adventure-guard2|Atlantis Guard
+adventure-guard3|Imprisoned Valento
+adventure-hair|Jasmine the Stylist
+adventure-premium|Merchant Ascam
+adventure-store1|Stella's Shop
+adventure-store2|Hannah's Shop
+adventure-warehouse|Keeper Aljet
+Arad|Merchant Rose
+atlantis-cabelo|Alchemist Dingo
+atlantis-equipe1|Blacksmith Max
+atlantis-guarda|Atlantis Guard
+Atlantis_NPC2|Arad the Crystal Master
+Atlantis_NPC3|Trader Gurf
+Atlantis_NPC4|Atlantis Guard
+Atlantis_NPC5|Atlantis Guard
+Aventureiro|Trader Gurf
+Aventureiro02|Son of Battle
+Aventureiro03|Alchemist Dindo
+BABELQUEST|Mr. Hobgoblin
+BC-Reporter|Bless Castle Reporter
+Bcn01|Castle Kiosk
+Bcn02|Merchant Selbi
+Bcn03|Merchant Sosarine
+Bcn04|Merchant Rosa
+Bcn05|Alvo P.W.B Dumbledore
+Bcn06|Castle Warehouse
+blesscatle-guard|Bless Castle Guard
+boss-store|Allya's Shop
+bridge-guard|Bridge Guard
+bronzWolverin|Master Wolverine
+ClanMaster|Mr. Buma
+Clériga|Priestess
+daemon|Daemon the Wise
+derik|Knight Commander Derik
+desert-guard|Desert Guard
+donation-box|Santa Maria
+dungeon-keeper|Dungeon Keeper
+eragonteleport|Lord Rudolf
+flypitcher-store|Merchant Della
+Force-master|Force Master
+fury|Fury
+goldenWolverin|Enzo the Item Master
+HEventgirl|Ticket Seller
+Iam|Salon the Specialist
+itempost|Item Distributor
+ji_woo|Arad the Crystal Master
+Mascarada|Disabled
+milter|Cursed Milter
+mrcave-keeper|Cave Guard
+Nadia|Merchant Rose
+navisko-civilian2|Civilian Minuren
+navisko-dragoman|Navisko Guard
+navisko-equip|Blacksmith Umph
+navisko-magic|Maron's Shop
+navisko-store|Byant's Shop
+npc_ninefox|Praya
+phillay-civilian1|Grandma Molly
+phillay-civilian2|Newter the Wise
+phillay-civilian3|Arcane's Deputy Newter
+phillay-dragoman|Enzo the Item Master
+phillay-dragoman1|Pillai Guard
+phillay-equip1|Blacksmith Dfrain
+phillay-equip2|Vay the Collector
+phillay-guard1|Pillai Guard
+phillay-guard2|Arad the Crystal Master
+phillay-guard3|Prison Guard
+phillay-imbue|Arcane Moriph
+phillay-magic|Marina the Helper
+phillay-master|Magic Master Raymon
+phillay-store|Phillya's Shop
+phillay-warehouse|Warehouse Keeper Lavendar
+puzzleking|King Hopy
+quest|Quest Manager
+ray|Royal Mage Ray
+Real_ClanMaster|Clan Master
+ricarden-civilian1|Guide Ran
+ricarden-equip1|Blacksmith Goden
+ricarden-equip2|Blacksmith Gus
+ricarden-guard|Mars the Unique
+ricarden-guard1|Vay the Collector
+ricarden-guard2|Ricarten Guard
+ricarden-imbue|Mixing Craftsman Morald
+ricarden-master|Skill Master Verkan
+ricarden-store|Allya's Shop
+ricarden-warehouse|Warehouse Keeper Arent
+rosemari|Event Girl Rosemary
+ruiden-civilian1|Lost Onlooker
+ruiden-equip|Blacksmith Ruga
+ruiden-magic|Maron's Second Shop
+ruiden-store|Rune's Kiosk
+salon|John the Pirate
+Sod_01|Casa
+Sod_02|Ariel
+Sod_03|Sylpi
+Sod_04|Noas
+Sod_05|Secretary Karina
+Sod_Buma|Buma
+Sod_Goblin|Hobgoblin
+stella|Marina the Helper
+templer|Temple Priestess
+tmcave-keeper|Cave Guardian
+TN-009|Survey Buma
+wfzone|Warp Gate Inventor
+Xmasguy|Hardworking Rombo
+yura-force-master|Force Master
+yura-guard|Eura Guard
+yura-guard1|Eura Guard
+yura-guard2|Eura Guard
+yura-store|Lauren's Shop
+yura-warehouse|Keeper Eura

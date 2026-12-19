@@ -1,0 +1,1529 @@
+@@ 100LVQuest_1Start.sin
+It's been a long time, warrior. I can
+feel how strong you've grown.
+
+Have you heard of Fury, the demon
+imprisoned on the 2nd floor of the
+Cursed Temple? He grows stronger every
+day. His evil is spreading across
+Priston.
+
+We need our finest warriors. The gods
+of the royal family forged a weapon for
+whoever succeeds. Will you try?
+@@ 100LVQuest_2Pass.sin
+How goes the hunt? Defeat 50 monsters
+in the Heart of Perum. Hurry back.
+Another trial awaits you!
+@@ 100LVQuest_2Start.sin
+I have 5 trials for you. First, hunt 50
+monsters in the Heart of Perum.
+
+It won't be easy, but I believe in you.
+Finish quickly and repair your gear
+before you return. There's more to
+come.
+@@ 100LVQuest_3Pass.sin
+You're strong, but Fury can strike when
+you least expect it. Stay alert and
+prepare for battle. I hope to see you
+safely home.
+@@ 100LVQuest_3Start.sin
+For your second trial, face the Fury I
+summon. He's an illusion woven from my
+magic, yet far stronger than the
+monsters you usually meet.
+
+Once you enter the training grounds,
+you can't escape with a Core. You may
+die there. Tell me when you're ready
+and I'll send you in.
+@@ 100LVQuest_4Pass.sin
+How goes the hunt in the Valley of
+Gallubia? You must defeat 100 monsters
+there. Until you finish, this trial
+will haunt you!
+@@ 100LVQuest_4Start.sin
+The patrol in Eura sent word a few
+hours ago. Monsters struck the village
+with astonishing speed. Please help
+protect the villagers.
+
+The attackers came from the Valley of
+Gallubia. Go there and hunt 100 of
+them.
+@@ 100LVQuest_5Pass.sin
+You're strong, but Fury can strike when
+you least expect it. Stay alert and
+prepare for battle. I hope to see you
+safely home.
+@@ 100LVQuest_5Start.sin
+You defeated the Fury I summoned in
+your second trial. Can you do it again?
+This time his attack power will be much
+higher.
+
+You can't use a Core to leave the
+training grounds. Be careful, warrior.
+You could die there.
+@@ 100LVQuest_6Pass.sin
+You're strong, but Fury can strike when
+you least expect it. Stay alert and
+prepare for battle. I hope to see you
+safely home.
+@@ 100LVQuest_6Start.sin
+You've earned the title of hero! Now
+face Fury with his powers in balance.
+It will take all my magic to summon a
+creature like the one I fought years
+ago.
+
+Stay alert. You can't escape the
+training grounds with a Core. This
+fight could cost you your life.
+@@ 100LVQuest_7End traduzido.sin
+You've passed all 5 trials!
+The kingdom will need you when
+Egolanos invades.
+
+Choose one of these 8 weapons.
+Click a weapon to see its abilities.
+
+============================================
+
+Leave at least 60 weight free
+in your inventory to receive
+your reward.
+
+
+*1. Minotaur Axe
+*2. Extreme Talon
+*3. Dragon Bone Hammer
+*4. Hellfire Scythe
+*5. Revenge Bow
+*6. Immortal Sword
+*7. Salamander Javelin
+*8. Gothic Staff
+@@ 100LVQuest_7End.sin
+You've passed all 5 trials!
+The kingdom will need you when
+Egolanos invades.
+
+Choose one of these 8 weapons.
+Click a weapon to see its abilities.
+
+Leave at least 60 weight free
+in your inventory to receive
+your reward.
+
+============================================
+*1. Minotaur Axe
+*2. Extreme Talon
+*3. Dragon Bone Hammer
+*4. Hellfire Scythe
+*5. Revenge Bow
+*6. Immortal Sword
+*7. Salamander Javelin
+*8. Gothic Staff
+@@ 100LVQuest_Victory.sin
+You defeated the mighty Fury! Click the
+button to return to Royal Mage Ray in
+Pillai.
+@@ 103LVQuest_1_MStart.sin
+Welcome! I'm Rusia, messenger of the
+Morions. Witnesses across Priston have
+seen huge monsters emerging from a rift
+in space and time.
+
+Royal Mage Ray is searching for a way
+to close it. The C-Stones we make for
+protection are too weak. Can you gather
+monster specimens so we can make more?
+@@ 103LVQuest_1_TStart.sin
+Welcome! I'm Ian, messenger of the
+Tempskrons. Witnesses across Priston
+have seen huge monsters emerging from a
+rift in space and time.
+
+Royal Mage Ray is searching for a way
+to close it. The C-Stones we make for
+protection are too weak. Can you gather
+monster specimens so we can make more?
+@@ 103LVQuest_2End.sin
+You found every specimen! Your courage
+has brought us closer to peace. I'll
+take these to Royal Mage Ray to make
+C-Stones.
+
+It will take some time. Come see me
+later.
+@@ 103LVQuest_2Pass.sin
+Still looking for the specimens? The
+kingdom is counting on us. Please
+hurry.
+
+Each boss looks much like the monsters
+it leads. Watch the group closely for
+small differences. Take care.
+@@ 103LVQuest_2Start.sin
+Bring specimens from Blue Mountain,
+Morgonia, Red Eye, Turtle Dragon and
+Bone Hound.
+
+Look for each boss among the monsters
+it leads. They're formidable foes. Go
+prepared.
+@@ 103LVQuest_3Start.sin
+Ray has had trouble making C-Stones
+from your specimens. Some stones
+shatter during the process, and the
+fragments still hold dark magic.
+
+Help me destroy the broken pieces
+before that power escapes. We have
+little time!
+@@ 103LVQuest_4End.sin
+Welcome back! You've finished the
+trial. The king will honor your
+service. We'll help Royal Mage Ray
+install the C-Stones. Come back later
+to see how we're doing.
+@@ 103LVQuest_4Pass.sin
+Have you destroyed all 7 fragments?
+Activate them at the special site in
+the north of the Lost Temple.
+
+Others are helping too, but many have
+yet to return. Prepare yourself well.
+@@ 103LVQuest_4Start.sin
+Ready? Activate the broken C-Stones at
+the special site in the north of the
+Lost Temple.
+
+Ray says the magic in each fragment
+will take the shape of a monster.
+Defeat it and collect the small shard
+we call Evidence of Evil.
+
+Destroy 7 fragments and bring me proof.
+Good luck! You'll need it.
+@@ 103LVQuest_5Start.sin
+Ray and I installed the C-Stone, but it
+only protects a small area. We need
+more stones across Priston.
+
+The Tempskrons and Morions have joined
+forces to hunt the monsters and install
+the stones. Will you help us again?
+It's a long journey. Speak to me when
+you're ready.
+@@ 103LVQuest_6End.sin
+The C-Stones are in place! The
+continent is safe for now. The stones
+won't last forever, but you've given us
+time.
+
+Please accept this armor from the king
+in gratitude for your service. Travel
+safely!
+@@ 103LVQuest_6Pass.sin
+Have you installed all 8 C-Stones?
+Check Acacia Grove, the Land of Dusk,
+the Castle of the Lost, the Ancient
+Battlefield, the Heart of Perum, Greedy
+Lake, the Frozen Sanctuary and the Lost
+Temple.
+
+I can give you spare stones. Return
+when they're all in place.
+@@ 103LVQuest_6Start.sin
+Ready? Install your 8 C-Stones in
+Acacia Grove, the Land of Dusk, the
+Castle of the Lost, the Ancient
+Battlefield, the Heart of Perum, Greedy
+Lake, the Frozen Sanctuary and the Lost
+Temple.
+
+You can only activate them in the
+center of each field from 2 PM to
+midnight. Follow the instructions
+carefully, then come back to me.
+@@ 2011_NewYear.sin
+Hi! I'm Baurin. Bring me a Dragon
+Capsule and I'll give you a present.
+You can sell your gift card whenever
+you like.
+
+Come back with another capsule any
+time. I have more gifts!
+@@ BaBelEvent.sin
+The Adventurer's Collection
+
+A monster called Babel haunts the
+Railway of Chaos. Some warriors went
+after him and came home in pieces,
+packed in a box! How strong can he be?
+
+Bring me Babel's horn and I'll trade
+you a rare item. I've collected enough
+goblin trinkets. It's time for a real
+treasure!
+
+Leave a 2x2 space and 30 weight free.
+@@ CanivalEvent.sin
+Hi! I'm the Samba Girl. I love
+Carnival! We're celebrating on every
+map in Priston.
+
+Bring me the 7 letters that spell
+PRISTON and I'll give you a present.
+Leave room in your inventory for it.
+I'll be here waiting!
+@@ ChangeJob1.sin
+Wolverines have special talents.
+Hunters once trapped a few, but they
+always escaped. Look for them in the
+forests at night.
+
+Hunt all three kinds and bring me a
+claw, a horn and a tail. Good luck!
+
+[Quest]
+Collect the Wolverine claw, tail and
+horn.
+@@ ChangeJob2.sin
+You brought all the Wolverine items!
+You've passed the trial and can now
+learn new skills.
+
+[Quest Complete]
+1st rank-up trial complete.
+@@ ChangeJob2M.sin
+Ready for your trial? I can't help you
+just yet. Some townsfolk need a hand.
+Why not start with Grandma Molly?
+@@ ChangeJob2M_D0.sin
+Ready for your trial? I can't help you
+just yet. Some townsfolk need a hand.
+Why not start with Dfrain the
+blacksmith?
+@@ ChangeJob2M_D1.sin
+The master sent you? As you can see, my
+hair needs help. They say oil from
+Devilish Trees works wonders. I'm too
+old to fight those trees myself.
+
+Bring me 7 extracts mixed in this
+bottle and I'll help with your trial.
+
+[Quest]
+Gather 7 oil extracts from Devilish
+Trees. Use Aging to mix them in the
+bottle. Take the oil to Dfrain.
+@@ ChangeJob2M_D2.sin
+Where's my oil? Remember, you need 7
+extracts from Devilish Trees. Mix them
+in the bottle and bring it here!
+@@ ChangeJob2M_D3.sin
+You brought my hair oil! Thank you!
+I'll tell the master how much you've
+helped me. Could you bring more
+someday?
+
+[Quest Complete]
+1st rank-up trial complete.
+@@ ChangeJob2M_M0.sin
+Ready for your trial? I can't help you
+just yet. Some townsfolk need a hand.
+Why not start with Grandma Molly?
+@@ ChangeJob2M_M1.sin
+The master must have sent you. Royal
+Jelly is so hard to find these days!
+You can make it with honey from
+Beedogs. Bring me some and I'll tell
+the master you passed.
+
+[Quest]
+Collect 9 honey extracts from Beedogs.
+Use Aging to make Royal Jelly and take
+it to Grandma Molly.
+@@ ChangeJob2M_M2.sin
+Still no Royal Jelly? Remember to put 9
+honey extracts in the bottle.
+@@ ChangeJob2M_M3.sin
+Delicious! Thank you for the jelly.
+You're strong indeed. I'll tell the
+master you passed. Now you can learn
+new skills. Good luck!
+
+[Quest Complete]
+1st rank-up trial complete.
+@@ ChangeJob2M_Success.sin
+There you are! I've heard how well you
+did. Anyone who can handle such a task
+deserves a higher rank. I'll teach you
+new skills.
+@@ ChangeJob3_0.sin
+Come closer. I've been waiting for you.
+Let's see if you're ready for new
+skills.
+
+First, bring me 3 Vamp Sheltoms. Hunt
+Silver Minigues in Navisko at night to
+find them.
+@@ ChangeJob3_1.sin
+Hunt Silver Minigues in Navisko at
+night. Remember, you need 3 Vamp
+Sheltoms.
+@@ ChangeJob3_2.sin
+Vamp Sheltoms drain life from other
+creatures. A weapon infused with them
+can absorb HP from monsters.
+
+Your next trial is to mature this
+special weapon. Follow the instructions
+on it through the third stage and bring
+it back when you're done.
+@@ ChangeJob3_3.sin
+Read the instructions on your weapon.
+Return to your master only after you've
+finished maturing it.
+@@ ChangeJob3_4.sin
+Well done! Your weapon has matured.
+You've passed the trial and can learn
+new skills.
+
+You've earned the use of this special
+ring and weapon for 5 days. Come back
+when they disappear.
+@@ ChangeJob3_5.sin
+You've changed in just a few days! The
+items I lent you have vanished, haven't
+they?
+
+Your weapon stored the HP drained by
+the Vamp Sheltoms. Now that it's gone,
+I'll help you absorb that energy.
+
+Close your eyes. Feel the strength
+rising within you. When you open them,
+you'll be stronger.
+@@ ChangeJob4_1Path.sin
+Watch the time limit. Find a good
+weapon and stock up on potions before
+you click OK. That's when the clock
+starts.
+
+Hunt the monsters and come back before
+time runs out. If you fail, speak to me
+again to start over.
+@@ ChangeJob4_1Start.sin
+Ready for your next trial? There are
+three stages. First, hunt the dangerous
+monsters I name before time runs out.
+If you fail, start over.
+
+Buy plenty of potions. The timer starts
+when you click OK.
+
+[Quest]
+Hunt the assigned monsters within the
+time limit.
+@@ ChangeJob4_2Path.sin
+The second stage gives you less time.
+Keep your potions handy and ask your
+clan for help. Be careful out there,
+but don't waste a moment!
+@@ ChangeJob4_2Start.sin
+You made it in time! I had my doubts.
+That was only the first stage, though.
+
+Hunt another group of monsters, this
+time with less time to spare. You might
+not even have time to buy potions. Be
+careful!
+
+[Quest]
+Hunt the assigned monsters within the
+time limit.
+@@ ChangeJob4_3Path.sin
+Still looking for the Royal Amulet?
+It's the only key to the Royal Arena.
+The royal guard tells me one of the
+monsters you're hunting carries it.
+@@ ChangeJob4_3Start.sin
+Defeat me in the final trial and I'll
+recognize you as a seasoned warrior and
+teach you new skills.
+
+Duels are forbidden in most of the
+kingdom. We'll fight in a secret arena.
+Only those with a Royal Amulet can
+enter.
+
+One of the monsters carries an amulet.
+Hunt until you find it!
+
+[Trial Part 3]
+Find the Royal Amulet.
+@@ ChangeJob4_4End.sin
+You've surpassed me! You passed every
+test. You can now learn 4 new skills
+that need no training.
+
+They're more powerful than your old
+skills, but they take longer to
+recharge. Guard yourself while you
+wait!
+@@ ChangeJob4_4Start.sin
+This is your 4th class trial. You
+passed the earlier tests and found the
+Royal Amulet. Perhaps you're stronger
+than I am!
+
+Give me the amulet. We'll duel in a
+secret place. Win and you pass. Lose
+and I keep the amulet. You'll need
+another to challenge me again.
+
+Ready? Pace yourself and learn from
+your mistakes.
+
+[Quest]
+Defeat the Skill Master.
+@@ ChangeJob5_1Pass.sin
+You'll have less time than you think.
+Take your best weapon. Hunt all the
+monsters and get back before time runs
+out.
+
+Even if you finish the hunt, a late
+return could cost you the trial. You
+can always try again.
+@@ ChangeJob5_1Start.sin
+You've heard about the new powers? I've
+been waiting for you. Prove you're
+ready by hunting the monsters I choose
+and gathering 3 Moonstones.
+
+There are 3 timed tests. You'll earn 1
+Moonstone for each test you pass. As
+before, the timer starts when you
+accept. Ready? I'll name your targets
+next.
+
+[Quest]
+Hunt the assigned monsters in time.
+@@ ChangeJob5_2Pass.sin
+Make every moment count in the second
+test. Ask friends or clan members to
+help you finish the hunt and return in
+time.
+
+No time to chat. Go!
+@@ ChangeJob5_2Start.sin
+You're back in time. You did better
+than I expected! Don't get too
+confident. That was only the first
+test.
+
+I'll name your next target. Return as
+soon as you finish the hunt. The clock
+starts now!
+
+[Quest]
+Hunt the assigned monsters in time.
+@@ ChangeJob5_3End.sin
+As I suspected, you've surpassed me.
+You're ready for the fourth stage.
+
+Take 3 Moonstones to Elder Hosean in
+the northwest of the Railway of Chaos.
+He oversees the final test. Watch for
+dangerous monsters on the way.
+
+Come back when you've passed.
+@@ ChangeJob5_3Pass.sin
+The third test will tax your stamina as
+well as your speed. Ask friends or clan
+members to help if you need them.
+Hurry! Time is running out.
+@@ ChangeJob5_3Start.sin
+You made it back in time! I salute your
+courage. Now for the third target.
+
+You'll face stronger monsters with less
+time to hunt them. Show me you've
+earned your new powers. Good luck,
+young hero!
+
+[Quest]
+Hunt the assigned monsters in time.
+@@ ChangeJob5_4Cheer.sin
+Hestian will appear shortly. You'll
+have 15 minutes to defeat him. Watch
+out for his powerful attacks and
+skills.
+
+If time runs out, you'll be sent to
+safety. If you win, come find me!
+
+[Quest]
+Defeat Hestian within the time limit.
+@@ ChangeJob5_4Start.sin
+Hello! I'm Elder Hosean. I retired to
+the countryside for a little peace, but
+the world won't leave me alone.
+
+I've heard of your deeds. You seem
+ready for the trial. I'll explain on
+the way. We have no time to adjust your
+gear.
+
+[Warning]
+Click OK to teleport to the trial.
+@@ ChangeJob5_5End.sin
+You passed the fourth rank-up test!
+Congratulations! Finish your class
+trial to reach the fifth tier. You can
+train your new skills just as you
+trained the others.
+
+Would you like to complete the trial?
+@@ ChangeJob5_5Start.sin
+Few can defeat Hestian. The kingdom
+will honor you as a hero! Take
+Hestian's Jewel back to your village
+and speak to your master.
+
+Thank you for keeping Priston safe.
+
+[Notice]
+Return to your master to complete the
+class trial.
+@@ Clanchiefring.sin
+Is this the continent of Priston? I'm
+looking for monster crystals. I've
+learned how to craft special rings from
+them, but I still need a few more.
+
+Bring me 7 different crystals and I'll
+make you a ring with special powers.
+@@ CristalEvent.sin
+It's good to be back after a year! I've
+traveled all over Priston collecting
+crystals. At my age, the stronger
+monsters are too much for me.
+
+I've found 5 kinds near town. Can you
+find the other 7? They say there are 12
+kinds of monster crystals. I'll reward
+you handsomely!
+
+Leave a 3x4 space and 100 weight free.
+@@ D_Wing_a.sin
+You want a Diamond Wing? A fine choice
+for a great warrior! Bring me a Gold
+Wing, a Head Cutter Crystal, a Figon
+Crystal and 20,000 gold. I'll make you
+a Diamond Wing. Deal?
+@@ D_Wing_b.sin
+That was quite a task! Here's your
+Diamond Wing. Be proud of it. It's the
+finest wing I can make.
+
+I'm working on more advanced wings.
+Stop by now and then to see how I'm
+doing.
+@@ E_Wing_a.sin
+I can make an Extreme Wing that opens
+the warp gate to the Land of Chaos.
+Bring me a Chaos Wing, 1 King Hopy
+Crystal, 1 Hulk Crystal and 80,000
+gold. Do we have a deal?
+@@ E_Wing_b.sin
+Thanks for bringing everything. You
+won't regret trading your Chaos Wing
+for an Extreme Wing. It can reach every
+known gate.
+
+If we discover more gates, you may need
+new wings. Until then, safe travels!
+@@ G_Wing_a.sin
+I see you have a Silver Wing. Ready for
+something stronger?
+
+Bring me a Silver Wing, a Decoy
+Crystal, a Bargon Crystal and 10,000
+gold. I'll make you a Gold Wing. What
+do you say?
+@@ G_Wing_b.sin
+Excellent work! Here's the Gold Wing I
+promised. It's made with our
+continent's precious gold. Don't go
+selling it!
+
+Wait! I've just invented a Diamond
+Wing. Come back when you want to hear
+more.
+@@ haQuestcandy_Cend.sin
+So Ran had my candy! You might wonder
+why it mattered so much. On White Day I
+meant to give it to the lady at the
+potion shop. One look into her eyes and
+I lost my nerve.
+
+I bought potions to impress her. You
+can put them to better use. Take these
+HP, MP and stamina potions in sets of
+10 as my thanks.
+
+Put them in your armlet. A better
+armlet holds more potions, so you can
+hunt longer.
+@@ haQuestcandy_Cpass.sin
+You still have the candy? Double-click
+the minimap to find the blacksmith.
+Hurry before it spoils!
+@@ haQuestcandy_Cstart_M.sin
+It's been so long! You've come a long
+way since your first Rabie hunt. I'd
+love to hear about your travels.
+
+Oh, I almost forgot! The blacksmith
+left his candy at my house last night.
+He must be looking everywhere for it.
+Will you take it to him?
+
+[Quest]
+Deliver the candy to the blacksmith in
+Pillai.
+@@ haQuestcandy_Cstart_T.sin
+It's been so long! You've come a long
+way since your first Rabie hunt. I'd
+love to hear about your travels.
+
+Oh, I almost forgot! Goden left his
+candy at my house last night. He must
+be looking everywhere for it. Will you
+take it to him?
+
+[Quest]
+Deliver the candy to Goden the
+blacksmith.
+@@ haQuestcyclops_Fend.sin
+You saved us from the Cyclopes! Who
+knows when they'll attack again?
+
+You must have used plenty of potions.
+We prepared some for you. These restore
+health, mana and stamina in smaller
+amounts than mystic potions. I hope
+they help in your next battle.
+@@ haQuestcyclops_Fpass.sin
+The Cyclopes are terrifying! They're
+strong and hard to bring down. Upgrade
+your gear in town, then head to the
+Cursed Land. Drive them out before
+chaos spreads!
+@@ haQuestcyclops_Fstart.sin
+I sense Igolanos gathering his forces
+again. Word has reached us of a
+terrible Cyclops attack in the Cursed
+Land.
+
+If we lose this land, we'll have
+nowhere left to live. Please defend it!
+
+[Quest]
+Hunt 10 Cyclopes in the Cursed Land and
+report back to Ran.
+@@ haQuestFuryItem1.sin
+[Minotaur Axe]
+
+
+
+
+
+
+
+[Option]
+
+Attack Power   68-90   Add HP 50
+Weapon Speed   8       Add MP 50
+Attack Rating  275     Add STM 50
+Critical       22%
+Block Rating   13%
+@@ haQuestFuryItem10.sin
+[Kahsehtha Phantom]
+
+
+
+
+
+
+
+[Option]
+
+Attack Power   53-60   Add HP 25
+Weapon Speed   8       Add MP 100
+Range          200     Add STM 25
+Attack Rating  180     MP Regen 3.2
+Block Rating   13%
+@@ haQuestFuryItem2.sin
+[Extreme Talon]
+
+
+
+
+
+
+
+[Option]
+
+Attack Power   63-80   Add HP 50
+Weapon Speed   8       Add MP 50
+Attack Rating  278     Add STM 50
+Critical       20%
+Block Rating   75
+@@ haQuestFuryItem3.sin
+[Dragon Bone Hammer]
+
+
+
+
+
+
+
+[Option]
+
+Attack Power   63-93   Add HP 50
+Weapon Speed   8       Add MP 50
+Attack Rating  282     Add STM 50
+Critical       22%
+Block Rating   12%
+@@ haQuestFuryItem4.sin
+[Hellfire Scythe]
+
+
+
+
+
+
+
+[Option]
+
+Attack Power   58-98   Add HP 50
+Weapon Speed   8       Add MP 50
+Attack Rating  250     Add STM 50
+Critical       25%
+Block Rating   12%
+@@ haQuestFuryItem5.sin
+[Revenge Bow]
+
+
+
+
+
+
+
+[Option]
+
+Attack Power   60-81   Add HP 50
+Weapon Speed   8       Add MP 50
+Attack Rating  270     Add STM 50
+Critical       25%
+Block Rating   240
+@@ haQuestFuryItem6.sin
+[Immortal Sword]
+
+
+
+
+
+
+
+[Option]
+
+Attack Power   71-86   Add HP 50
+Weapon Speed   8       Add MP 50
+Attack Rating  10%     Add STM 50
+Critical       24%
+Block Rating   285
+@@ haQuestFuryItem7.sin
+[Salamander Javelin]
+
+
+
+
+
+
+
+[Option]
+
+Attack Power   58-73   Add HP 50
+Weapon Speed   8       Add MP 50
+Attack Rating  265     Add STM 50
+Critical       22%
+Block Rating   265
+@@ haQuestFuryItem8.sin
+[Gothic Staff]
+
+
+
+
+
+
+
+[Option]
+
+Attack Power   53-60   Add HP 25
+Weapon Speed   8       Add MP 100
+Range          200     Add STM 25
+Attack Rating  180     MP Regen 3.2
+Block Rating   13%
+@@ haQuestFuryItem9.sin
+[Enigma Dagger]
+
+
+
+
+
+
+
+[Option]
+
+Attack Power   70-85   Add HP 50
+Weapon Speed   8       Add MP 50
+Attack Rating  285     Add STM 50
+Critical       24%
+Block Rating   10%
+@@ haQuestGoblin_Dend.sin
+Goblins rarely have the sense to march
+together. Now they're gathering at our
+gates! We must get the soldiers into
+position.
+
+Take this ring and amulet. Equip them
+to raise your HP, MP and stamina. I'll
+alert the captain of the knights. May
+Awell bless you.
+@@ haQuestGoblin_Dpass_M.sin
+You still have North Goblins to hunt!
+Stop by the village for potions if you
+need them, then get back out there!
+@@ haQuestGoblin_Dpass_T.sin
+You still have Hobgoblins to hunt! Stop
+by town for potions if you need them,
+then get back out there!
+@@ haQuestGoblin_Dstart_M.sin
+Goblins keep appearing on the Road to
+the Wind without warning. The guards
+are struggling. Will you help them?
+
+Hunt 5 North Goblins and the guard at
+the village gate will give you a ring
+and an amulet.
+
+[Quest]
+Hunt 5 North Goblins on the Road to the
+Wind. Speak to the guard at the village
+gate.
+@@ haQuestGoblin_Dstart_T.sin
+Goblins keep appearing in the Garden of
+Freedom without warning. The guards are
+struggling. Will you help them?
+
+Hunt 5 Hobgoblins and the guard at the
+town gate will give you a ring and an
+amulet.
+
+[Quest]
+Hunt 5 Hobgoblins in the Garden of
+Freedom. Speak to the guard at the town
+gate.
+@@ haQuesthammer_Gend.sin
+My hammer! I tried chasing those
+Bargons myself, but they were too much
+for me.
+
+How can I repay you? Here, take this
+Transparo I bought from the Force
+Master. It should help against the
+Bargons.
+@@ haQuesthammer_Gpass.sin
+The Bargons fled town with Umph's
+hammer. He can't repair our warriors'
+gear without it. Please track down the
+thieves. I hope they haven't gone far.
+@@ haQuesthammer_Gstart.sin
+Warriors stop in Navisko to rest and
+repair their gear before facing
+stronger monsters. A few days ago,
+Bargons raided the town and stole
+Umph's hammer.
+
+Can you help the blacksmith?
+
+[Quest]
+Hunt the Bargons and recover the
+hammer. Return it to Blacksmith Umph in
+Navisko.
+@@ haQuestLevel_Over.sin
+You've grown into a worthy hero over
+the past 39 levels. I've been proud of
+you every step of the way.
+
+You've outgrown the beginner quests.
+You can no longer accept them or finish
+any you still have.
+
+Travel the continent and keep training.
+One day you'll face Igolanos and his
+followers. May Awell and Mardanos guide
+you.
+@@ haQuestterrified_Bend.sin
+Well done! Starting to feel like a
+warrior? Take this Long Armlet. It
+holds potions so you can use them
+quickly in battle.
+
+Armlets also improve your defense. This
+one has a specialization that offers
+extra protection. On to your next
+adventure!
+@@ haQuestterrified_Bpass_M.sin
+There are still Rabbies to hunt. Stock
+up on potions in town before you head
+back out. Double-click the minimap to
+find the potion shop.
+@@ haQuestterrified_Bpass_T.sin
+There are still Hopies to hunt. Stock
+up on potions in town before you head
+back out. Double-click the minimap to
+find the potion shop.
+@@ haQuestterrified_Bstart_M.sin
+Nobody knows when the monsters first
+appeared. Most people stay within the
+village walls. You can meet them there
+and trade gear and supplies.
+
+A warrior must venture outside. Hunt 5
+Rabbies on the Road to the Wind. That's
+your first step!
+
+[Quest]
+Hunt 5 Rabbies on the Road to the Wind
+and report to Guide Ran.
+@@ haQuestterrified_Bstart_T.sin
+Nobody knows when the monsters first
+appeared. Most people stay within the
+town walls. You can meet them there and
+trade gear and supplies.
+
+A warrior must venture outside. Hunt 5
+Hopies in the Garden of Freedom. That's
+your first step!
+
+[Quest]
+Hunt 5 Hopies in the Garden of Freedom
+and report to Guide Ran.
+@@ haQuesttired_Aend.sin
+Did the keeper like my cake? I love it
+when people enjoy my cooking. I'll bake
+one for you someday.
+
+Take this weapon for your trouble.
+Handle it carefully. It'll serve you
+well beyond the gates. Your adventure
+starts now!
+@@ haQuesttired_Apass.sin
+Welcome! Is that a cake from Ran? I've
+been so busy storing everyone's gear
+that I haven't had time to eat. Ran
+always knows when I need a meal!
+
+How can I thank you? Please pass my
+thanks along to Ran too.
+@@ haQuesttired_Apass1.sin
+Haven't delivered the cake yet? It
+won't keep for long! Click the minimap
+if you need help finding the warehouse
+keeper.
+@@ haQuesttired_Astart.sin
+Welcome to Priston! I'm Ran. I help new
+adventurers get started. Look around
+town and find the equipment and potion
+shops before you head into battle.
+
+Just my luck! I need someone to deliver
+a cake. Double-click the minimap at the
+bottom right of your screen to find the
+warehouse.
+
+[Quest]
+Take the cake to the warehouse keeper,
+then return to Ran.
+@@ haQuestundead_Eend.sin
+Thanks to you, the merchants can travel
+safely and I can buy supplies again.
+
+Take some of my Force Orbs. They boost
+your attack power in battle.
+Right-click an orb in your inventory to
+activate it. I hope they help!
+@@ haQuestundead_Epass_M.sin
+Corrupts land devastating blows. Check
+your armor and make sure you have
+enough potions before you hunt again.
+@@ haQuestundead_Epass_T.sin
+Skeletons land devastating blows. Check
+your armor and make sure you have
+enough potions before you hunt again.
+@@ haQuestundead_Estart_M.sin
+South of here lies Ruinen Village.
+Merchants sell goods there from Pillai.
+The dead have risen from their graves
+along the road and driven customers
+away.
+
+Help the merchants by defeating 10
+Corrupts in the Forest of Spirits.
+
+[Quest]
+Hunt 10 Corrupts in the Forest of
+Spirits. See Blacksmith Ruga in Ruinen
+Village.
+@@ haQuestundead_Estart_T.sin
+North of here lies Ruinen Village.
+Merchants sell goods there from
+Ricarten. Skeletons have risen from
+their graves along the road and driven
+customers away.
+
+Help the merchants by defeating 10
+Skeletons in the Refuge of the
+Ancients.
+
+[Quest]
+Hunt 10 Skeletons in the Refuge of the
+Ancients. See Blacksmith Ruga in Ruinen
+Village.
+@@ K_Wing_a.sin
+Still have your Diamond Wing? It takes
+you almost anywhere. My latest
+creation, the Chaos Wing, reaches even
+the most dangerous places in Priston.
+
+Bring me these items for the upgrade.
+1 Diamond Wing
+1 Figon Crystal
+1 King Hopy Crystal
+40,000 gold
+
+Can you get them for me?
+@@ K_Wing_b.sin
+You brought everything! Here's your
+Chaos Wing. You can reach almost every
+corner of Priston now.
+
+If I build new gates, I'll make new
+wings too. Until then, use this one
+wisely!
+@@ LevelQuest30end.sin
+Thank you! The road to Navisko is much
+safer now. Take this for your trouble.
+Save it for when you really need it.
+@@ LevelQuest30Path.sin
+It's almost time to leave for Navisko.
+There's one thing left to do. Hunt 20
+Bargons in the Forgotten Land, then
+come back here.
+@@ LevelQuest30start.sin
+Bargons attacked us on the way to the
+potion shops in Navisko! It's never
+happened before. What if they come
+back?
+
+You look strong. Could you hunt 20
+Bargons in the Forgotten Land for us? I
+promise a reward. Thank you! ^_^
+@@ LevelQuest55-2end.sin
+Back so soon? You've earned an extra
+skill point for passing such a tough
+test. Try investing it in a single
+skill.
+@@ LevelQuest55-2Path.sin
+The harder the trial, the greater the
+reward. Your skills will improve after
+this. Take your time. You're nearly
+there!
+
+Hunt 20 Dire Bees in Beehive Cave and
+return to me.
+@@ LevelQuest55-2start.sin
+Time for your test! Your skills still
+need work, so I've chosen a reward that
+should help.
+
+Hunt 20 Dire Bees in Beehive Cave and
+return to me. You should have no
+trouble. Off you go!
+@@ LevelQuest55end.sin
+You passed with flying colors! Don't
+let it go to your head. You'll need
+plenty more training to grow stronger.
+May Awell bless you.
+@@ LevelQuest55Path.sin
+A great warrior proves their strength
+in battle. Face the trial in Mushroom
+Cave and show me your courage!
+@@ LevelQuest55start.sin
+You've grown stronger since you learned
+your first skill. I can tell you're
+eager to learn more. Ready for a test?
+I'll reward you if you pass.
+
+Hunt 20 Muffins in Mushroom Cave and
+return to me.
+@@ LevelQuest70end.sin
+You looked so young when you entered
+the sanctuary. I never guessed how
+brave you were. Take this for your
+help. Return to town and train a skill
+of your choice.
+@@ LevelQuest70Path.sin
+Typhoons are among the strongest
+monsters. One careless moment could
+cost you your life. Don't give up.
+Trust your strength and try again.
+
+Hunt 10 Typhoons in the Cursed Temple.
+@@ LevelQuest70start.sin
+A few days ago, Michelle was killed by
+a Typhoon while exploring the Cursed
+Temple. The people of Navisko have
+offered a reward.
+
+Their nightly curse keeps them from
+paying you in person. They've entrusted
+the reward to me. Hunt 10 Typhoons and
+I'll pay you on their behalf. Please
+avenge Michelle!
+@@ LevelQuest80_2end.sin
+You've earned entry to the castle! Take
+these stat points for your courage.
+Come back at level 90. You can
+redistribute any extra stat points.
+@@ LevelQuest80_2Path.sin
+Bosses can carry Vamp Sheltoms, but
+they're rare. Be patient. Bring me a
+Golden Vamp, a Silver Vamp and a Bronze
+Vamp to finish the trial.
+@@ LevelQuest80_2Path2.sin
+All the Vamps at last! How can I thank
+you? You've earned your place in the
+kingdom.
+
+Take this letter of recommendation to
+Derik, leader of the knights.
+
+[Quest]
+Show your letter to Commander Derik.
+@@ LevelQuest80_2start.sin
+Want to learn more skills? You'll need
+permission to enter the castle. Earn a
+recommendation by helping the people of
+Navisko.
+
+[Quest]
+Go to Navisko and help Minuren.
+@@ LevelQuest80_2start2.sin
+I remember nothing after sunset.
+Travelers say Vamp Sheltoms could
+restore my memory. They're too rare for
+me to find. Could you help?
+
+[Quest]
+Hunt bosses and bring Minuren a Golden,
+a Silver and a Bronze Vamp.
+
+Golden Vamp - Styx Archon, Ra'shas
+
+Silver Vamp - Slayon, Hellsing, Vermun
+Actarun, Vega Demitri, Unholy Knight,
+Bloody Rose
+
+Bronze Vamp - Apostasy, Vega Demir, El
+Rasi Kun, ZZangPy, Eed, Platin Mav,
+Guilty Gorden, Grave Shakins, Bauton,
+Cyclone, Mekhist
+@@ LevelQuest80end.sin
+One day the monsters may break through
+our defenses and reach the towns. The
+danger has grown since Babel arrived.
+
+Build up your strength. Here's a small
+reward. Spend it wisely back in town.
+@@ LevelQuest80Path.sin
+Pury's seal kept the monsters inside
+the temple. Now the Ratoos have broken
+it. I fear what may happen today.
+Please defeat 5 of them.
+@@ LevelQuest80start.sin
+Pury's seal on the second floor of the
+Cursed Temple protects Priston from
+darkness. Michelle's information has
+led the Ratoos to the seal. They mean
+to break it and regain their power.
+
+I've called on many warriors for help.
+I'll reward you for hunting 5 Ratoos on
+the second floor. Have you the courage
+to face 5 Ratoos?
+@@ LevelQuest85end.sin
+Khalia's Tear is stirring. You already
+carry Khalia's blessing.
+@@ LevelQuest85Path.sin
+Long ago, Midranda created the
+Grotesque, a divine creature. To earn
+Khalia's Tear, prove your strength
+once more. Hunt another 10 Grotesques.
+@@ LevelQuest85Path2.sin
+Midranda created the Grotesque long
+ago. Only the strongest can defeat such
+a divine creature. Hurry! Hunt 10
+Grotesques to earn Khalia's Tear.
+@@ LevelQuest85start.sin
+So you've heard the rumors. Igolanos is
+about to attack. Khalia is risking
+everything to protect us.
+
+Only the strongest warriors receive her
+blessing, Khalia's Tear. Pass my test
+to earn it. Hunt 10 Grotesques.
+
+If you die and lose the item, come back
+to me. Good luck!
+@@ LevelQuest90_2end.sin
+Your strength has changed since we
+first met. You've defeated many enemies
+and driven back the darkness.
+
+You've earned your place in the
+kingdom. You can improve your skills
+and earn extra stat points from now on.
+Spend them wisely.
+@@ LevelQuest90_2Path.sin
+You still face the second divine trial.
+Pass it and we'll honor you as a royal
+mage.
+
+If you die during the test, speak to
+Royal Mage Ray again to start over.
+@@ LevelQuest90_2Path2.sin
+The curse won't fade so easily. Pass
+the second divine trial to earn your
+place in the kingdom.
+
+Hurry! Hunt 50 $$%s.
+@@ LevelQuest90_2start.sin
+Ready for the second test? Pass it and
+you'll feel your strength grow. Royal
+Mage Ray recommended you for this
+trial. He lives somewhere in Pillai.
+
+[Quest]
+Find Royal Mage Ray.
+@@ LevelQuest90_2start2.sin
+So you passed the test? Few warriors
+are strong enough for this divine
+trial. You've surprised me.
+
+I've just poisoned you. The curse will
+linger until you hunt 50 $$%s. Then
+we'll welcome you into the kingdom.
+
+If you die during the trial, come see
+me again.
+
+[Quest]
+Defeat 50 $$%s and return to
+Royal Mage Ray.
+@@ LevelQuest90end.sin
+Thank you for giving us peace again.
+Take Roitra, the Sheltom that holds
+the power of Loytra, the legendary
+archmage. It will serve you well.
+@@ LevelQuest90Path.sin
+Legend tells of a mystic Sheltom that
+grants its owner Loytra's power. Pass
+the Iron Fist trial and it's yours.
+Show me your courage!
+@@ LevelQuest90start.sin
+Eura once prospered. Then the Iron
+Fists attacked. Some villagers fled to
+Pillai and Ricarten. Others simply
+vanished.
+
+The town is running out of supplies and
+soldiers. We're sending our bravest
+warriors to help. Will you hunt ten
+Iron Fists? Return alive and I'll give
+you a special Sheltom on behalf of
+Eura.
+@@ M_Wing_a.sin
+Can't use the warp gate yet? You'll
+find gates all over Priston. They let
+you travel quickly between maps, but
+first you'll need a wing.
+
+Bring me a Hopy Crystal, a Hobgoblin
+Crystal and 3,000 gold. I'll make your
+first wing. Want to try?
+@@ M_Wing_b.sin
+You've brought everything I need.
+Here's your Metal Wing! Try the gate
+again to reach new places.
+
+Come back for a better wing when you
+need to travel farther. May the power
+of the wing be with you!
+@@ NineTailFoxEvent.sin
+The Legend of the Nine Tails
+
+I've spent over 10 years looking for a
+pair of stolen amulets. I'm tired, but
+I can still feel them nearby. I can't
+give up now.
+
+Hunt monsters for the Nine Amulet and
+the Tail Amulet. Bring me both and I'll
+share the treasures I found on my
+travels. I'll reward you for every
+pair!
+
+Leave a 3x4 space and 100 weight free.
+@@ NYQuest_End_1.sin
+You caught the snakes! It isn't much,
+but please accept this.
+@@ NYQuest_End_2.sin
+Congratulations! You did it. Take this
+reward for catching so many snakes.
+@@ NYQuest_End_3.sin
+What a haul! You caught so many snakes.
+You've earned every bit of this reward!
+@@ NYQuest_Pass_1.sin
+Hunt 30 Black Snakes. They've spread
+across Priston.
+@@ NYQuest_Pass_2.sin
+Hunt 50 Black Snakes. They've spread
+across Priston.
+@@ NYQuest_Pass_3.sin
+Hunt 100 Black Snakes. They've spread
+across Priston.
+@@ NYQuest_Start_1.sin
+All the snakes I caught have escaped!
+Stay back! Their strange powers could
+endanger all of Priston. Can you help
+me catch them?
+@@ NYQuest_Start_2.sin
+You look stronger than most. Will you
+help me catch the snakes?
+@@ NYQuest_Start_3.sin
+You must be the strongest warrior in
+Priston! Help me catch the snakes and
+I'll give you a valuable reward.
+@@ Puzzle.sin
+I made a card for Miss Archer. The
+other monsters tore it into eight
+pieces and ran off with them!
+
+Find the pieces and bring me a complete
+picture. I can offer a weapon for the
+Archer or armor for King Hopy.
+
+Leave at least 120 weight free before
+you bring me the picture. I'll be
+waiting!
+@@ RepeatQuest_End_O.sin
+Welcome back! Thank you for finishing
+the hunt. I've prepared your reward.
+Come back tomorrow for another
+challenge.
+@@ RepeatQuest_End_SJ.sin
+You did it! Your courage helps keep the
+kingdom safe. Please accept your
+reward. Can I count on you again
+tomorrow?
+@@ RepeatQuest_Pass_J.sin
+I've given you a list of monsters.
+Finish the hunt and come back for your
+reward. Take care!
+@@ RepeatQuest_Pass_O.sin
+Finished already? You're faster than I
+thought! Check your gear and head back
+out. So many monsters, so little time.
+Hurry!
+@@ RepeatQuest_Pass_S.sin
+I've given you a list of monsters.
+Finish the hunt and come back for your
+reward. Take care!
+@@ RepeatQuest_Start_J.sin
+How are you? I'm Jin. I volunteered to
+help stop the invasion. Going hunting?
+I'll tell you which monsters to hunt.
+Come back for your reward when you're
+done. Good luck!
+@@ RepeatQuest_Start_O.sin
+How are you? I'm Owen. I volunteered to
+help stop the invasion. Going hunting?
+I'll tell you which monsters to hunt.
+Come back for your reward when you're
+done. Good luck!
+@@ RepeatQuest_Start_S.sin
+How are you? I'm Skadi. I volunteered
+to help stop the invasion. Going
+hunting? I'll tell you which monsters
+to hunt. Come back for your reward when
+you're done. Good luck!
+@@ S_Wing_a.sin
+Outgrown your Metal Wing? A Silver Wing
+will take you much farther.
+
+Bring me your Metal Wing, a Hobgoblin
+Crystal, a Decoy Crystal and 5,000
+gold. I'll trade them for a Silver
+Wing. Deal?
+@@ S_Wing_b.sin
+You brought everything again! Here's
+your Silver Wing, as promised. It will
+take you farther than before. Come back
+when you're ready to go farther still.
+@@ SantaEvent.sin
+Hello! I'm Rudolf. Santa sent me to
+Priston to recover 7 missing parts
+of his costume. The Snowman took them
+just before Christmas!
+
+The 7 items are Rudolf's Horn, a
+Muffler, a Gold Bell, Cotton, a Button,
+a Gift Bag and Green Cloth.
+
+Bring me one of each for a gift.
+Hurry! I leave on December 30.
+@@ StarDust.sin
+Shining Dust
+
+I'm Santa Goblin! I bring Christmas
+gifts to kind children. Rudolph's nose
+went dark yesterday. Monsters hid the
+dust that makes it glow!
+
+Bring me Shining Dust for a gift.
+Leave a 3x4 space and 100 weight free.
+@@ Wing_End.sin
+The Extreme Wing is the best wing I've
+ever made. Nothing else comes close.
+Maybe one day I'll make an even better
+one. Give me time!

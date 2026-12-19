@@ -1,0 +1,1590 @@
+{
+ "comment": [
+  "006-02 Step 2, group D: Database.dll K6.cpp exports. Run: bash tools/compare-dll/run.sh tools/compare-dll/cases/k6.json <mode>",
+  "Test values only: user ids cmp*, IP loopback, fixture password is a public test value valid only in the restored comparison databases."
+ ],
+ "notes": [
+  "Group D (006-02 Step 2): K6.cpp exports SetBilling .. GetGameLogStartEndTime (16). Test ids cmp*, table CGameUser.",
+  "Fixture shapes: BillingLogDB..GameUserLog, GameLogDB..HackLog<YYMM>, LogonLog<YYMM>, LogoutLog<YYMM> do not exist in the backups and are created in setup_sql (shapes from ChannelLog, HackLog0301 and the DLL's own INSERTs; NUM / HNo made IDENTITY because the DLL's INSERT omits them). Excite NUM pinned with IDENTITY_INSERT.",
+  "Time arguments are fixed local times (machine zone UTC+7, no DST): 1795136400 = 2026-11-20 08:00:00, 1796440830 = 2026-12-05 10:20:30, 1790787600 = 2026-10-01 00:00:00. Values written from 'now' (SetStartDay, SetEditDayRNoPC, SetLastDay, Hacklog RegistDay) are normalised by compare.py inside the case window; they are not read back.",
+  "UNCERTAIN K6.cpp:770 -> getuserdisuse-tm-fields; K6.cpp:1006 -> getsle-type2-tm-fields; K6.cpp:1145 -> getgameuser-unused-arg. With a zone without DST the uninitialised tm_isdst has no effect here.",
+  "UNCERTAIN K6.cpp:886 (GetPCDisuseDayTime tm fields) unreachable: the branch needs a RegIPAddress row matched by the uninitialised local IP buffer AND a 'DisuseDay' field in a query that selects only UsePeriod (GetItem throws first).",
+  "UNCERTAIN K6.cpp:817 (uninitialised local IP buffer in the SQL) -> getpcdisuse-main (the SQL text shows the stack bytes of each side). UNCERTAIN K6.cpp:796 (parameter printed only in the _com_error log line) -> k6-pcdisuse.json (backup layout: RegIPAddress missing in AccountDB, SQL error 208, catch logs the parameter).",
+  "Fixture changes: BillingLogDB..ChannelLog (0 rows) recreated with NUM IDENTITY and RegistDay nullable (the DLL's INSERT omits both, error 515 otherwise); empty AccountDB..RegIPAddress / IPList created for GetPCDisuseDayTime (it connects to AccountDB).",
+  "GetStartLastDay has no main-path case: in the original pRs is never created, so it throws before any SQL is sent. Declared in main_path_exempt, kind unreachable (006-02 final tooling; review of c40cd18). The rebuilt creates pRs since 009-S4-6: the three getstartlastday cases are EXPECTED-DIFF, and a main path cannot pass on them.",
+  "Unreachable branches: connection-closed returns (Open throws instead of leaving State 0), CreateInstance failures, std::bad_alloc / CException catches (group A's no-database sweep covers the connection failures). SetBilling nGoodsType 2 is dead code (never set)."
+ ],
+ "config": {
+  "server_name": "CmpServer"
+ },
+ "setup_sql": [
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, SNo) VALUES ('cmpsd1', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', NULL, NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, NULL, NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, SNo) VALUES ('cmpldi1', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', NULL, NULL, '1', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, NULL, NULL, 5, '0', 'cmp-sno-1')",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, SNo) VALUES ('cmpldi2', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', NULL, NULL, '1', '0', '0', '0', '0', '0', 'CmpOther', '0', NULL, NULL, NULL, 6, '0', 'cmp-sno-2')",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, SNo) VALUES ('cmped1', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', NULL, NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, NULL, NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, SNo) VALUES ('cmped2', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', NULL, NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, NULL, NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, SNo) VALUES ('cmped3', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', NULL, NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, NULL, NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, SNo) VALUES ('cmpsl1', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', NULL, NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2025-03-01 09:30:00', '2026-10-01 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, SNo) VALUES ('cmpdis1', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, NULL, NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, SNo) VALUES ('cmpdis2', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', NULL, NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, NULL, NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, SNo) VALUES ('cmpdis3', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', '2026-06-15 12:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, NULL, NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, SNo) VALUES ('cmpsle1', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', NULL, NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2025-03-01 09:30:00', '2026-10-01 00:00:00', '2026-01-01 00:00:00', NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, SNo) VALUES ('cmpsle2', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', NULL, NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, NULL, NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, SNo) VALUES ('cmplast1', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', NULL, NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', NULL, '2025-03-01 09:30:00', NULL, 9, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, SNo) VALUES ('cmpggu1', 'Cmp7Fixture', 'PTP-RUD001', '2026-01-01', NULL, NULL, '0', '0', '0', '0', '0', '0', 'CmpOld', '0', NULL, NULL, NULL, NULL, '0', NULL)",
+  "SET IDENTITY_INSERT BillingDB.dbo.Excite ON; INSERT INTO BillingDB.dbo.Excite (NUM, PRISTONTALE_ID, GOODS_TYPE, AMOUNT, START_DAY, END_DAY, CHARGE_DAY, UPDATE_CHECK) VALUES (901, 'cmpbill1', 'D001', 1000, '2026-01-01', '2030-01-01', '2026-01-01', 'N'); INSERT INTO BillingDB.dbo.Excite (NUM, PRISTONTALE_ID, GOODS_TYPE, AMOUNT, START_DAY, END_DAY, CHARGE_DAY, UPDATE_CHECK) VALUES (902, 'cmpbill2', 'H001', 1000, '2026-01-01', '2030-01-01', '2026-01-01', 'N'); SET IDENTITY_INSERT BillingDB.dbo.Excite OFF",
+  "DROP TABLE BillingLogDB.dbo.ChannelLog",
+  "CREATE TABLE BillingLogDB.dbo.ChannelLog (NUM int IDENTITY(1,1) NOT NULL, BNum int NOT NULL, ChannelName varchar(50) NOT NULL, UserID varchar(30) NOT NULL, Operater varchar(50) NOT NULL, OperCode char(2) NOT NULL, Note varchar(100) NULL, RegistDay datetime NULL)",
+  "CREATE TABLE AccountDB.dbo.RegIPAddress (RNo int NOT NULL, UserID varchar(20) NOT NULL, GPCode char(10) NOT NULL, UsePeriod int NULL, Active char(1) NOT NULL, PMNo int NOT NULL)",
+  "CREATE TABLE AccountDB.dbo.IPList (INo int IDENTITY(1,1) NOT NULL, PMNo int NOT NULL, RNo int NOT NULL, IP varchar(15) NOT NULL)",
+  "CREATE TABLE BillingLogDB.dbo.GameUserLog (NUM int IDENTITY(1,1) NOT NULL, BNum int NOT NULL, ChannelName varchar(50) NOT NULL, UserID varchar(30) NOT NULL, Operator varchar(50) NOT NULL, OperCode char(2) NOT NULL, Note varchar(100) NULL, RegistDay datetime NULL)",
+  "CREATE TABLE GameLogDB.dbo.HackLog{YYMM} (HNo int IDENTITY(1,1) NOT NULL, UserID varchar(25) NOT NULL, CharType int NULL, GameLogonId varchar(25) NULL, GPCode varchar(20) NULL, HCode int NULL, ServerName varchar(25) NULL, IP varchar(50) NULL, RegistDay datetime NULL, Active char(1) NULL)",
+  "CREATE TABLE GameLogDB.dbo.LogonLog{YYMM} (SNo varchar(50) NULL, GameLogonID varchar(32) NULL, GPCode varchar(32) NULL, UserID varchar(32) NULL, CharType int NULL, LogonTime datetime NULL, ServerName varchar(32) NULL, IP varchar(20) NULL)",
+  "CREATE TABLE GameLogDB.dbo.LogoutLog{YYMM} (SNo varchar(50) NULL, UserID varchar(32) NULL, LogonTime datetime NULL, LogoutTime datetime NULL, SPacket int NULL, CPacket int NULL)",
+  "INSERT INTO GameLogDB.dbo.LogonLog{YYMM} (SNo, GameLogonID, GPCode, UserID, CharType, LogonTime, ServerName, IP) VALUES ('fixture-1', 'CmpChar', 'PTP-RUD001', 'cmplog1', 1, '2026-12-01 10:20:30', 'CmpServer', '127.0.0.1')",
+  "INSERT INTO GameLogDB.dbo.LogonLog{YYMM} (SNo, GameLogonID, GPCode, UserID, CharType, LogonTime, ServerName, IP) VALUES ('fixture-2', 'CmpChar', 'PTP-RUD001', 'cmplog1', 1, '2026-11-30 08:00:00', 'CmpServer', '127.0.0.1')",
+  "INSERT INTO GameLogDB.dbo.LogoutLog{YYMM} (SNo, UserID, LogonTime, LogoutTime, SPacket, CPacket) VALUES ('fixture-1', 'cmplog1', '2026-12-01 10:20:30', '2026-12-01 11:22:33', 0, 0)",
+  "INSERT INTO GameLogDB.dbo.LogoutLog{YYMM} (SNo, UserID, LogonTime, LogoutTime, SPacket, CPacket) VALUES ('fixture-3', 'cmplog2', '2026-12-02 09:00:00', NULL, 0, 0)"
+ ],
+ "cases": [
+  {
+   "id": "setbilling-flag1-main",
+   "dll": "Database",
+   "export": "SetBilling",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "BillingDB.Excite": 0
+   },
+   "note": "nFlag 1, GPCode 'D...': UPDATE_CHECK 'N' -> 'U' on NUM 901 (UPDATE: row count of the statement is in the SQL events)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpbill1"
+    },
+    {
+     "type": "str",
+     "value": "Excite"
+    },
+    {
+     "type": "int",
+     "value": 901
+    },
+    {
+     "type": "str",
+     "value": "D001"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "setbilling-flag2",
+   "dll": "Database",
+   "export": "SetBilling",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "BillingDB.Excite": 0
+   },
+   "note": "nFlag 2: 'U' -> 'Y' on the row the previous case changed",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpbill1"
+    },
+    {
+     "type": "str",
+     "value": "Excite"
+    },
+    {
+     "type": "int",
+     "value": 901
+    },
+    {
+     "type": "str",
+     "value": "D001"
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "setbilling-flag1-goods-h",
+   "dll": "Database",
+   "export": "SetBilling",
+   "note": "GPCode 'H...' (nGoodsType 1): same SQL as type 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpbill2"
+    },
+    {
+     "type": "str",
+     "value": "Excite"
+    },
+    {
+     "type": "int",
+     "value": 902
+    },
+    {
+     "type": "str",
+     "value": "H001"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "setbilling-flag-other",
+   "dll": "Database",
+   "export": "SetBilling",
+   "note": "nFlag 3: query stays empty, Execute of an empty command",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpbill2"
+    },
+    {
+     "type": "str",
+     "value": "Excite"
+    },
+    {
+     "type": "int",
+     "value": 902
+    },
+    {
+     "type": "str",
+     "value": "H001"
+    },
+    {
+     "type": "int",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "id": "setbilling-no-table",
+   "dll": "Database",
+   "export": "SetBilling",
+   "note": "unknown table: _com_error branch, returns 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpbill1"
+    },
+    {
+     "type": "str",
+     "value": "CmpNoSuchTable"
+    },
+    {
+     "type": "int",
+     "value": 901
+    },
+    {
+     "type": "str",
+     "value": "D001"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "setbillinglog-main",
+   "dll": "Database",
+   "export": "SetBillingLog",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "BillingLogDB.ChannelLog": 1
+   },
+   "args": [
+    {
+     "type": "int",
+     "value": 901
+    },
+    {
+     "type": "str",
+     "value": "Excite"
+    },
+    {
+     "type": "str",
+     "value": "cmpbill1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "U1"
+    },
+    {
+     "type": "str",
+     "value": "cmp memo"
+    }
+   ]
+  },
+  {
+   "id": "setbillinglog-error",
+   "dll": "Database",
+   "export": "SetBillingLog",
+   "note": "OperCode char(2) gets 3 characters: SQL error, _com_error branch, returns 0",
+   "args": [
+    {
+     "type": "int",
+     "value": 901
+    },
+    {
+     "type": "str",
+     "value": "Excite"
+    },
+    {
+     "type": "str",
+     "value": "cmpbill1"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "U12"
+    },
+    {
+     "type": "str",
+     "value": "cmp memo"
+    }
+   ]
+  },
+  {
+   "id": "setgpcodelog-main",
+   "dll": "Database",
+   "export": "SetGameUserGPCodeLog",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "BillingLogDB.GameUserLog": 1
+   },
+   "args": [
+    {
+     "type": "int",
+     "value": 902
+    },
+    {
+     "type": "str",
+     "value": "Excite"
+    },
+    {
+     "type": "str",
+     "value": "cmpbill2"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "G1"
+    },
+    {
+     "type": "str",
+     "value": "cmp memo"
+    }
+   ]
+  },
+  {
+   "id": "setgpcodelog-error",
+   "dll": "Database",
+   "export": "SetGameUserGPCodeLog",
+   "note": "OperCode too long: _com_error branch, returns 0",
+   "args": [
+    {
+     "type": "int",
+     "value": 902
+    },
+    {
+     "type": "str",
+     "value": "Excite"
+    },
+    {
+     "type": "str",
+     "value": "cmpbill2"
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "G12"
+    },
+    {
+     "type": "str",
+     "value": "cmp memo"
+    }
+   ]
+  },
+  {
+   "id": "setstartday-main",
+   "dll": "Database",
+   "export": "SetStartDay",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "AccountDB.CGameUser": 0
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsd1"
+    }
+   ]
+  },
+  {
+   "id": "setstartday-quote",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the UPDATE runs (no row matches) and returns 1 instead of the catch (0) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'q'\\..*userid = 'cmp'q'",
+      "userid = 'cmp'q'"
+     ],
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "update\\ CGameUser\\ set\\ StartDay\\ =\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ where\\ userid\\ =\\ 'cmp'q'"
+     ],
+     "expect_sql_contains": [
+      "update\\ CGameUser\\ set\\ StartDay\\ =\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>'\\ where\\ userid\\ =\\ 'cmp''q'"
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "SetStartDay",
+   "note": "SQL injection case of this file: a quote in the user id goes into the UPDATE unescaped on both sides (phase 009); 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'q"
+    }
+   ]
+  },
+  {
+   "id": "setlastdayinuse-main",
+   "dll": "Database",
+   "export": "SetLastDayInuse",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "AccountDB.CGameUser": 0
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpldi1"
+    },
+    {
+     "type": "time32",
+     "value": 1790787600
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    }
+   ]
+  },
+  {
+   "id": "setlastdayinuse-other-server",
+   "dll": "Database",
+   "export": "SetLastDayInuse",
+   "note": "ServerName does not match: UPDATE touches 0 rows, still returns 1",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpldi2"
+    },
+    {
+     "type": "time32",
+     "value": 1790787600
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    }
+   ]
+  },
+  {
+   "id": "setlastdayinuse-error",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the server name: the UPDATE runs (no row matches Cmp'Server) and returns 1 instead of the catch (-1) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -1
+    },
+    "baseline-006": {
+     "expect_return": -1
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "ServerName='Cmp'Server'"
+     ],
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 2
+      }
+     ],
+     "expect_sql_absent": [
+      "UPDATE\\ CGameUser\\ SET\\ LastDay\\ =\\ '10\\-01\\-2026\\ 00:00:00',\\ inuse='0',\\ RNo=NULL,\\ SNo=NULL\\ \\ WHERE\\ userid\\ =\\ 'cmpldi2'\\ and\\ ServerName='Cmp'Server'"
+     ],
+     "expect_sql_contains": [
+      "UPDATE\\ CGameUser\\ SET\\ LastDay\\ =\\ '10\\-01\\-2026\\ 00:00:00',\\ inuse='0',\\ RNo=NULL,\\ SNo=NULL\\ \\ WHERE\\ userid\\ =\\ 'cmpldi2'\\ and\\ ServerName='Cmp''Server'\\ "
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "SetLastDayInuse",
+   "note": "quote in the server name: SQL error, _com_error branch, returns -1; 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpldi2"
+    },
+    {
+     "type": "time32",
+     "value": 1790787600
+    },
+    {
+     "type": "str",
+     "value": "Cmp'Server"
+    }
+   ]
+  },
+  {
+   "id": "seteditdaypc-main",
+   "dll": "Database",
+   "export": "SetEditDayPC",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "AccountDB.CGameUser": 0
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmped1"
+    },
+    {
+     "type": "time32",
+     "value": 1795136400
+    }
+   ]
+  },
+  {
+   "id": "seteditdaypc-readback",
+   "dll": "Database",
+   "export": "GetStartLastEditDayTime",
+   "main_path": true,
+   "expect_return": 1795136400,
+   "note": "EditDay written by seteditdaypc-main (fixed time) read back with nType 2",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmped1"
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "seteditdaypc-error",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the UPDATE runs (no row matches) and returns 1 instead of the catch (0) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'e'\\..*userid = 'cmp'e'",
+      "userid = 'cmp'e'"
+     ],
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "update\\ CGameUser\\ set\\ EditDay\\ =\\ '11\\-20\\-2026\\ 08:00:00'\\ where\\ userid\\ =\\ 'cmp'e'"
+     ],
+     "expect_sql_contains": [
+      "update\\ CGameUser\\ set\\ EditDay\\ =\\ '11\\-20\\-2026\\ 08:00:00'\\ where\\ userid\\ =\\ 'cmp''e'"
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "SetEditDayPC",
+   "note": "quote in the user id: _com_error branch, returns 0; 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'e"
+    },
+    {
+     "type": "time32",
+     "value": 1795136400
+    }
+   ]
+  },
+  {
+   "id": "seteditdayrnopc-main",
+   "dll": "Database",
+   "export": "SetEditDayRNoPC",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "AccountDB.CGameUser": 0
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmped2"
+    },
+    {
+     "type": "int",
+     "value": 77
+    }
+   ]
+  },
+  {
+   "id": "seteditdayrnopc-error",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the UPDATE runs (no row matches) and returns 1 instead of the catch (0) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'e'\\..*userid = 'cmp'e'",
+      "userid = 'cmp'e'"
+     ],
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "update\\ CGameUser\\ set\\ EditDay\\ =\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ RNo=77\\ where\\ userid\\ =\\ 'cmp'e'"
+     ],
+     "expect_sql_contains": [
+      "update\\ CGameUser\\ set\\ EditDay\\ =\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ RNo=77\\ where\\ userid\\ =\\ 'cmp''e'"
+     ]
+    }
+   },
+   "note": "009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "dll": "Database",
+   "export": "SetEditDayRNoPC",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'e"
+    },
+    {
+     "type": "int",
+     "value": 77
+    }
+   ]
+  },
+  {
+   "id": "seteditdayrnopctime-main",
+   "dll": "Database",
+   "export": "SetEditDayRNoPCTime",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "AccountDB.CGameUser": 0
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmped3"
+    },
+    {
+     "type": "int",
+     "value": 78
+    },
+    {
+     "type": "time32",
+     "value": 1796440830
+    }
+   ]
+  },
+  {
+   "id": "seteditdayrnopctime-readback",
+   "dll": "Database",
+   "export": "GetStartLastEditDayTime",
+   "expect_return": 1796440830,
+   "main_path": true,
+   "args": [
+    {
+     "type": "str",
+     "value": "cmped3"
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "seteditdayrnopctime-error",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the UPDATE runs (no row matches) and returns 1 instead of the catch (0) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'e'\\..*userid = 'cmp'e'",
+      "userid = 'cmp'e'"
+     ],
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "update\\ CGameUser\\ set\\ EditDay\\ =\\ '12\\-05\\-2026\\ 10:20:30',\\ RNo=78\\ where\\ userid\\ =\\ 'cmp'e'"
+     ],
+     "expect_sql_contains": [
+      "update\\ CGameUser\\ set\\ EditDay\\ =\\ '12\\-05\\-2026\\ 10:20:30',\\ RNo=78\\ where\\ userid\\ =\\ 'cmp''e'"
+     ]
+    }
+   },
+   "note": "009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "dll": "Database",
+   "export": "SetEditDayRNoPCTime",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'e"
+    },
+    {
+     "type": "int",
+     "value": 78
+    },
+    {
+     "type": "time32",
+     "value": 1796440830
+    }
+   ]
+  },
+  {
+   "id": "getstartlastday-type0",
+   "dll": "Database",
+   "export": "GetStartLastDay",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "out",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S4-6",
+    "reason": "the rebuilt creates the recordset (009-S4-6): the SELECT runs, finds cmpsl1 and copies the date into the out buffer, return 0; the original throws E_POINTER before any SQL (out \"-1\", return -1, DB Error and BillingDBError lines). the out text is the datetime as _bstr_t converts a VT_DATE in the user locale of the runner: on the comparison host (LCID 0x409, short date dd/MM/yyyy, measured with VarBstrFromDate) StartDay 2025-03-01 09:30:00 gives \"01/03/2025 9:30:00 AM\" and LastDay 2026-10-01 00:00:00 gives \"01/10/2026\" (time left out at midnight) (prediction before the 009-S4 run)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -1,
+     "expect_buffers": {
+      "1": {
+       "text": "-1"
+      }
+     }
+    },
+    "baseline-006": {
+     "expect_return": -1,
+     "expect_buffers": {
+      "1": {
+       "text": "-1"
+      }
+     }
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_buffers": {
+      "1": {
+       "text": "01/03/2025 9:30:00 AM"
+      }
+     },
+     "expect_log_absent": [
+      "\\|DB\\ Error\\ \\(null\\)\\ \\ SELECT\\ StartDay,\\ LastDay\\ \\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmpsl1'\\ \\ ",
+      "\\|cmpsl1\\|1\\|\\ SELECT\\ StartDay,\\ LastDay\\ \\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmpsl1'\\ \\ "
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ StartDay,\\ LastDay\\ \\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmpsl1'\\ \\ "
+     ]
+    }
+   },
+   "note": "row exists. Original: pRs->Open on a NULL _RecordsetPtr throws E_POINTER before any query (out \"-1\", returns -1). Rebuilt since 009-S4-6: StartDay text, returns 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsl1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "getstartlastday-type1",
+   "dll": "Database",
+   "export": "GetStartLastDay",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "out",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S4-6",
+    "reason": "the rebuilt creates the recordset (009-S4-6): the SELECT runs, finds cmpsl1 and copies the date into the out buffer, return 0; the original throws E_POINTER before any SQL (out \"-1\", return -1, DB Error and BillingDBError lines). the out text is the datetime as _bstr_t converts a VT_DATE in the user locale of the runner: on the comparison host (LCID 0x409, short date dd/MM/yyyy, measured with VarBstrFromDate) StartDay 2025-03-01 09:30:00 gives \"01/03/2025 9:30:00 AM\" and LastDay 2026-10-01 00:00:00 gives \"01/10/2026\" (time left out at midnight) (prediction before the 009-S4 run)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -1,
+     "expect_buffers": {
+      "1": {
+       "text": "-1"
+      }
+     }
+    },
+    "baseline-006": {
+     "expect_return": -1,
+     "expect_buffers": {
+      "1": {
+       "text": "-1"
+      }
+     }
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_buffers": {
+      "1": {
+       "text": "01/10/2026"
+      }
+     },
+     "expect_log_absent": [
+      "\\|DB\\ Error\\ \\(null\\)\\ \\ SELECT\\ StartDay,\\ LastDay\\ \\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmpsl1'\\ \\ ",
+      "\\|cmpsl1\\|1\\|\\ SELECT\\ StartDay,\\ LastDay\\ \\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmpsl1'\\ \\ "
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ StartDay,\\ LastDay\\ \\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmpsl1'\\ \\ "
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsl1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "getstartlastday-type-other",
+   "dll": "Database",
+   "export": "GetStartLastDay",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S4-6",
+    "reason": "nType 2: the rebuilt runs the SELECT (009-S4-6) but writes nothing for this type, return 0, out untouched, as the original; only the original's E_POINTER log lines go and the SELECT is added (prediction before the 009-S4 run)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_out_unchanged": [
+      1
+     ],
+     "expect_log_absent": [
+      "\\|DB\\ Error\\ \\(null\\)\\ \\ SELECT\\ StartDay,\\ LastDay\\ \\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmpsl1'\\ \\ ",
+      "\\|cmpsl1\\|1\\|\\ SELECT\\ StartDay,\\ LastDay\\ \\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmpsl1'\\ \\ "
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ StartDay,\\ LastDay\\ \\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmpsl1'\\ \\ "
+     ]
+    }
+   },
+   "note": "nType 2: out buffer not written, returns 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsl1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "getuserdisuse-main",
+   "dll": "Database",
+   "export": "GetUserDisuseDayTime",
+   "main_path": true,
+   "expect_return": 1893430800,
+   "note": "DisuseDay 2030-01-01 00:00:00 local -> time_t",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpdis1"
+    }
+   ]
+  },
+  {
+   "id": "getuserdisuse-null",
+   "dll": "Database",
+   "export": "GetUserDisuseDayTime",
+   "note": "DisuseDay NULL: returns -1",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpdis2"
+    }
+   ]
+  },
+  {
+   "id": "getuserdisuse-notfound",
+   "dll": "Database",
+   "export": "GetUserDisuseDayTime",
+   "note": "no row: returns -1",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpnobody"
+    }
+   ]
+  },
+  {
+   "id": "getuserdisuse-tm-fields",
+   "dll": "Database",
+   "export": "GetUserDisuseDayTime",
+   "expect_return": 1781499600,
+   "note": "UNCERTAIN K6.cpp:770 (tm_isdst / tm_wday / tm_yday not set before mktime): a mid-year date; a difference of 3600 would be tm_isdst garbage",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpdis3"
+    }
+   ]
+  },
+  {
+   "id": "getuserdisuse-error",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the SELECT runs and finds no row; the return stays -1 but without the syntax error (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'd'\\..*userid = 'cmp'd'",
+      "userid = 'cmp'd'"
+     ],
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ DisuseDay\\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ ''cmp''d''\\ "
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ DisuseDay\\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmp''d'\\ "
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "GetUserDisuseDayTime",
+   "note": "quote: _com_error branch, returns -1; 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'd"
+    }
+   ]
+  },
+  {
+   "id": "getpcdisuse-main",
+   "dll": "Database",
+   "export": "GetPCDisuseDayTime",
+   "main_path": true,
+   "expect_return": -1,
+   "note": "SELECT on AccountDB..RegIPAddress (fixture copy, empty) with the uninitialised local IP (original bug; rebuilt: IP '' since 009-S4-4): no row, returns -1",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpok"
+    }
+   ],
+   "mask": [
+    {
+     "field": "sql",
+     "regex": "IP = ''([\\s\\S]*?)'' \\)\\)",
+     "reason": "UNCERTAIN K6.cpp:817: the IP in the WHERE clause is an uninitialised 256-byte stack buffer (original bug); its bytes differ between runs of the same original DLL (self-original DIFF k6-self-original-20261211-185912). Only the bytes between the quotes are masked; the rest of the SQL, the cursor calls, return, log and main-path checks stay compared Since 009-S4-4 the rebuilt zero-initialises the buffer (IP ''): the mask still matches there with an empty group, so the fix is not visible in pair runs (as with D024's other zero-initialised buffers)."
+    }
+   ]
+  },
+  {
+   "id": "getsle-type0-main",
+   "dll": "Database",
+   "export": "GetStartLastEditDayTime",
+   "main_path": true,
+   "expect_return": 1740796200,
+   "note": "StartDay 2025-03-01 09:30:00",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsle1"
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "getsle-type1",
+   "dll": "Database",
+   "export": "GetStartLastEditDayTime",
+   "expect_return": 1790787600,
+   "note": "LastDay 2026-10-01 00:00:00",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsle1"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "getsle-type2-tm-fields",
+   "dll": "Database",
+   "export": "GetStartLastEditDayTime",
+   "expect_return": 1767200400,
+   "note": "EditDay 2026-01-01 00:00:00; UNCERTAIN K6.cpp:1006 (6 tm fields only)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsle1"
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "getsle-type-other",
+   "dll": "Database",
+   "export": "GetStartLastEditDayTime",
+   "expect_return": 0,
+   "note": "nType 5: returns nRet 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsle1"
+    },
+    {
+     "type": "int",
+     "value": 5
+    }
+   ]
+  },
+  {
+   "id": "getsle-null",
+   "dll": "Database",
+   "export": "GetStartLastEditDayTime",
+   "expect_return": -1,
+   "note": "StartDay NULL: -1",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpsle2"
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "getsle-notfound",
+   "dll": "Database",
+   "export": "GetStartLastEditDayTime",
+   "expect_return": -1,
+   "note": "no row: -1",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpnobody"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "getsle-error",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the SELECT runs and finds no row, so nType 0 gives -1 (no StartDay) instead of the catch's early 0 (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs) (tightened for tool round 5 after run 009-S3c: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 's'\\..*userid = 'cmp's'"
+     ],
+     "expect_return": -1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "\\ SELECT\\ StartDay,\\ LastDay,\\ EditDay\\ \\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ ''cmp''s''\\ \\ "
+     ],
+     "expect_sql_contains": [
+      "\\ SELECT\\ StartDay,\\ LastDay,\\ EditDay\\ \\ FROM\\ CGameUser\\ \\ WHERE\\ userid\\ =\\ 'cmp''s'\\ \\ "
+     ]
+    }
+   },
+   "dll": "Database",
+   "export": "GetStartLastEditDayTime",
+   "note": "quote: _com_error branch returns 0 at once; 009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp's"
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "setlastday-main",
+   "dll": "Database",
+   "export": "SetLastDay",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "AccountDB.CGameUser": 0
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplast1"
+    }
+   ]
+  },
+  {
+   "id": "setlastday-error",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S2",
+    "reason": "009-S2 escapes the user id: the UPDATE runs (no row matches) and returns 1 instead of the catch (0) (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0
+    },
+    "baseline-006": {
+     "expect_return": 0
+    },
+    "rebuilt": {
+     "expect_log_absent": [
+      "Incorrect syntax near 'l'\\..*userid = 'cmp'l'",
+      "userid = 'cmp'l'"
+     ],
+     "expect_return": 1,
+     "expect_sql_literal": [
+      {
+       "arg": 0
+      }
+     ],
+     "expect_sql_absent": [
+      "update\\ CGameUser\\ set\\ LastDay\\ =\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ RNo=NULL\\ where\\ userid\\ =\\ 'cmp'l'"
+     ],
+     "expect_sql_contains": [
+      "update\\ CGameUser\\ set\\ LastDay\\ =\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ RNo=NULL\\ where\\ userid\\ =\\ 'cmp''l'"
+     ]
+    }
+   },
+   "note": "009 Step 2: the log differs too (the original's SQL error lines are not written by the rebuilt, which logs nothing new): declared with per_side rebuilt expect_log_absent (tool gap G1 closed); tightened after review 009-S2: expect_log_absent has one entry per removed line of the original, in log order",
+   "dll": "Database",
+   "export": "SetLastDay",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmp'l"
+    }
+   ]
+  },
+  {
+   "id": "getgameuser-main",
+   "dll": "Database",
+   "export": "GetGameUser",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "AccountDB.CGameUser": 0
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpggu1"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": "getgameuser-unused-arg",
+   "dll": "Database",
+   "export": "GetGameUser",
+   "expect_return": 1,
+   "note": "UNCERTAIN K6.cpp:1145: the second argument is never read; a different value gives the same SQL",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpggu1"
+    },
+    {
+     "type": "int",
+     "value": 123456
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "0"
+    }
+   ]
+  },
+  {
+   "id": "getgameuser-error",
+   "dll": "Database",
+   "export": "GetGameUser",
+   "note": "inuse char(1) gets 2 characters: SQL error, returns 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpggu1"
+    },
+    {
+     "type": "int",
+     "value": 0
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "12"
+    }
+   ]
+  },
+  {
+   "id": "hacklog-main",
+   "dll": "Database",
+   "export": "Hacklog",
+   "main_path": true,
+   "expect_return": 1,
+   "expect_rows": {
+    "GameLogDB.HackLog{YYMM}": 1
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmphack1"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "int",
+     "value": 42
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    }
+   ]
+  },
+  {
+   "id": "hacklog-error",
+   "dll": "Database",
+   "export": "Hacklog",
+   "note": "UserID varchar(25) gets 30 characters: SQL error, returns 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmphackxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "type": "int",
+     "value": 2
+    },
+    {
+     "type": "str",
+     "value": "CmpChar"
+    },
+    {
+     "type": "str",
+     "value": "PTP-RUD001"
+    },
+    {
+     "type": "int",
+     "value": 42
+    },
+    {
+     "type": "str",
+     "value": "CmpServer"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    }
+   ]
+  },
+  {
+   "id": "gamelogtime-logon-main",
+   "dll": "Database",
+   "export": "GetGameLogStartEndTime",
+   "main_path": true,
+   "expect_return": 0,
+   "note": "nType 1: latest LogonTime of LogonLog<YYMM> (2026-12-01 10:20:30) written to the SYSTEMTIME",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplog1"
+    },
+    {
+     "type": "buf",
+     "preset": "SYSTEMTIME",
+     "time": "2000-01-02 03:04:05.006"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "gamelogtime-logout",
+   "dll": "Database",
+   "export": "GetGameLogStartEndTime",
+   "expect_return": 0,
+   "note": "nType 2: LogoutTime of LogoutLog<YYMM> (2026-12-01 11:22:33)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplog1"
+    },
+    {
+     "type": "buf",
+     "preset": "SYSTEMTIME",
+     "time": "2000-01-02 03:04:05.006"
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "gamelogtime-logout-null",
+   "dll": "Database",
+   "export": "GetGameLogStartEndTime",
+   "expect_return": -1,
+   "note": "nType 2, LogoutTime NULL: -1, SYSTEMTIME unchanged",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplog2"
+    },
+    {
+     "type": "buf",
+     "preset": "SYSTEMTIME",
+     "time": "2000-01-02 03:04:05.006"
+    },
+    {
+     "type": "int",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "gamelogtime-notfound",
+   "dll": "Database",
+   "export": "GetGameLogStartEndTime",
+   "expect_return": -1,
+   "note": "nType 1, no row: -1",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpnobody"
+    },
+    {
+     "type": "buf",
+     "preset": "SYSTEMTIME",
+     "time": "2000-01-02 03:04:05.006"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "gamelogtime-type0",
+   "dll": "Database",
+   "export": "GetGameLogStartEndTime",
+   "note": "nType 0: empty query (Open of an empty command), returns 0, SYSTEMTIME unchanged",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplog1"
+    },
+    {
+     "type": "buf",
+     "preset": "SYSTEMTIME",
+     "time": "2000-01-02 03:04:05.006"
+    },
+    {
+     "type": "int",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "gamelogtime-type3",
+   "dll": "Database",
+   "export": "GetGameLogStartEndTime",
+   "expect_return": 0,
+   "note": "nType 3: LogoutLog query runs, result not written, returns 0",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplog1"
+    },
+    {
+     "type": "buf",
+     "preset": "SYSTEMTIME",
+     "time": "2000-01-02 03:04:05.006"
+    },
+    {
+     "type": "int",
+     "value": 3
+    }
+   ]
+  }
+ ],
+ "main_path_exempt": {
+  "GetStartLastDay": {
+   "kind": "unreachable",
+   "reason": "original: pRs (_RecordsetPtr) is never created, so pRs->Open throws E_POINTER before any SQL is sent (original bug): no fixture can reach the success branch; out \"-1\", return -1 (getstartlastday-type0 / -type1) or 0 (other type). The rebuilt reaches it since 009-S4-6, but only in EXPECTED-DIFF cases, where no main path passes"
+  }
+ }
+}

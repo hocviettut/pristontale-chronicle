@@ -1,0 +1,517 @@
+{
+ "comment": [
+  "Phase 009 Step 3c (bounded buffers, 2c5c73a): DB values longer than the out-buffer contracts of the rebuilt (Exports_K*.h), original / baseline-006 vs rebuilt. The runner owns every out buffer (64 bytes or more), so the original's unbounded copy stays inside them. Columns are widened on the comparison instance only (setup_sql runs after the per-side restore).",
+  "Run: bash tools/compare-dll/run.sh tools/compare-dll/cases/buffers.json pilot (then --a baseline-006 --b rebuilt). Inputs that overflow the original's own stack are in buffers-self.json.",
+  "Test values only: user ids cmpbuf*, documentation IP ranges."
+ ],
+ "config": {
+  "server_name": "CmpServer"
+ },
+ "setup_sql": [
+  "ALTER TABLE PCRoom.dbo.RegIPAddress ALTER COLUMN UserID varchar(40) NOT NULL",
+  "ALTER TABLE PCRoom.dbo.RegIPAddress ALTER COLUMN GPCode varchar(20) NOT NULL",
+  "DROP TABLE PCRoom.dbo.IPList",
+  "CREATE TABLE PCRoom.dbo.IPList (INo int IDENTITY(1,1) NOT NULL, PMNo int NOT NULL, RNo int NOT NULL, IP varchar(15) NOT NULL)",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo) VALUES (760, 'cmpbufipuuuuuuuuuuuuuuuuu', 'PTP-RUD001', 1, 0, '2026-01-01', '2030-01-01', 100, '1', 9201)",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo) VALUES (762, 'cmpbufipvvvvvvvvvvvvvvvv', 'PTP-RUD001', 1, 0, '2026-01-01', '2030-01-01', 100, '1', 9201)",
+  "INSERT INTO PCRoom.dbo.RegIPAddress (RNo, UserID, GPCode, IPCount, AddIPCount, RegistDay, DisuseDay, UsePeriod, Active, PMNo) VALUES (761, 'cmpbufgp', 'PTP-RUD0010', 1, 0, '2026-01-01', '2030-01-01', 100, '1', 9201)",
+  "INSERT INTO PCRoom.dbo.IPList (PMNo, RNo, IP) VALUES (9201, 760, '192.0.2.60'), (9201, 762, '192.0.2.62')",
+  "CREATE TABLE BillingDB.dbo.UserDetail (UNo int NOT NULL, userid varchar(32) NOT NULL, GPCode varchar(20) NULL, Active char(1) NOT NULL)",
+  "INSERT INTO BillingDB.dbo.UserDetail (UNo, userid, GPCode, Active) VALUES (9301, 'cmpbufud', 'PTP-RUD0010', '1'), (9302, 'cmpbufud2', 'PTP-RUD010', '1')",
+  "ALTER TABLE BillingDB.dbo.Excite ALTER COLUMN GOODS_TYPE varchar(17) NULL",
+  "INSERT INTO BillingDB.dbo.Excite (EXTERNAL_ID, PRISTONTALE_ID, GOODS_TYPE, CHARGE_TYPE, CHARGE_FORM, AMOUNT, START_DAY, END_DAY, LEFT_TIME, CHARGE_DAY, UPDATE_CHECK, NOTE) VALUES ('0', 'cmpbufgb', 'D0001', 'cmp', '1', 100, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 0, '2026-01-01 00:00:00', 'U', 'cmp fixture')",
+  "ALTER TABLE BillingDB.dbo.CCHANNEL ALTER COLUMN TABLE_NAME varchar(60) NOT NULL",
+  "INSERT INTO BillingDB.dbo.CCHANNEL (PRISTONTALE_ID, TABLE_NAME, INSERT_DATE) VALUES ('cmpbufch', 'Excitexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', '2026-01-01 00:00:00'), ('cmpbufch2', 'Exciteyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy', '2026-01-01 00:00:00')"
+ ],
+ "cases": [
+  {
+   "id": "buf-pcsearchip-userid25",
+   "dll": "Database",
+   "export": "PCSearchIP",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "out"
+    ],
+    "fix": "009-S3c",
+    "reason": "RegIPAddress.userid of 25 characters (column widened on this instance) does not fit the UserID contract of 25 bytes (PCSEARCHIP_USERID_OUT): the rebuilt takes the not-found path (return 0; GPCode, DisuseDay, UsePeriod \"0\"; PCRNo and UserID cleared to an empty string, only their first byte is written); the original copies it whole and returns 1; GPCode, DisuseDay and UsePeriod keep their tail bytes after the \"0\" (corrected after run 009-S3c); after ff5261f the refusal zeroes every out it writes or clears to its contract size first, so no tail byte of the copied DB values remains (re-declared for ff5261f before run)",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_buffers": {
+      "1": {
+       "text": "760"
+      },
+      "2": {
+       "text": "cmpbufipuuuuuuuuuuuuuuuuu"
+      },
+      "3": {
+       "text": "PTP-RUD001"
+      },
+      "4": {
+       "text": "1893430800"
+      },
+      "5": {
+       "text": "100"
+      }
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_buffers": {
+      "1": {
+       "text": "760"
+      },
+      "2": {
+       "text": "cmpbufipuuuuuuuuuuuuuuuuu"
+      },
+      "3": {
+       "text": "PTP-RUD001"
+      },
+      "4": {
+       "text": "1893430800"
+      },
+      "5": {
+       "text": "100"
+      }
+     }
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_buffers": {
+      "1": {
+       "hex": "00000000000000000000000078"
+      },
+      "2": {
+       "hex": "0000000000000000000000000000000000000000000000000078"
+      },
+      "3": {
+       "hex": "30000000000000000000000078"
+      },
+      "4": {
+       "hex": "300000000000000000000000000000000000000078"
+      },
+      "5": {
+       "hex": "30000000000000000000000078"
+      }
+     }
+    }
+   },
+   "note": "out buffers 64 bytes with init \"x\" * 32 (was \"xy\" (re-declared for ff5261f before run)): the original's copy stays inside them; predicted for 009-S3c before run",
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.60"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   ],
+   "reasons": {
+    "expect_buffers": "ff5261f: on the refusal path PCSearchIP zeroes GPCode (12), DisuseDay (20), UsePeriod (12), PCRNo (12) and UserID (25) to their contract sizes, then writes \"0\" into the first three; PCRNo and UserID stay all zero. Each hex ends with the first byte of the runner's fill (init \"x\" * 32) after the contract area; every byte after it stays the fill (re-declared for ff5261f before run)"
+   }
+  },
+  {
+   "id": "buf-pcsearchip-userid24",
+   "dll": "Database",
+   "export": "PCSearchIP",
+   "expect_return": 1,
+   "expect_buffers": {
+    "1": {
+     "text": "762"
+    },
+    "2": {
+     "text": "cmpbufipvvvvvvvvvvvvvvvv"
+    },
+    "3": {
+     "text": "PTP-RUD001"
+    },
+    "4": {
+     "text": "1893430800"
+    },
+    "5": {
+     "text": "100"
+    }
+   },
+   "note": "boundary: userid of 24 characters fits the 25-byte contract, same on both sides; predicted for 009-S3c before run",
+   "args": [
+    {
+     "type": "str",
+     "value": "192.0.2.62"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "xy"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "xy"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "xy"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "xy"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "xy"
+    }
+   ]
+  },
+  {
+   "id": "buf-pcsearchgpcode-gpcode11",
+   "dll": "Database",
+   "export": "PCSearchGPCode",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "out"
+    ],
+    "fix": "009-S3c",
+    "reason": "RegIPAddress.GPCode of 11 characters (column widened on this instance) does not fit the GPCode contract of 11 bytes (PCSEARCHGPCODE_GPCODE_OUT): the rebuilt takes the short-GPCode path (GPCode cleared, DisuseDay and UsePeriod \"-1\", return 0); the original copies it whole and returns 1",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_buffers": {
+      "1": {
+       "text": "PTP-RUD0010"
+      },
+      "3": {
+       "text": "100"
+      }
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_buffers": {
+      "1": {
+       "text": "PTP-RUD0010"
+      },
+      "3": {
+       "text": "100"
+      }
+     }
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_buffers": {
+      "1": {
+       "hex": "0079"
+      },
+      "2": {
+       "text": "-1"
+      },
+      "3": {
+       "text": "-1"
+      }
+     }
+    }
+   },
+   "note": "out buffers 64 bytes with init \"xy\"; the original's DisuseDay text (a date in the locale's format) is not predicted; predicted for 009-S3c before run",
+   "args": [
+    {
+     "type": "int",
+     "value": 761
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "xy"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "xy"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "xy"
+    }
+   ]
+  },
+  {
+   "id": "buf-getuserdetail-gpcode11",
+   "dll": "Database",
+   "export": "GetUserDetail",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "out"
+    ],
+    "fix": "009-S3c",
+    "reason": "UserDetail.GPCode of 11 characters (this file creates the table with varchar(20)) does not fit USERDETAIL_GPCODE_BUF (11): the rebuilt writes \"-1\" and returns -1; the original copies it and returns the UNo",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 9301,
+     "expect_buffers": {
+      "1": {
+       "text": "PTP-RUD0010"
+      }
+     }
+    },
+    "baseline-006": {
+     "expect_return": 9301,
+     "expect_buffers": {
+      "1": {
+       "text": "PTP-RUD0010"
+      }
+     }
+    },
+    "rebuilt": {
+     "expect_return": -1,
+     "expect_buffers": {
+      "1": {
+       "text": "-1"
+      }
+     }
+    }
+   },
+   "note": "out buffer 64 bytes; predicted for 009-S3c before run",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpbufud"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "untouched"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "buf-getuserdetail-gpcode10",
+   "dll": "Database",
+   "export": "GetUserDetail",
+   "expect_return": 9302,
+   "expect_buffers": {
+    "1": {
+     "text": "PTP-RUD010"
+    }
+   },
+   "note": "boundary: GPCode of 10 characters fits, same on both sides; predicted for 009-S3c before run",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpbufud2"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "untouched"
+    },
+    {
+     "type": "int",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "buf-getbillingnum-goods5",
+   "dll": "Database",
+   "export": "GetBillingNum",
+   "expect_diff": {
+    "fields": [
+     "out"
+    ],
+    "fix": "009-S3c",
+    "reason": "Excite.GOODS_TYPE of 5 characters (column widened on this instance; char(4) in the real schema) does not fit the rebuilt's column-sized copy: the package GPCode out is \"0\"; the original builds \"PTP-RU\" + the code. The return (NUM) and the other outs are the same",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_buffers": {
+      "3": {
+       "text": "PTP-RUD0001"
+      }
+     }
+    },
+    "baseline-006": {
+     "expect_buffers": {
+      "3": {
+       "text": "PTP-RUD0001"
+      }
+     }
+    },
+    "rebuilt": {
+     "expect_buffers": {
+      "3": {
+       "text": "0"
+      }
+     }
+    }
+   },
+   "note": "GetBillingNum type 1 (UPDATE_CHECK U); predicted for 009-S3c before run",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpbufgb"
+    },
+    {
+     "type": "str",
+     "value": "Excite"
+    },
+    {
+     "type": "int",
+     "value": 1
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 64,
+     "init": "untouched"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 160
+    }
+   ]
+  },
+  {
+   "id": "buf-searchchannel-table50",
+   "dll": "Database",
+   "export": "SearchChannelDetail",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "out"
+    ],
+    "fix": "009-S3c",
+    "reason": "CCHANNEL.TABLE_NAME of 50 characters (column widened on this instance) does not fit SEARCHCHANNEL_CHANNEL_OUT (50): the rebuilt ends like no row (\"0\", return 0); the original copies it and returns 1",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ]
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_buffers": {
+      "1": {
+       "text": "Excitexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_buffers": {
+      "1": {
+       "text": "Excitexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     }
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_buffers": {
+      "1": {
+       "text": "0"
+      }
+     }
+    }
+   },
+   "note": "out buffer 64 bytes; predicted for 009-S3c before run",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpbufch"
+    },
+    {
+     "type": "out",
+     "size": 64
+    }
+   ]
+  },
+  {
+   "id": "buf-searchchannel-table49",
+   "dll": "Database",
+   "export": "SearchChannelDetail",
+   "expect_return": 1,
+   "expect_buffers": {
+    "1": {
+     "text": "Exciteyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+    }
+   },
+   "note": "boundary: TABLE_NAME of 49 characters fits, same on both sides; predicted for 009-S3c before run",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpbufch2"
+    },
+    {
+     "type": "out",
+     "size": 64
+    }
+   ]
+  }
+ ]
+}

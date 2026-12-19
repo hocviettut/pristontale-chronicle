@@ -1,0 +1,1079 @@
+{
+ "comment": [
+  "Phase 009 Step 3b (SQLLogon input bounds and NULL password, K025): deterministic differences between the original (and the 006 baseline) and the rebuilt, declared as expect_diff fix 009-S3b, plus unchanged behaviour that must MATCH.",
+  "Run: bash tools/compare-dll/run.sh tools/compare-dll/cases/login.json --a original --b rebuilt (then --a baseline-006 --b rebuilt).",
+  "Undefined behaviour of the original (stored password 12..32, server name 12..50 with inuse 1, a 50-character channel, GPCode over 15) is never run here: see login-self.json (rebuilt on both sides).",
+  "Test values only: user ids cmpl*, public fixture password, loopback IP. CGameUser.Passwd is made nullable on the comparison instance only (setup_sql runs after the per-side restore)."
+ ],
+ "config": {
+  "server_name": "CmpServer"
+ },
+ "setup_sql": [
+  "DROP TABLE BillingLogDB.dbo.ChannelLog",
+  "CREATE TABLE BillingLogDB.dbo.ChannelLog (NUM int IDENTITY(1,1) NOT NULL, BNum int NOT NULL, ChannelName varchar(50) NOT NULL, UserID varchar(30) NOT NULL, Operater varchar(50) NOT NULL, OperCode char(2) NOT NULL, Note varchar(100) NULL, RegistDay datetime NOT NULL DEFAULT getdate())",
+  "ALTER TABLE AccountDB.dbo.CGameUser ALTER COLUMN Passwd varchar(32) COLLATE SQL_Latin1_General_CP1_CI_AS NULL",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmplnpw', NULL, 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmplnpwb', NULL, 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO BillingDB.dbo.CCHANNEL (PRISTONTALE_ID, TABLE_NAME, INSERT_DATE) VALUES ('cmplnpwb', 'Excite', '2026-01-01 00:00:00')",
+  "INSERT INTO BillingDB.dbo.Excite (EXTERNAL_ID, PRISTONTALE_ID, GOODS_TYPE, CHARGE_TYPE, CHARGE_FORM, AMOUNT, START_DAY, END_DAY, LEFT_TIME, CHARGE_DAY, UPDATE_CHECK, NOTE) VALUES ('0', 'cmplnpwb', 'D008', 'cmp', '1', 100, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 0, '2026-01-01 00:00:00', 'N', 'cmp fixture')",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmplok', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmplpwempty', '', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmplshy', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmplsz', 'Cmp7Strasse', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmplacc', 'Cmp7Caf\u00e9', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)"
+ ],
+ "cases": [
+  {
+   "id": "login-null-passwd",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_diff": {
+    "fields": [
+     "return",
+     "log",
+     "sql"
+    ],
+    "fix": "009-S3b",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ],
+    "reason": "Passwd column NULL, no channel row: the original skips the password compare, goes on to the no-DisuseDay branch (SearchChannelDetail finds nothing) and returns -5, which World.exe treats as a successful login (K025); the rebuilt refuses with -2 right after the user SELECT and logs the refusal. Out values are the same reset values on both sides (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)"
+   },
+   "per_side": {
+    "original": {
+     "expect_return": -5
+    },
+    "baseline-006": {
+     "expect_return": -5
+    },
+    "rebuilt": {
+     "expect_return": -2,
+     "expect_buffers": {
+      "3": {
+       "text": "0"
+      },
+      "6": {
+       "text": "0"
+      }
+     },
+     "expect_log_absent": [
+      "SQLLogon===== cmplnpw's sRet\\[-5\\] lpszGPCode\\[0\\]"
+     ],
+     "expect_log": [
+      "<HHMMSS>\\|SQLLogon:\\ cmplnpw's\\ password\\ is\\ NULL,\\ login\\ refused"
+     ],
+     "expect_sql_absent": [
+      "PRISTONTALE_ID, TABLE_NAME FROM"
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplnpw"
+    },
+    {
+     "type": "str",
+     "value": "AnyThing1"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "login-null-passwd-billing",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_rows": {
+    "BillingLogDB.ChannelLog": null,
+    "GameLogDB.GameOnRecord": null
+   },
+   "expect_diff": {
+    "fields": [
+     "return",
+     "out",
+     "log",
+     "sql",
+     "rows"
+    ],
+    "fix": "009-S3b",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ],
+    "reason": "Passwd column NULL and a CCHANNEL row with a new package: the original logs in with any password (opens package D008: SetBilling, ChannelLog row, SetGameUserGPCode, SetPersonalMember, SetStartDayTime2, GameOnRecord row; returns 1, out GPCode PTP-RUD008); the rebuilt refuses with -2 after the user SELECT: reset outs, no billing SQL, no rows (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)"
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_buffers": {
+      "3": {
+       "text": "PTP-RUD008"
+      }
+     },
+     "expect_rows": {
+      "BillingLogDB.ChannelLog": 1,
+      "GameLogDB.GameOnRecord": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_buffers": {
+      "3": {
+       "text": "PTP-RUD008"
+      }
+     },
+     "expect_rows": {
+      "BillingLogDB.ChannelLog": 1,
+      "GameLogDB.GameOnRecord": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": -2,
+     "expect_buffers": {
+      "3": {
+       "text": "0"
+      },
+      "6": {
+       "text": "0"
+      }
+     },
+     "expect_rows": {
+      "BillingLogDB.ChannelLog": 0,
+      "GameLogDB.GameOnRecord": 0
+     },
+     "expect_log_absent": [
+      "GetBillingNum [0-9]+ Excite PTP-RUD008 ",
+      "SetBilling DB update Excite set UPDATE_CHECK = 'U'  where PRISTONTALE_ID = 'cmplnpwb'",
+      "SetGameUserGPCode update CGameUser set GPCode = 'PTP-RUD008'",
+      "SetPersonalMember update CPersonalMember set Channel='Excite'",
+      "SQLLogon===== cmplnpwb's sRet\\[1\\] lpszGPCode\\[PTP-RUD008\\]"
+     ],
+     "expect_log": [
+      "<HHMMSS>\\|SQLLogon:\\ cmplnpwb's\\ password\\ is\\ NULL,\\ login\\ refused"
+     ],
+     "expect_sql_absent": [
+      "PRISTONTALE_ID, TABLE_NAME FROM",
+      "insert into GameOnRecord",
+      "SELECT\\ TOP\\ 1\\ Num,\\ EXTERNAL_ID,\\ GOODS_TYPE,\\ START_DAY,\\ END_DAY,\\ LEFT_TIME,\\ CHARGE_FORM\\ FROM\\ \\ Excite\\ \\ WHERE\\ \\(PRISTONTALE_ID\\ =\\ ''cmplnpwb''\\)\\ AND\\ \\(\\ DATEADD\\(\\ mi\\ ,\\ 10,\\ getdate\\(\\)\\)\\ BETWEEN\\ START_DAY\\ AND\\ END_DAY\\)\\ AND\\ UPDATE_CHECK=''N''\\ \\ ORDER\\ BY\\ NUM\\ DESC",
+      "update\\ Excite\\ set\\ UPDATE_CHECK\\ =\\ 'U'\\ \\ where\\ PRISTONTALE_ID\\ =\\ 'cmplnpwb'\\ and\\ \\ NUM\\ =\\ 1\\ and\\ UPDATE_CHECK='N'",
+      "insert\\ into\\ ChannelLog\\ \\(BNum,\\ ChannelName,\\ UserID,\\ Operater,\\ OperCode,\\ Note\\ \\)\\ \\ values\\(1,\\ 'Excite','cmplnpwb','GameServer','01','JungUseStart'\\)",
+      "update\\ CGameUser\\ set\\ GPCode\\ =\\ 'PTP\\-RUD008',\\ RegistDay\\ =\\ '01\\-01\\-2026\\ 00:00:00',\\ \\ DisuseDay\\ =\\ '01\\-01\\-2030\\ 00:00:00',\\ UsePeriod=NULL,\\ Channel='Excite',\\ BNum=1\\ where\\ userid\\ =\\ 'cmplnpwb'",
+      "update\\ CPersonalMember\\ set\\ Channel='Excite',\\ BNum=1\\ where\\ userid\\ =\\ 'cmplnpwb'",
+      "update\\ CGameUser\\ set\\ StartDay\\ =\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ EditDay\\ ='<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ RNo=NULL,\\ ServerName\\ ='CmpServer',\\ inuse='1',\\ SNo='<GUID\\#[0-9]+>'\\ where\\ userid\\ =\\ 'cmplnpwb'"
+     ],
+     "expect_out_unchanged": [
+      4
+     ]
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplnpwb"
+    },
+    {
+     "type": "str",
+     "value": "AnyThing1"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "login-userid-33",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S3b",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ],
+    "reason": "userid of 33 characters (the column is varchar(32)): the original sends the user SELECT, finds no row and returns 0 without a log line; the rebuilt refuses before any SQL with 0 and logs one line. Out values are the reset values on both sides"
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0,
+     "expect_sql_contains": [
+      "SELECT userid, Passwd, GameCode, GPCode"
+     ]
+    },
+    "baseline-006": {
+     "expect_return": 0,
+     "expect_sql_contains": [
+      "SELECT userid, Passwd, GameCode, GPCode"
+     ]
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_buffers": {
+      "3": {
+       "text": "0"
+      },
+      "6": {
+       "text": "0"
+      }
+     },
+     "expect_log": [
+      "<HHMMSS>\\|SQLLogon:\\ userid\\ longer\\ than\\ 32\\ refused"
+     ],
+     "expect_sql_none": true
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpl33uuuuuuuuuuuuuuuuuuuuuuuuuuu"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "login-userid-40",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S3b",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ],
+    "reason": "userid of 40 characters (the column is varchar(32)): the original sends the user SELECT, finds no row and returns 0 without a log line; the rebuilt refuses before any SQL with 0 and logs one line. Out values are the reset values on both sides"
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0,
+     "expect_sql_contains": [
+      "SELECT userid, Passwd, GameCode, GPCode"
+     ]
+    },
+    "baseline-006": {
+     "expect_return": 0,
+     "expect_sql_contains": [
+      "SELECT userid, Passwd, GameCode, GPCode"
+     ]
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_buffers": {
+      "3": {
+       "text": "0"
+      },
+      "6": {
+       "text": "0"
+      }
+     },
+     "expect_log": [
+      "<HHMMSS>\\|SQLLogon:\\ userid\\ longer\\ than\\ 32\\ refused"
+     ],
+     "expect_sql_none": true
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpl40uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "login-userid-68",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_diff": {
+    "fields": [
+     "log",
+     "sql"
+    ],
+    "fix": "009-S3b",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ],
+    "reason": "userid of 68 characters (the column is varchar(32)): the original sends the user SELECT, finds no row and returns 0 without a log line; the rebuilt refuses before any SQL with 0 and logs one line. Out values are the reset values on both sides"
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 0,
+     "expect_sql_contains": [
+      "SELECT userid, Passwd, GameCode, GPCode"
+     ]
+    },
+    "baseline-006": {
+     "expect_return": 0,
+     "expect_sql_contains": [
+      "SELECT userid, Passwd, GameCode, GPCode"
+     ]
+    },
+    "rebuilt": {
+     "expect_return": 0,
+     "expect_buffers": {
+      "3": {
+       "text": "0"
+      },
+      "6": {
+       "text": "0"
+      }
+     },
+     "expect_log": [
+      "<HHMMSS>\\|SQLLogon:\\ userid\\ longer\\ than\\ 32\\ refused"
+     ],
+     "expect_sql_none": true
+    }
+   },
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpl68uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "login-wrong-password",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": -2,
+   "expect_buffers": {
+    "3": {
+     "text": "0"
+    }
+   },
+   "note": "unchanged by 009 Step 3b: a wrong password is still -2 (no log line on either side)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplok"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Wrong"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "login-password-mixed-case",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 1,
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": 1
+   },
+   "expect_buffers": {
+    "3": {
+     "text": "PTP-RUD001"
+    }
+   },
+   "note": "unchanged by 009 Step 3b: the password compare stays case-insensitive for ASCII letters (lstrcmpiA in the original, AsciiCaseEqual in the rebuilt); updated for 009-S3b review fixes before run",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplok"
+    },
+    {
+     "type": "str",
+     "value": "cMP7fIXTURE"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "login-empty-stored-softhyphen",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": null
+   },
+   "expect_diff": {
+    "fields": [
+     "return",
+     "out",
+     "log",
+     "sql",
+     "rows"
+    ],
+    "fix": "009-S3b",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ],
+    "reason": "stored password '' and the client password one byte 0xAD (soft hyphen): the original's lstrcmpiA ignores 0xAD on code page 1252, so '' equals it; the rebuilt refuses an empty stored password and logs it; the original logs in (1: SetStartDayTime2, GameOnRecord row, the SQLLogon===== line), the rebuilt returns -2 with reset outs after the user SELECT (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)"
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_buffers": {
+      "3": {
+       "text": "PTP-RUD001"
+      }
+     },
+     "expect_rows": {
+      "GameLogDB.GameOnRecord": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_buffers": {
+      "3": {
+       "text": "PTP-RUD001"
+      }
+     },
+     "expect_rows": {
+      "GameLogDB.GameOnRecord": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": -2,
+     "expect_buffers": {
+      "3": {
+       "text": "0"
+      },
+      "6": {
+       "text": "0"
+      }
+     },
+     "expect_rows": {
+      "GameLogDB.GameOnRecord": 0
+     },
+     "expect_log_absent": [
+      "SQLLogon===== cmplpwempty's sRet\\[1\\] lpszGPCode\\[PTP-RUD001\\]"
+     ],
+     "expect_sql_absent": [
+      "insert into GameOnRecord",
+      "update\\ CGameUser\\ set\\ StartDay\\ =\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ EditDay\\ ='<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ RNo=NULL,\\ ServerName\\ ='CmpServer',\\ inuse='1',\\ SNo='<GUID\\#[0-9]+>'\\ where\\ userid\\ =\\ 'cmplpwempty'"
+     ],
+     "expect_log": [
+      "<HHMMSS>\\|SQLLogon:\\ cmplpwempty's\\ stored\\ password\\ is\\ empty,\\ login\\ refused"
+     ],
+     "expect_out_unchanged": [
+      4
+     ]
+    }
+   },
+   "note": "updated for 009-S3b review fixes before run",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplpwempty"
+    },
+    {
+     "type": "str",
+     "value": "\u00ad"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "login-softhyphen-inside",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": null
+   },
+   "expect_diff": {
+    "fields": [
+     "return",
+     "out",
+     "log",
+     "sql",
+     "rows"
+    ],
+    "fix": "009-S3b",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ],
+    "reason": "client password 'Cmp7' + 0xAD + 'Fixture' against the stored 'Cmp7Fixture': lstrcmpiA ignores the soft hyphen and accepts it; AsciiCaseEqual compares every byte and refuses it (no log line, as any wrong password); the original logs in (1: SetStartDayTime2, GameOnRecord row, the SQLLogon===== line), the rebuilt returns -2 with reset outs after the user SELECT (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)"
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_buffers": {
+      "3": {
+       "text": "PTP-RUD001"
+      }
+     },
+     "expect_rows": {
+      "GameLogDB.GameOnRecord": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_buffers": {
+      "3": {
+       "text": "PTP-RUD001"
+      }
+     },
+     "expect_rows": {
+      "GameLogDB.GameOnRecord": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": -2,
+     "expect_buffers": {
+      "3": {
+       "text": "0"
+      },
+      "6": {
+       "text": "0"
+      }
+     },
+     "expect_rows": {
+      "GameLogDB.GameOnRecord": 0
+     },
+     "expect_log_absent": [
+      "SQLLogon===== cmplshy's sRet\\[1\\] lpszGPCode\\[PTP-RUD001\\]"
+     ],
+     "expect_sql_absent": [
+      "insert into GameOnRecord",
+      "update\\ CGameUser\\ set\\ StartDay\\ =\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ EditDay\\ ='<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ RNo=NULL,\\ ServerName\\ ='CmpServer',\\ inuse='1',\\ SNo='<GUID\\#[0-9]+>'\\ where\\ userid\\ =\\ 'cmplshy'"
+     ],
+     "expect_out_unchanged": [
+      4
+     ]
+    }
+   },
+   "note": "updated for 009-S3b review fixes before run",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplshy"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7\u00adFixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "login-sharp-s",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": null
+   },
+   "expect_diff": {
+    "fields": [
+     "return",
+     "out",
+     "log",
+     "sql",
+     "rows"
+    ],
+    "fix": "009-S3b",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ],
+    "reason": "client password 'Cmp7Stra' + 0xDF (sharp s) + 'e' against the stored 'Cmp7Strasse': lstrcmpiA treats the sharp s as 'ss' and accepts it; AsciiCaseEqual refuses it (no log line); the original logs in (1: SetStartDayTime2, GameOnRecord row, the SQLLogon===== line), the rebuilt returns -2 with reset outs after the user SELECT (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)"
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_buffers": {
+      "3": {
+       "text": "PTP-RUD001"
+      }
+     },
+     "expect_rows": {
+      "GameLogDB.GameOnRecord": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_buffers": {
+      "3": {
+       "text": "PTP-RUD001"
+      }
+     },
+     "expect_rows": {
+      "GameLogDB.GameOnRecord": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": -2,
+     "expect_buffers": {
+      "3": {
+       "text": "0"
+      },
+      "6": {
+       "text": "0"
+      }
+     },
+     "expect_rows": {
+      "GameLogDB.GameOnRecord": 0
+     },
+     "expect_log_absent": [
+      "SQLLogon===== cmplsz's sRet\\[1\\] lpszGPCode\\[PTP-RUD001\\]"
+     ],
+     "expect_sql_absent": [
+      "insert into GameOnRecord",
+      "update\\ CGameUser\\ set\\ StartDay\\ =\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ EditDay\\ ='<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ RNo=NULL,\\ ServerName\\ ='CmpServer',\\ inuse='1',\\ SNo='<GUID\\#[0-9]+>'\\ where\\ userid\\ =\\ 'cmplsz'"
+     ],
+     "expect_out_unchanged": [
+      4
+     ]
+    }
+   },
+   "note": "updated for 009-S3b review fixes before run",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplsz"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Stra\u00dfe"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "login-accented-case",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": null
+   },
+   "expect_diff": {
+    "fields": [
+     "return",
+     "out",
+     "log",
+     "sql",
+     "rows"
+    ],
+    "fix": "009-S3b",
+    "pairs": [
+     "original-rebuilt",
+     "baseline-006-rebuilt"
+    ],
+    "reason": "client password 'Cmp7CAF' + 0xC9 against the stored 'Cmp7Caf' + 0xE9: lstrcmpiA folds the accented case pair and accepts it; AsciiCaseEqual folds ASCII letters only and refuses it. An intended behaviour change: a player whose password holds an accented letter must type its stored case (no log line); the original logs in (1: SetStartDayTime2, GameOnRecord row, the SQLLogon===== line), the rebuilt returns -2 with reset outs after the user SELECT (tightened for tool round 3 after run 009-S3b: declarations derived from the saved runs)"
+   },
+   "per_side": {
+    "original": {
+     "expect_return": 1,
+     "expect_buffers": {
+      "3": {
+       "text": "PTP-RUD001"
+      }
+     },
+     "expect_rows": {
+      "GameLogDB.GameOnRecord": 1
+     }
+    },
+    "baseline-006": {
+     "expect_return": 1,
+     "expect_buffers": {
+      "3": {
+       "text": "PTP-RUD001"
+      }
+     },
+     "expect_rows": {
+      "GameLogDB.GameOnRecord": 1
+     }
+    },
+    "rebuilt": {
+     "expect_return": -2,
+     "expect_buffers": {
+      "3": {
+       "text": "0"
+      },
+      "6": {
+       "text": "0"
+      }
+     },
+     "expect_rows": {
+      "GameLogDB.GameOnRecord": 0
+     },
+     "expect_log_absent": [
+      "SQLLogon===== cmplacc's sRet\\[1\\] lpszGPCode\\[PTP-RUD001\\]"
+     ],
+     "expect_sql_absent": [
+      "insert into GameOnRecord",
+      "update\\ CGameUser\\ set\\ StartDay\\ =\\ '<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ EditDay\\ ='<NOW:MM\\-DD\\-YYYY\\ hh:mm:ss>',\\ RNo=NULL,\\ ServerName\\ ='CmpServer',\\ inuse='1',\\ SNo='<GUID\\#[0-9]+>'\\ where\\ userid\\ =\\ 'cmplacc'"
+     ],
+     "expect_out_unchanged": [
+      4
+     ]
+    }
+   },
+   "note": "updated for 009-S3b review fixes before run",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplacc"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7CAF\u00c9"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  }
+ ]
+}

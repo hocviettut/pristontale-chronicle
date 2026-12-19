@@ -1,0 +1,21 @@
+{
+ "comment": [
+  "006-02 Step 2, group D: GetPCDisuseDayTime with the databases exactly as restored (no setup_sql).",
+  "Run: bash tools/compare-dll/run.sh tools/compare-dll/cases/k6-pcdisuse.json <mode>"
+ ],
+ "notes": [
+  "GetPCDisuseDayTime connects to AccountDB but selects RegIPAddress / IPList, which the backup has only in PCRoom: SQL error 208, the _com_error catch writes the parameter into the DB Error / BillingDBError log lines.",
+  "UNCERTAIN K6.cpp:796 (name / meaning of the parameter, printed only in that catch) -> getpcdisuse-no-table.",
+  "The main path (query runs, no row, -1) is getpcdisuse-main in k6.json, where empty copies of the two tables are created in AccountDB."
+ ],
+ "config": {"server_name": "CmpServer"},
+ "cases": [
+  {"id": "getpcdisuse-no-table", "dll": "Database", "export": "GetPCDisuseDayTime", "expect_return": -1,
+   "note": "backup layout: Invalid object name 'RegIPAddress' (208) on both sides; returns -1; the argument appears in the error log lines",
+   "mask": [
+    {"field": "sql", "regex": "IP = '([\\s\\S]*?)'' \\)\\)", "reason": "UNCERTAIN K6.cpp:817: the IP in the SQL text is an uninitialised 256-byte stack buffer whose bytes differ between runs of the same original DLL (k6-self-original-20261211-185912); only the bytes between the quotes are masked, the rest of the SQL and the SQL error numbers / messages stay compared. Corrected after run 009-S4: the mask starts after the first quote, because in k6-pcdisuse-pilot-20261212-144207 the original's garbage (starting with 0x08) was captured with a single opening quote and the old regex did not match"},
+    {"field": "log", "regex": "IP = '([\\s\\S]*?)' \\)\\)", "reason": "UNCERTAIN K6.cpp:817: both error log lines (DB Error and BillingDBError) repeat the SQL with the same uninitialised stack buffer; only the bytes between the quotes are masked, the rest of each line (error text, parameter) stays compared"}
+   ],
+   "args": [{"type": "str", "value": "cmppcd1"}]}
+ ]
+}

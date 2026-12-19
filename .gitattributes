@@ -1,0 +1,27 @@
+# Upstream sources mix LF, CRLF, CP949, CP1252 and UTF-8; every byte must survive a clone and a
+# commit even when a contributor has core.autocrlf=true. Do not add text=auto, eol= or
+# working-tree-encoding.
+
+# No end-of-line conversion for any path.
+* -text
+
+# Never diff or merge these as text.
+*.lib binary
+*.ico binary
+*.png binary
+*.bmp binary
+*.tga binary
+
+# Hunk-header drivers only (no conversion).
+*.c diff=cpp
+*.cpp diff=cpp
+*.CPP diff=cpp
+*.h diff=cpp
+*.H diff=cpp
+*.py diff=python
+*.md diff=markdown
+
+# GitHub language statistics and review UI.
+re/ado/** linguist-generated
+source/SrcGame/src/Library/** linguist-vendored
+source/*/src/HoBaram/NewEffect/Script/lua/** linguist-vendored

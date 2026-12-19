@@ -1,0 +1,1149 @@
+{
+ "comment": [
+  "Phase 009 Step 3b (SQLLogon, K025): boundaries where the original has undefined behaviour (stack overflow of szPasswd[12], szDBServerName[12], szChannel[50], or of World's szGPCode[16]). Never run against the original: run bash tools/compare-dll/run.sh tools/compare-dll/cases/login-self.json self-rebuilt.",
+  "Absolute assertions on both sides (return, out buffers, rows, log, SQL). This file's server name is CmpServer012 (12 characters). CGameUser.Passwd / ServerName / Channel / GPCode are widened on the comparison instance only (GameOnRecord.GPCode is already varchar(20)), to reach the refusals past the column sizes.",
+  "Test values only: user ids cmpl*, public fixture passwords, loopback IP."
+ ],
+ "config": {
+  "server_name": "CmpServer012"
+ },
+ "setup_sql": [
+  "ALTER TABLE AccountDB.dbo.CGameUser ALTER COLUMN Passwd varchar(40) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL",
+  "ALTER TABLE AccountDB.dbo.CGameUser ALTER COLUMN ServerName varchar(60) NULL",
+  "ALTER TABLE AccountDB.dbo.CGameUser ALTER COLUMN Channel varchar(60) NULL",
+  "ALTER TABLE AccountDB.dbo.CGameUser ALTER COLUMN GPCode varchar(30) NULL",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmplpw12', 'Cmp7Fixture1', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer012', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmplpw32', 'Cmp7FixtureLongPassword012345678', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer012', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmplpw33', 'Cmp7FixtureLongPassword0123456789', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer012', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmplsrv12', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '1', '0', '0', '0', '0', '0', 'CmpServer012', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmplsrv50', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '1', '0', '0', '0', '0', '0', 'CmpOtherServerxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmplsrv51', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '1', '0', '0', '0', '0', '0', 'CmpOtherServerxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxy', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmplch50', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer012', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', 'CmpChannelcccccccccccccccccccccccccccccccccccccccc')",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmplch51', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer012', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', 'CmpChannelccccccccccccccccccccccccccccccccccccccccd')",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmplgp15', 'Cmp7Fixture', 'PT', 'PTP-RUD00100000', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer012', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmplgp16', 'Cmp7Fixture', 'PT', 'PTP-RUD001000000', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NULL, '0', '0', '0', '0', '0', '0', 'CmpServer012', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "DROP TABLE BillingLogDB.dbo.ChannelLog",
+  "CREATE TABLE BillingLogDB.dbo.ChannelLog (NUM int IDENTITY(1,1) NOT NULL, BNum int NOT NULL, ChannelName varchar(50) NOT NULL, UserID varchar(30) NOT NULL, Operater varchar(50) NOT NULL, OperCode char(2) NOT NULL, Note varchar(100) NULL, RegistDay datetime NOT NULL DEFAULT getdate())",
+  "ALTER TABLE BillingDB.dbo.Excite ALTER COLUMN GOODS_TYPE varchar(17) NULL",
+  "ALTER TABLE BillingDB.dbo.Excite ALTER COLUMN EXTERNAL_ID varchar(200) NULL",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmplpkg16', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', NULL, NULL, '0', '0', '0', '0', '0', '0', 'CmpServer012', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO BillingDB.dbo.CCHANNEL (PRISTONTALE_ID, TABLE_NAME, INSERT_DATE) VALUES ('cmplpkg16', 'Excite', '2026-01-01 00:00:00')",
+  "INSERT INTO BillingDB.dbo.Excite (EXTERNAL_ID, PRISTONTALE_ID, GOODS_TYPE, CHARGE_TYPE, CHARGE_FORM, AMOUNT, START_DAY, END_DAY, LEFT_TIME, CHARGE_DAY, UPDATE_CHECK, NOTE) VALUES ('0', 'cmplpkg16', 'D000000009', 'cmp', '1', 100, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 0, '2026-01-01 00:00:00', 'N', 'cmp fixture')",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmplext100', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', NULL, NULL, '0', '0', '0', '0', '0', '0', 'CmpServer012', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO BillingDB.dbo.CCHANNEL (PRISTONTALE_ID, TABLE_NAME, INSERT_DATE) VALUES ('cmplext100', 'Excite', '2026-01-01 00:00:00')",
+  "INSERT INTO BillingDB.dbo.Excite (EXTERNAL_ID, PRISTONTALE_ID, GOODS_TYPE, CHARGE_TYPE, CHARGE_FORM, AMOUNT, START_DAY, END_DAY, LEFT_TIME, CHARGE_DAY, UPDATE_CHECK, NOTE) VALUES ('CmpExteeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee', 'cmplext100', 'D009', 'cmp', '1', 100, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 0, '2026-01-01 00:00:00', 'N', 'cmp fixture')",
+  "INSERT INTO AccountDB.dbo.CGameUser (userid, Passwd, GameCode, GPCode, RegistDay, DisuseDay, UsePeriod, inuse, Grade, EventChk, SelectChk, BlockChk, SpecialChk, ServerName, Credit, StartDay, LastDay, EditDay, RNo, DelChk, Channel) VALUES ('cmplext129', 'Cmp7Fixture', 'PT', 'PTP-RUD001', '2026-01-01 00:00:00', NULL, NULL, '0', '0', '0', '0', '0', '0', 'CmpServer012', '0', '2026-01-01 00:00:00', '2026-01-02 00:00:00', NULL, NULL, '0', NULL)",
+  "INSERT INTO BillingDB.dbo.CCHANNEL (PRISTONTALE_ID, TABLE_NAME, INSERT_DATE) VALUES ('cmplext129', 'Excite', '2026-01-01 00:00:00')",
+  "INSERT INTO BillingDB.dbo.Excite (EXTERNAL_ID, PRISTONTALE_ID, GOODS_TYPE, CHARGE_TYPE, CHARGE_FORM, AMOUNT, START_DAY, END_DAY, LEFT_TIME, CHARGE_DAY, UPDATE_CHECK, NOTE) VALUES ('CmpExtfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff', 'cmplext129', 'D009', 'cmp', '1', 100, '2026-01-01 00:00:00', '2030-01-01 00:00:00', 0, '2026-01-01 00:00:00', 'N', 'cmp fixture')"
+ ],
+ "cases": [
+  {
+   "id": "self-pw12-ok",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 1,
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": 1
+   },
+   "expect_buffers": {
+    "3": {
+     "text": "PTP-RUD001"
+    },
+    "4": {
+     "hex": "1076db70"
+    }
+   },
+   "expect_log": "<HHMMSS>\\|SQLLogon=====\\ cmplpw12's\\ sRet\\[1\\]\\ lpszGPCode\\[PTP\\-RUD001\\]\\ lpszDisuseDay\\ \\[1893430800\\]\\ lpszUsePeriod\\ \\[0\\]\\ lpszPCRNo\\ \\[0\\]\\ \\[32\\]",
+   "expect_sql_contains": [
+    "SELECT userid, Passwd, GameCode, GPCode",
+    "insert into GameOnRecord"
+   ],
+   "note": "stored password of 12 characters (the original szPasswd[12] overflowed): correct password logs in",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplpw12"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture1"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "self-pw32-ok",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 1,
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": 1
+   },
+   "expect_buffers": {
+    "3": {
+     "text": "PTP-RUD001"
+    },
+    "4": {
+     "hex": "1076db70"
+    }
+   },
+   "expect_log": "<HHMMSS>\\|SQLLogon=====\\ cmplpw32's\\ sRet\\[1\\]\\ lpszGPCode\\[PTP\\-RUD001\\]\\ lpszDisuseDay\\ \\[1893430800\\]\\ lpszUsePeriod\\ \\[0\\]\\ lpszPCRNo\\ \\[0\\]\\ \\[32\\]",
+   "expect_sql_contains": [
+    "SELECT userid, Passwd, GameCode, GPCode",
+    "insert into GameOnRecord"
+   ],
+   "note": "stored password of 32 characters (the column size): correct password logs in",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplpw32"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7FixtureLongPassword012345678"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "self-pw32-case",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 1,
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": 1
+   },
+   "expect_buffers": {
+    "3": {
+     "text": "PTP-RUD001"
+    },
+    "4": {
+     "hex": "1076db70"
+    }
+   },
+   "expect_log": "<HHMMSS>\\|SQLLogon=====\\ cmplpw32's\\ sRet\\[1\\]\\ lpszGPCode\\[PTP\\-RUD001\\]\\ lpszDisuseDay\\ \\[1893430800\\]\\ lpszUsePeriod\\ \\[0\\]\\ lpszPCRNo\\ \\[0\\]\\ \\[32\\]",
+   "expect_sql_contains": [
+    "SELECT userid, Passwd, GameCode, GPCode",
+    "insert into GameOnRecord"
+   ],
+   "note": "stored password of 32 characters, typed in upper case: the compare stays case-insensitive",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplpw32"
+    },
+    {
+     "type": "str",
+     "value": "CMP7FIXTURELONGPASSWORD012345678"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "self-pw32-wrong",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": -2,
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": 0
+   },
+   "expect_buffers": {
+    "3": {
+     "text": "0"
+    },
+    "6": {
+     "text": "0"
+    }
+   },
+   "note": "stored password of 32 characters, last character wrong: -2, no log line",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplpw32"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7FixtureLongPassword01234567X"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ],
+   "expect_sql_contains": [
+    "SELECT userid, Passwd, GameCode, GPCode"
+   ],
+   "expect_sql_absent": [
+    "insert into GameOnRecord"
+   ]
+  },
+  {
+   "id": "self-pw33-stored",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": -2,
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": 0
+   },
+   "expect_buffers": {
+    "3": {
+     "text": "0"
+    },
+    "6": {
+     "text": "0"
+    }
+   },
+   "note": "stored password of 33 characters (column widened on this instance): the rebuilt refuses it with -2 and logs it, even when the typed password is equal",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplpw33"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7FixtureLongPassword0123456789"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ],
+   "expect_log": "<HHMMSS>\\|SQLLogon:\\ cmplpw33's\\ stored\\ password\\ longer\\ than\\ 32\\ refused",
+   "expect_sql_contains": [
+    "SELECT userid, Passwd, GameCode, GPCode"
+   ],
+   "expect_sql_absent": [
+    "insert into GameOnRecord"
+   ]
+  },
+  {
+   "id": "self-server12-same",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 1,
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": 1
+   },
+   "expect_buffers": {
+    "3": {
+     "text": "PTP-RUD001"
+    },
+    "4": {
+     "hex": "1076db70"
+    }
+   },
+   "expect_log": "<HHMMSS>\\|SQLLogon=====\\ cmplsrv12's\\ sRet\\[1\\]\\ lpszGPCode\\[PTP\\-RUD001\\]\\ lpszDisuseDay\\ \\[1893430800\\]\\ lpszUsePeriod\\ \\[0\\]\\ lpszPCRNo\\ \\[0\\]\\ \\[32\\]",
+   "expect_sql_contains": [
+    "SELECT userid, Passwd, GameCode, GPCode",
+    "insert into GameOnRecord"
+   ],
+   "note": "inuse 1 and a 12-character ServerName equal to this server's name (CmpServer012): passes the -4 check",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplsrv12"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "self-server50-other",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": -4,
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": 0
+   },
+   "expect_buffers": {
+    "3": {
+     "text": "0"
+    },
+    "6": {
+     "text": "0"
+    }
+   },
+   "note": "inuse 1 and a 50-character ServerName of another server: -4",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplsrv50"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ],
+   "expect_sql_contains": [
+    "SELECT userid, Passwd, GameCode, GPCode"
+   ],
+   "expect_sql_absent": [
+    "insert into GameOnRecord"
+   ]
+  },
+  {
+   "id": "self-server51",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": -4,
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": 0
+   },
+   "expect_buffers": {
+    "3": {
+     "text": "0"
+    },
+    "6": {
+     "text": "0"
+    }
+   },
+   "note": "inuse 1 and a 51-character ServerName (column widened on this instance): does not fit szDBServerName[51], counted as another server: -4",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplsrv51"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ],
+   "expect_sql_contains": [
+    "SELECT userid, Passwd, GameCode, GPCode"
+   ],
+   "expect_sql_absent": [
+    "insert into GameOnRecord"
+   ]
+  },
+  {
+   "id": "self-channel50",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 1,
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": 1
+   },
+   "expect_buffers": {
+    "3": {
+     "text": "PTP-RUD001"
+    },
+    "4": {
+     "hex": "1076db70"
+    }
+   },
+   "expect_log": "<HHMMSS>\\|SQLLogon=====\\ cmplch50's\\ sRet\\[1\\]\\ lpszGPCode\\[PTP\\-RUD001\\]\\ lpszDisuseDay\\ \\[1893430800\\]\\ lpszUsePeriod\\ \\[0\\]\\ lpszPCRNo\\ \\[0\\]\\ \\[32\\]",
+   "expect_sql_contains": [
+    "SELECT userid, Passwd, GameCode, GPCode",
+    "insert into GameOnRecord"
+   ],
+   "note": "Channel of exactly 50 characters (the original szChannel[50] had no room for the NUL): accepted, DisuseDay 2030 so the channel is not used",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplch50"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "self-channel51",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 0,
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": 0
+   },
+   "expect_buffers": {
+    "3": {
+     "text": "0"
+    },
+    "6": {
+     "text": "0"
+    }
+   },
+   "note": "Channel of 51 characters (column widened on this instance): refused with 0 and a log line; updated for 009-S3b review fixes before run (log text \"channel missing or longer than 50\")",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplch51"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ],
+   "expect_log": "<HHMMSS>\\|SQLLogon:\\ cmplch51's\\ channel\\ missing\\ or\\ longer\\ than\\ 50\\ refused",
+   "expect_sql_contains": [
+    "SELECT userid, Passwd, GameCode, GPCode"
+   ],
+   "expect_sql_absent": [
+    "insert into GameOnRecord"
+   ]
+  },
+  {
+   "id": "self-gpcode15",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 1,
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": 1
+   },
+   "expect_buffers": {
+    "3": {
+     "text": "PTP-RUD00100000"
+    },
+    "4": {
+     "hex": "1076db70"
+    }
+   },
+   "expect_log": "<HHMMSS>\\|SQLLogon=====\\ cmplgp15's\\ sRet\\[1\\]\\ lpszGPCode\\[PTP\\-RUD00100000\\]\\ lpszDisuseDay\\ \\[1893430800\\]\\ lpszUsePeriod\\ \\[0\\]\\ lpszPCRNo\\ \\[0\\]\\ \\[32\\]",
+   "expect_sql_contains": [
+    "SELECT userid, Passwd, GameCode, GPCode",
+    "insert into GameOnRecord"
+   ],
+   "note": "GPCode of 15 characters (columns widened on this instance): fits World's szGPCode[16], logs in",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplgp15"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "self-gpcode16",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 0,
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": 0
+   },
+   "expect_buffers": {
+    "3": {
+     "text": "0"
+    },
+    "6": {
+     "text": "0"
+    }
+   },
+   "note": "GPCode of 16 characters (columns widened on this instance): does not fit World's szGPCode[16]: refused at once with 0, out values reset, one log line, no SQLLogon===== line; updated for 009-S3b review fixes before run (was: refused at the end with two lines)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplgp16"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ],
+   "expect_log": "<HHMMSS>\\|SQLLogon:\\ cmplgp16's\\ GPCode\\ missing\\ or\\ longer\\ than\\ 15\\ refused",
+   "expect_sql_contains": [
+    "SELECT userid, Passwd, GameCode, GPCode"
+   ],
+   "expect_sql_absent": [
+    "insert into GameOnRecord"
+   ]
+  },
+  {
+   "id": "self-package-gpcode16",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 1,
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": 1,
+    "BillingLogDB.ChannelLog": 1
+   },
+   "expect_buffers": {
+    "3": {
+     "text": "0"
+    },
+    "4": {
+     "hex": "1076db70"
+    }
+   },
+   "expect_log": [
+    "<HHMMSS>\\|GetBillingNum\\ [0-9]+\\ Excite\\ 0\\ 1767200400\\ 1893430800\\ 1\\ 0",
+    "<HHMMSS>\\|SetGameUserGPCode\\ update\\ CGameUser\\ set\\ GPCode\\ =\\ '0',\\ .*",
+    "<HHMMSS>\\|SetPersonalMember\\ update\\ CPersonalMember\\ set\\ Channel='Excite',\\ BNum=[0-9]+\\ where\\ userid\\ =\\ 'cmplpkg16'",
+    "<HHMMSS>\\|SQLLogon=====\\ cmplpkg16's\\ sRet\\[1\\]\\ lpszGPCode\\[0\\]\\ lpszDisuseDay\\ \\[1893430800\\]\\ lpszUsePeriod\\ \\[0\\]\\ lpszPCRNo\\ \\[0\\]\\ \\[32\\]"
+   ],
+   "expect_sql_contains": [
+    "SELECT userid, Passwd, GameCode, GPCode",
+    "PRISTONTALE_ID, TABLE_NAME FROM",
+    "update Excite set UPDATE_CHECK = 'U'",
+    "insert into ChannelLog",
+    "update CGameUser set GPCode = '0'",
+    "insert into GameOnRecord"
+   ],
+   "note": "DisuseDay NULL, CCHANNEL row, new package of GOODS_TYPE D000000009 (10 characters, column widened on this instance). Re-declared for 009-S3c before run: GetBillingNum now gives the package GPCode \"0\" for a GOODS_TYPE of 5+ characters (column-sized copy), so the SQLLogon package-GPCode refusal is no longer reached: the package opens with GPCode \"0\" (SetBilling flag 1 as goods type D, SetBillingLog, SetGameUserGPCode with \"0\", SetPersonalMember without PMNo), the login returns 1 with GPCode \"0\" and DisuseDay = END_DAY",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplpkg16"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "self-external-id-100",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 1,
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": 1,
+    "BillingLogDB.ChannelLog": 1
+   },
+   "expect_buffers": {
+    "3": {
+     "text": "PTP-RUD009"
+    },
+    "4": {
+     "hex": "1076db70"
+    }
+   },
+   "expect_log": [
+    "<HHMMSS>\\|GetBillingNum\\ [0-9]+\\ Excite\\ PTP\\-RUD009\\ 1767200400\\ 1893430800\\ 1\\ CmpExteeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "<HHMMSS>\\|SetPersonalMember\\ update\\ CPersonalMember\\ set\\ EXTERNAL_ID\\ =\\ 'CmpExteeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',\\ Channel='Excite',\\ BNum=[0-9]+\\ where\\ userid\\ =\\ 'cmplext100'"
+   ],
+   "expect_sql_contains": [
+    "EXTERNAL_ID\\ =\\ 'CmpExteeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'"
+   ],
+   "note": "DisuseDay NULL, CCHANNEL row, new package with an EXTERNAL_ID of 100 characters (the original's PMNo buffers were 50: overflow, so self only): copied whole (buffers of 129), the package opens and the login succeeds; updated for 009-S3b review fixes before run",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplext100"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "self-external-id-129",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 1,
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": 1,
+    "BillingLogDB.ChannelLog": 1
+   },
+   "expect_buffers": {
+    "3": {
+     "text": "PTP-RUD009"
+    },
+    "4": {
+     "hex": "1076db70"
+    }
+   },
+   "expect_log": [
+    "<HHMMSS>\\|GetBillingNum\\ [0-9]+\\ Excite\\ PTP\\-RUD009\\ 1767200400\\ 1893430800\\ 1\\ 0",
+    "<HHMMSS>\\|SetPersonalMember\\ update\\ CPersonalMember\\ set\\ Channel='Excite',\\ BNum=[0-9]+\\ where\\ userid\\ =\\ 'cmplext129'"
+   ],
+   "expect_sql_absent": [
+    "EXTERNAL_ID = 'CmpExt"
+   ],
+   "expect_sql_contains": [
+    "SELECT userid, Passwd, GameCode, GPCode"
+   ],
+   "note": "EXTERNAL_ID of 129 characters (column widened on this instance): does not fit the 129-byte PMNo buffer, so GetBillingNum gives \"0\" as for a missing value and SetPersonalMember takes its no-PMNo form; updated for 009-S3b review fixes before run",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmplext129"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ]
+  },
+  {
+   "id": "self-getgpcode-17",
+   "dll": "Database",
+   "export": "GetGPCode",
+   "expect_return": 0,
+   "expect_buffers": {
+    "1": {
+     "text": "0"
+    }
+   },
+   "note": "GetGPCode with 17 characters: fits szGPCode[18]; [2] P -> PG \"0\", [5] U -> 0; updated for 009-S3b review fixes before run",
+   "args": [
+    {
+     "type": "str",
+     "value": "PTP-RUD0010000000"
+    },
+    {
+     "type": "out",
+     "size": 8
+    }
+   ]
+  },
+  {
+   "id": "self-getgpcode-18",
+   "dll": "Database",
+   "export": "GetGPCode",
+   "expect_return": -1,
+   "note": "GetGPCode with 18 characters: does not fit szGPCode[18] (the original overflowed): -1, PG not written (stays \"x\"); updated for 009-S3b review fixes before run (added for tool round 3; claim from the 009 Step 3b source before the run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "PTP-RUD00100000000"
+    },
+    {
+     "type": "out",
+     "size": 8,
+     "init": "x"
+    }
+   ],
+   "expect_out_unchanged": [
+    1
+   ]
+  },
+  {
+   "id": "self-userid33",
+   "dll": "Database",
+   "export": "SQLLogon",
+   "expect_return": 0,
+   "expect_rows": {
+    "GameLogDB.GameOnRecord": 0
+   },
+   "expect_buffers": {
+    "3": {
+     "text": "0"
+    },
+    "6": {
+     "text": "0"
+    }
+   },
+   "note": "userid of 33 characters: refused before any SQL with 0 and a log line (added for tool round 3; claim from the 009 Step 3b source before the run)",
+   "args": [
+    {
+     "type": "str",
+     "value": "cmpl33uuuuuuuuuuuuuuuuuuuuuuuuuuu"
+    },
+    {
+     "type": "str",
+     "value": "Cmp7Fixture"
+    },
+    {
+     "type": "str",
+     "value": "127.0.0.1"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 64
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    },
+    {
+     "type": "out",
+     "size": 4,
+     "view": "i32"
+    }
+   ],
+   "expect_log": "<HHMMSS>\\|SQLLogon:\\ userid\\ longer\\ than\\ 32\\ refused",
+   "expect_sql_none": true
+  }
+ ]
+}
